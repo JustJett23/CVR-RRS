@@ -118,9 +118,10 @@ class PasswordResetController extends Controller
                     try {
                         Notification::route('mail', $user->email)
                             ->notify(new PasswordResetCodeNotification($code));
+                        Log::channel('stderr')->info('Password reset code accepted by the mail transport.');
                     } catch (Throwable $exception) {
                         DB::table($resetTable)->where('email', $emailLookup)->delete();
-                        Log::warning('Password reset code delivery failed.', [
+                        Log::channel('stderr')->warning('Password reset code delivery failed.', [
                             'exception_type' => $exception::class,
                         ]);
                     }
