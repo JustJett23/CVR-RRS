@@ -42,7 +42,8 @@
             "npm run build"
         ],
         "vercel": [
-            "@php artisan vercel:migrate"
+            "@php artisan vercel:migrate",
+            "@php artisan mock-accounts:seed-on-vercel-build"
         ],
         "dev": [
             "Composer\\Config::disableProcessTimeout",
