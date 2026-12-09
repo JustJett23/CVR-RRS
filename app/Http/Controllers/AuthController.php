@@ -11,6 +11,7 @@ use App\Services\AdminMfaService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
@@ -87,7 +88,7 @@ class AuthController extends Controller
             ->header('Cache-Control', 'no-store, private');
     }
 
-    public function adminMfaSetup(Request $request, AdminMfaService $adminMfa): View|RedirectResponse
+    public function adminMfaSetup(Request $request, AdminMfaService $adminMfa): Response|RedirectResponse
     {
         $user = $this->pendingStaff($request);
 
@@ -117,7 +118,7 @@ class AuthController extends Controller
         Request $request,
         AdminMfaService $adminMfa,
         ActivityLogger $activityLogger,
-    ): View {
+    ): Response {
         $request->validate(['code' => ['required', 'digits:6']]);
         $user = $this->pendingStaff($request);
         $secret = $request->session()->get('admin_mfa.setup_secret');
@@ -150,7 +151,7 @@ class AuthController extends Controller
             ->header('Cache-Control', 'no-store, private');
     }
 
-    public function adminMfaChallenge(Request $request): View|RedirectResponse
+    public function adminMfaChallenge(Request $request): Response|RedirectResponse
     {
         $user = $this->pendingStaff($request);
 
