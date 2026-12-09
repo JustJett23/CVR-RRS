@@ -16,9 +16,15 @@ return Application::configure(basePath: dirname(__DIR__))
     )
 
     ->withMiddleware(function (Middleware $middleware): void {
+        $trustedProxyConfiguration = (string) env('TRUSTED_PROXIES', '');
+
+        if ($trustedProxyConfiguration === '' && env('VERCEL')) {
+            $trustedProxyConfiguration = 'REMOTE_ADDR';
+        }
+
         $trustedProxies = array_values(array_filter(array_map(
             'trim',
-            explode(',', (string) env('TRUSTED_PROXIES', '')),
+            explode(',', $trustedProxyConfiguration),
         ), static fn (string $proxy): bool => $proxy !== '' && $proxy !== '*'));
 
         $middleware->trustProxies(
