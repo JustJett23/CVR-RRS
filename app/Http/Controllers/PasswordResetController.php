@@ -70,6 +70,15 @@ class PasswordResetController extends Controller
 
     public function sendCode(SendPasswordResetCodeRequest $request): RedirectResponse
     {
+        if (
+            config('app.env') === 'production'
+            && in_array(config('mail.default'), ['log', 'array'], true)
+        ) {
+            return redirect()->route('password.request')->withErrors([
+                'email' => 'Password recovery is not configured. Contact campus support.',
+            ]);
+        }
+
         $email = Str::lower(trim($request->validated('email')));
         $emailLookup = User::emailLookup($email);
         $request->session()->put('password_reset_email', $email);
