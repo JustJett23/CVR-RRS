@@ -3,217 +3,208 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\LoginRequest;
-use App\Http\Requests\VerifyIdRequest;
+use App\Http\Requests\StudentIdVerificationRequest;
+use App\Models\StudentRosterEntry;
 use App\Models\User;
-use App\Models\UserNotification;
-use Illuminate\Database\QueryException;
+use App\Services\ActivityLogger;
+use App\Services\AdminMfaService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Crypt;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Str;
-use Throwable;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class AuthController extends Controller
 {
     public function create(): View
     {
-        return view('auth:login');
+        return view('auth.login');
     }
 
     public function store(LoginRequest $request): JsonResponse
     {
         $credentials = $request->safe()->only(['email', 'password']);
+        $user = User::query()
+            ->where('email_lookup', User::emailLookup($credentials['email']))
+            ->first();
 
-        if (! Auth::attempt($credentials, $request->boolean('remember'))) {
+        if ($user === null || ! Hash::check($credentials['password'], $user->password) || ! $user->is_active) {
+            Log::notice('Authentication failed.', [
+                'event' => 'auth.login_failed',
+                'account_lookup_hash' => User::emailLookup($credentials['email']),
+                'ip_address' => $request->ip(),
+            ]);
+
             return response()->json([
                 'message' => 'The provided credentials are incorrect.',
                 'errors' => ['email' => ['The provided credentials are incorrect.']],
             ], 422)->header('Cache-Control', 'no-store, private');
         }
 
-        if (! $request->user()->is_active) {
-            Auth::logout();
-
-            return response()->json([
-                'message' => 'This account is inactive.',
-                'errors' => ['email' => ['This account is inactive.']],
-            ], 403)->header('Cache-Control', 'no-store, private');
+        if (Hash::needsRehash($user->password)) {
+            $user->password = $credentials['password'];
+            $user->save();
         }
 
-        $request->session()->regenerate();
+        Auth::logout();
+        $request->session()->forget([
+            'auth.security_version',
+            'admin_mfa.pending_user_id',
+            'admin_mfa.remember',
+            'admin_mfa.security_version',
+            'admin_mfa.setup_secret',
+        ]);
 
-        return response()->json(['authenticated' => true])->header('Cache-Control', 'no-store, private');
-    }
-
-    public function verifyId(VerifyIdRequest $request): JsonResponse
-    {
-        $data = $request->validated();
-        $existingUser = User::query()
-            ->where('student_number', $data['scanned_student_number'])
-            ->first();
-
-        if ($existingUser !== null) {
-            if (! $existingUser->is_active) {
-                return response()->json([
-                    'message' => 'This account is inactive. Sign in with your NPC institutional email or contact campus support.',
-                ], 403)->header('Cache-Control', 'no-store, private');
-            }
-
-            if ($this->normalizeCourse($existingUser->course) !== $this->normalizeCourse($data['scanned_course'])
-                || $this->normalizeContactNumber($existingUser->contact_number) !== $this->normalizeContactNumber($data['scanned_contact'])) {
-                return response()->json([
-                    'message' => 'An account exists for this student number, but the scanned course or contact number does not match. Sign in with your NPC institutional email instead.',
-                ], 409)->header('Cache-Control', 'no-store, private');
-            }
-
-            Auth::login($existingUser, $request->boolean('remember'));
+        if (in_array($user->role, ['admin', 'creator'], true)) {
             $request->session()->regenerate();
-            $request->session()->flash('onboarding_notification', 'NPC ID verified. Welcome back.');
+            $request->session()->put([
+                'admin_mfa.pending_user_id' => $user->getKey(),
+                'admin_mfa.remember' => $request->boolean('remember'),
+                'admin_mfa.security_version' => (int) $user->security_version,
+            ]);
 
-            return response()->json(['authenticated' => true])
-                ->header('Cache-Control', 'no-store, private');
-        }
-
-        $email = $data['email'] ?? $this->institutionalEmail($data['scanned_name'], $data['scanned_student_number']);
-
-        if (User::query()->where('email', $email)->exists()) {
-            return response()->json([
-                'message' => 'That NPC institutional email is already linked to another account. Sign in with your institutional email instead.',
-            ], 409)->header('Cache-Control', 'no-store, private');
-        }
-
-        $password = $data['password'] ?? Str::random(16);
-
-        try {
-            $user = DB::transaction(function () use ($data, $email, $password): User {
-                $user = User::query()->create([
-                    'name' => $data['scanned_name'],
-                    'student_number' => $data['scanned_student_number'],
-                    'course' => $data['scanned_course'],
-                    'contact_number' => $data['scanned_contact'],
-                    'emergency_contact' => $data['emergency_contact'],
-                    'organization_id' => strtoupper($data['organization_id'] ?? 'ICS'),
-                    'qr_token' => 'CVE-'.Str::upper(Str::random(24)),
-                    'onboarding_verified_at' => now(),
-                    'email' => $email,
-                    'password' => $password,
-                    'role' => 'student',
-                    'is_active' => true,
-                    'email_verified_at' => now(),
-                ]);
-
-                $payload = [
-                    'email' => $email,
-                    'temporary_password' => $password,
-                    'organization_id' => $user->organization_id,
-                    'qr_payload' => $email.'|'.$password,
-                    'qr_token' => $user->qr_token,
-                ];
-
-                foreach ([
-                    [
-                        'user_id' => $user->id,
-                        'type' => 'credentials',
-                        'title' => 'Email and temporary password ready',
-                        'message' => 'Email: '.$email.' · Temporary password: '.$password,
-                        'data' => ['email' => $email],
-                        'secure_payload' => Crypt::encryptString(json_encode(['email' => $email, 'temporary_password' => $password], JSON_THROW_ON_ERROR)),
-                    ],
-                    [
-                        'user_id' => $user->id,
-                        'type' => 'organization_id',
-                        'title' => 'Organization ID generated',
-                        'message' => 'Organization ID: '.$user->organization_id,
-                        'data' => ['organization_id' => $user->organization_id],
-                        'secure_payload' => Crypt::encryptString(json_encode(['organization_id' => $user->organization_id], JSON_THROW_ON_ERROR)),
-                    ],
-                    [
-                        'user_id' => $user->id,
-                        'type' => 'qr_access',
-                        'title' => 'Personal QR access code ready',
-                        'message' => 'QR access code: '.$user->qr_token,
-                        'data' => ['qr_token' => $user->qr_token],
-                        'secure_payload' => Crypt::encryptString(json_encode(['qr_payload' => $payload['qr_payload'], 'qr_token' => $user->qr_token], JSON_THROW_ON_ERROR)),
-                    ],
-                ] as $notification) {
-                    UserNotification::query()->create($notification);
-                }
-
-                return $user;
-            }, 3);
-        } catch (QueryException $exception) {
-            $sqlState = (string) ($exception->errorInfo[0] ?? $exception->getCode());
-            $driverCode = (int) ($exception->errorInfo[1] ?? 0);
-            $isUniqueViolation = $sqlState === '23505'
-                || ($sqlState === '23000' && in_array($driverCode, [1062, 1555, 2067], true));
-
-            if ($isUniqueViolation) {
+            if ($user->admin_mfa_confirmed_at === null) {
                 return response()->json([
-                    'message' => 'An account already exists for this student number or institutional email.',
-                ], 409);
+                    'mfa_setup_required' => true,
+                    'next' => route('admin.mfa.setup', absolute: false),
+                ])->header('Cache-Control', 'no-store, private');
             }
 
-            Log::error('Student ID verification database operation failed.', [
-                'sql_state' => $sqlState,
-                'driver_code' => $driverCode,
-            ]);
-
             return response()->json([
-                'message' => 'Account verification is temporarily unavailable. Please try again shortly.',
-            ], 503)->header('Cache-Control', 'no-store, private');
-        } catch (Throwable $exception) {
-            Log::error('Student ID verification failed unexpectedly.', [
-                'exception' => $exception::class,
-            ]);
-
-            return response()->json([
-                'message' => 'Account verification could not be completed. Your details are still available; retry shortly or use institutional email sign-in.',
-            ], 503)->header('Cache-Control', 'no-store, private');
+                'mfa_required' => true,
+                'next' => route('admin.mfa.challenge', absolute: false),
+            ])->header('Cache-Control', 'no-store, private');
         }
+
         Auth::login($user, $request->boolean('remember'));
         $request->session()->regenerate();
-        $emailMessage = $request->filled('email') ? 'institutional email accepted' : 'institutional email generated';
-        $request->session()->flash('onboarding_notification', 'NPC ID verified. Personal QR token created, '.$emailMessage.', and your temporary password was securely saved.');
+        $request->session()->put('auth.security_version', (int) $user->security_version);
 
         return response()->json(['authenticated' => true])
             ->header('Cache-Control', 'no-store, private');
     }
 
-    private function normalizeCourse(?string $course): string
+    public function adminMfaSetup(Request $request, AdminMfaService $adminMfa): View|RedirectResponse
     {
-        return strtolower(preg_replace('/[^a-z0-9]+/i', '', trim((string) $course)) ?? '');
+        $user = $this->pendingStaff($request);
+
+        if ($user->admin_mfa_confirmed_at !== null) {
+            return redirect()->route('admin.mfa.challenge');
+        }
+
+        $secret = $request->session()->get('admin_mfa.setup_secret');
+
+        if (! is_string($secret) || $secret === '') {
+            $secret = $adminMfa->generateSecret();
+            $request->session()->put('admin_mfa.setup_secret', $secret);
+        }
+
+        return response()
+            ->view('auth.admin-mfa', [
+                'phase' => 'setup',
+                'secret' => $secret,
+                'provisioningUri' => $adminMfa->provisioningUri($user, $secret),
+                'userEmail' => $user->email,
+                'recoveryCodes' => [],
+            ])
+            ->header('Cache-Control', 'no-store, private');
     }
 
-    private function normalizeContactNumber(?string $contact): string
-    {
-        $digits = preg_replace('/\D+/', '', (string) $contact) ?? '';
+    public function confirmAdminMfaSetup(
+        Request $request,
+        AdminMfaService $adminMfa,
+        ActivityLogger $activityLogger,
+    ): View {
+        $request->validate(['code' => ['required', 'digits:6']]);
+        $user = $this->pendingStaff($request);
+        $secret = $request->session()->get('admin_mfa.setup_secret');
 
-        if (str_starts_with($digits, '0063')) {
-            return '0'.substr($digits, 4);
+        if (! is_string($secret) || ! $adminMfa->verifySetupCode($secret, (string) $request->string('code'))) {
+            throw ValidationException::withMessages([
+                'code' => 'Enter the current six-digit code from your authenticator app.',
+            ]);
         }
 
-        if (str_starts_with($digits, '63')) {
-            return '0'.substr($digits, 2);
-        }
+        $recoveryCodes = $adminMfa->generateRecoveryCodes();
+        $user->forceFill([
+            'admin_mfa_secret' => $secret,
+            'admin_mfa_confirmed_at' => now(),
+            'admin_mfa_last_counter' => intdiv(now()->timestamp, 30),
+            'admin_mfa_recovery_codes' => $adminMfa->hashRecoveryCodes($recoveryCodes),
+        ])->save();
 
-        if (preg_match('/^9\d{9}$/', $digits) === 1) {
-            return '0'.$digits;
-        }
+        $activityLogger->record($user, 'staff.mfa_enabled', $user, ['method' => 'totp']);
+        $this->completeAdminLogin($request, $user);
 
-        return $digits;
+        return response()
+            ->view('auth.admin-mfa', [
+                'phase' => 'recovery-codes',
+                'secret' => '',
+                'provisioningUri' => '',
+                'userEmail' => $user->email,
+                'recoveryCodes' => $recoveryCodes,
+            ])
+            ->header('Cache-Control', 'no-store, private');
     }
 
-    private function institutionalEmail(string $name, string $studentNumber): string
+    public function adminMfaChallenge(Request $request): View|RedirectResponse
     {
-        $parts = preg_split('/\s+/', trim($name), -1, PREG_SPLIT_NO_EMPTY);
-        $last = strtolower((string) array_pop($parts));
-        $initials = implode('', array_map(static fn (string $part): string => strtolower($part[0]), $parts));
+        $user = $this->pendingStaff($request);
 
-        return $initials.$last.$studentNumber.'@navotaspolytechniccollege.edu.ph';
+        if ($user->admin_mfa_confirmed_at === null) {
+            return redirect()->route('admin.mfa.setup');
+        }
+
+        return response()
+            ->view('auth.admin-mfa', [
+                'phase' => 'challenge',
+                'secret' => '',
+                'provisioningUri' => '',
+                'userEmail' => $user->email,
+                'recoveryCodes' => [],
+            ])
+            ->header('Cache-Control', 'no-store, private');
+    }
+
+    public function verifyAdminMfaChallenge(Request $request, AdminMfaService $adminMfa): RedirectResponse
+    {
+        $request->validate(['code' => ['required', 'string', 'min:6', 'max:32']]);
+        $user = $this->pendingStaff($request);
+
+        if ($user->admin_mfa_confirmed_at === null) {
+            return redirect()->route('admin.mfa.setup');
+        }
+
+        $code = (string) $request->string('code');
+        $isValid = preg_match('/^\d{6}$/', $code) === 1
+            ? $adminMfa->verifyAndConsumeCode($user, $code)
+            : $adminMfa->verifyAndConsumeRecoveryCode($user, $code);
+
+        if (! $isValid) {
+            throw ValidationException::withMessages([
+                'code' => 'The authenticator or recovery code is invalid or has already been used.',
+            ]);
+        }
+
+        $this->completeAdminLogin($request, $user);
+
+        return redirect()->intended(route('dashboard'));
+    }
+
+    public function verifyId(StudentIdVerificationRequest $request): JsonResponse
+    {
+        // Resolve only against the server-managed roster and do not reveal enrollment state while face verification is unavailable.
+        StudentRosterEntry::query()
+            ->active()
+            ->where('student_number_lookup', User::studentNumberLookup($request->validated('student_number')))
+            ->first();
+
+        return response()->json([
+            'message' => 'Campus face verification is not configured yet. No account was created or signed in. Use your institutional email and password or contact campus support.',
+        ], 503)->header('Cache-Control', 'no-store, private');
     }
 
     public function destroy(Request $request): RedirectResponse
@@ -222,7 +213,36 @@ class AuthController extends Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect()->route('dashboard');
+        return redirect()->route('login');
+    }
+
+    private function pendingStaff(Request $request): User
+    {
+        $userId = $request->session()->get('admin_mfa.pending_user_id');
+        $user = is_numeric($userId) ? User::query()->find($userId) : null;
+
+        abort_unless(
+            $user instanceof User
+                && in_array($user->role, ['admin', 'creator'], true)
+                && $user->is_active
+                && $request->session()->get('admin_mfa.security_version') === (int) $user->security_version,
+            403,
+        );
+
+        return $user;
+    }
+
+    private function completeAdminLogin(Request $request, User $user): void
+    {
+        $remember = (bool) $request->session()->get('admin_mfa.remember', false);
+        $request->session()->forget([
+            'admin_mfa.pending_user_id',
+            'admin_mfa.remember',
+            'admin_mfa.security_version',
+            'admin_mfa.setup_secret',
+        ]);
+        Auth::login($user, $remember);
+        $request->session()->regenerate();
+        $request->session()->put('auth.security_version', (int) $user->security_version);
     }
 }
-

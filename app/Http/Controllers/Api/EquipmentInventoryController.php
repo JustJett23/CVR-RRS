@@ -45,8 +45,14 @@ class EquipmentInventoryController extends Controller
 
     public function update(UpdateEquipmentInventoryRequest $request, Equipment $equipment, EquipmentInventoryService $service, ActivityLogger $activityLogger): JsonResponse
     {
-        $updated = $service->update($equipment, $request->validated());
-        $activityLogger->record($request->user(), 'equipment_inventory.updated', $updated, ['status' => $updated->status]);
+        $attributes = $request->validated();
+        $changedFields = collect($attributes)
+            ->filter(fn (mixed $value, string $field): bool => (string) ($equipment->getAttribute($field) ?? '') !== (string) ($value ?? ''))
+            ->keys()
+            ->values()
+            ->all();
+        $updated = $service->update($equipment, $attributes);
+        $activityLogger->record($request->user(), 'equipment_inventory.updated', $updated, ['changed_fields' => $changedFields]);
 
         return response()->json(['data' => $updated]);
     }

@@ -46,11 +46,9 @@ class ReservationLifecycleTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.status', 'cancelled');
 
-        $this->assertDatabaseHas('reservations', [
-            'id' => $reservation->id,
-            'status' => 'cancelled',
-            'cancellation_reason' => 'Event postponed',
-        ]);
+        $cancelledReservation = Reservation::query()->findOrFail($reservation->id);
+        $this->assertSame('cancelled', $cancelledReservation->status);
+        $this->assertSame('Event postponed', $cancelledReservation->cancellation_reason);
     }
 
     public function test_student_can_submit_a_live_request_and_server_rejects_overlaps(): void

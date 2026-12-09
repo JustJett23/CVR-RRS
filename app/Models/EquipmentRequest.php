@@ -33,6 +33,10 @@ class EquipmentRequest extends Model
     protected function casts(): array
     {
         return [
+            'notes' => 'encrypted',
+            'decision_reason' => 'encrypted',
+            'return_notes' => 'encrypted',
+            'cancellation_reason' => 'encrypted',
             'quantity' => 'integer',
             'reviewed_at' => 'datetime',
             'released_at' => 'datetime',

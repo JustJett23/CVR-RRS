@@ -49,11 +49,9 @@ class EquipmentRequestLifecycleTest extends TestCase
             ->assertJsonPath('data.status', 'cancelled');
 
         $this->assertDatabaseHas('equipment', ['id' => $equipment->id, 'available_quantity' => 4]);
-        $this->assertDatabaseHas('equipment_requests', [
-            'id' => $requestId,
-            'status' => 'cancelled',
-            'cancellation_reason' => 'No longer needed',
-        ]);
+        $cancelledRequest = EquipmentRequest::query()->findOrFail($requestId);
+        $this->assertSame('cancelled', $cancelledRequest->status);
+        $this->assertSame('No longer needed', $cancelledRequest->cancellation_reason);
     }
 
     public function test_reviewer_approves_releases_and_records_return_with_stock_updates(): void
@@ -161,7 +159,7 @@ class EquipmentRequestLifecycleTest extends TestCase
         $this->actingAs($reviewer)
             ->get(route('equipment-requests'))
             ->assertOk()
-            ->assertSee('Reservation requests')
+            ->assertSee('Equipment requests')
             ->assertSee(route('api.equipment-requests.index'));
     }
 

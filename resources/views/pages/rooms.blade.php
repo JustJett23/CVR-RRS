@@ -19,16 +19,12 @@
             <div class="room-directory-grid" id="room-directory-grid" aria-live="polite" data-floor-plan-url="{{ route('floor-plan') }}" data-reservations-url="{{ route('reservations') }}" data-schedule-url="{{ route('schedule') }}"></div>
             <p class="map-data-note">Room names, capacities, equipment, and statuses are read from the campus database.</p>
         </section>
-    </main>
-</x-layouts.app>
-
-
-
-<section class="content-panel">
+@if (in_array(auth()->user()->role, ['admin', 'creator'], true))
+<section class="content-panel room-admin-panel" aria-labelledby="room-admin-title">
     <div class="content-panel-heading">
         <div>
             <p class="eyebrow">ADMINISTRATION</p>
-            <h2>Add Rooms</h2>
+            <h2 id="room-admin-title">Add Rooms</h2>
         </div>
     </div>
 
@@ -44,7 +40,7 @@
         </ul>
     @endif
 
-    <form method="POST" action="{{ route('rooms.store') }}" class="stack-form">
+    <form method="POST" action="{{ route('rooms.store') }}" class="stack-form room-admin-form">
         @csrf
 
         <div class="form-grid-two">
@@ -114,3 +110,5 @@
     </form>
 </section>
 @endif
+</main>
+</x-layouts.app>

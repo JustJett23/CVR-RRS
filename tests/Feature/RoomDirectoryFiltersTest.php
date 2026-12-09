@@ -93,6 +93,7 @@ class RoomDirectoryFiltersTest extends TestCase
             ->assertSee('Test Building')
             ->assertSee('First Floor')
             ->assertSee('classroom')
+            ->assertDontSee('Add Rooms')
             ->assertSee(route('api.rooms.index'));
     }
 

@@ -1,5 +1,8 @@
 <?php
 
+use App\Http\Middleware\EnsureActiveUser;
+use App\Http\Middleware\EnsureAdminSessionVersion;
+use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -13,12 +16,27 @@ return Application::configure(basePath: dirname(__DIR__))
     )
 
     ->withMiddleware(function (Middleware $middleware): void {
+        $trustedProxies = array_values(array_filter(array_map(
+            'trim',
+            explode(',', (string) env('TRUSTED_PROXIES', '')),
+        ), static fn (string $proxy): bool => $proxy !== '' && $proxy !== '*'));
+
         $middleware->trustProxies(
-            at: '*',
+            at: $trustedProxies ?: null,
             headers: Request::HEADER_X_FORWARDED_FOR |
                 Request::HEADER_X_FORWARDED_PORT |
                 Request::HEADER_X_FORWARDED_PROTO,
         );
+        $middleware->trimStrings(except: [
+            'new_password',
+            'new_password_confirmation',
+            'admin_password',
+        ]);
+        $middleware->web(append: [SecurityHeaders::class]);
+        $middleware->alias([
+            'active' => EnsureActiveUser::class,
+            'security.version' => EnsureAdminSessionVersion::class,
+        ]);
     })
 
     ->withExceptions(function (Exceptions $exceptions): void {

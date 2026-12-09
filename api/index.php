@@ -25,6 +25,8 @@ foreach ($directories as $directory) {
 $defaults = [
     'APP_ENV' => 'production',
     'APP_DEBUG' => 'false',
+    'BOOST_ENABLED' => 'false',
+    'BOOST_BROWSER_LOGS_WATCHER' => 'false',
     'LARAVEL_STORAGE_PATH' => $storagePath,
     'APP_CONFIG_CACHE' => '/tmp/cvr-rrs-config.php',
     'APP_EVENTS_CACHE' => '/tmp/cvr-rrs-events.php',

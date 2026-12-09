@@ -28,7 +28,7 @@
     "src": "_instrument-sans-600-normal-B9e8oLYv.woff"
   },
   "node_modules/tesseract.js/src/index.js": {
-    "file": "assets/src-BPnZ9gN6.js",
+    "file": "assets/src-nk6Tw9Zp.js",
     "name": "src",
     "src": "node_modules/tesseract.js/src/index.js",
     "isDynamicEntry": true,
@@ -88,7 +88,7 @@
     ]
   },
   "resources/css/app.css": {
-    "file": "assets/app-COGDKO1P.css",
+    "file": "assets/app-BFk4TGlF.css",
     "name": "app",
     "names": [
       "app.css"
@@ -97,15 +97,15 @@
     "isEntry": true
   },
   "resources/js/app.js": {
-    "file": "assets/app-BKHbJfwq.js",
+    "file": "assets/app-CDjME-Cg.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,
     "dynamicImports": [
+      "node_modules/tesseract.js/src/index.js",
       "node_modules/three/build/three.module.js",
       "node_modules/three/examples/jsm/loaders/GLTFLoader.js",
-      "node_modules/three/examples/jsm/loaders/DRACOLoader.js",
-      "node_modules/tesseract.js/src/index.js"
+      "node_modules/three/examples/jsm/loaders/DRACOLoader.js"
     ]
   }
 }

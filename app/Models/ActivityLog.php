@@ -17,7 +17,10 @@ class ActivityLog extends Model
 
     protected function casts(): array
     {
-        return ['metadata' => 'array'];
+        return [
+            'metadata' => 'encrypted:array',
+            'ip_address' => 'encrypted',
+        ];
     }
 
     public function user(): BelongsTo

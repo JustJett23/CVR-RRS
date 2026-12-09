@@ -13,11 +13,16 @@ use App\Models\EquipmentRequest;
 use App\Services\EquipmentRequestWorkflowService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class EquipmentRequestController extends Controller
 {
     public function index(Request $request): JsonResponse
     {
+        $filters = $request->validate([
+            'status' => ['sometimes', 'string', Rule::in(['pending', 'approved', 'released', 'returned', 'rejected', 'cancelled'])],
+        ]);
+
         $requests = EquipmentRequest::query()
             ->with([
                 'equipment',
@@ -28,6 +33,7 @@ class EquipmentRequestController extends Controller
                 'returner:id,name',
             ])
             ->when(! in_array($request->user()?->role, ['admin', 'creator'], true), fn ($query) => $query->where('requested_by', $request->user()->getKey()))
+            ->when(isset($filters['status']), fn ($query) => $query->where('status', $filters['status']))
             ->latest()
             ->paginate(20);
 

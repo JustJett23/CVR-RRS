@@ -2,10 +2,14 @@
 
 namespace Tests\Feature;
 
+use App\Models\ActivityLog;
 use App\Models\Building;
+use App\Models\Reservation;
 use App\Models\Room;
 use App\Models\User;
+use App\Models\UserNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
@@ -27,6 +31,18 @@ class NotificationAndActivityWorkflowTest extends TestCase
         ])->assertCreated();
 
         $reservationId = $response->json('data.id');
+        $storedPurpose = DB::table('reservations')->where('id', $reservationId)->value('purpose');
+        $this->assertNotSame('Student event', $storedPurpose);
+        $this->assertSame('Student event', Reservation::query()->findOrFail($reservationId)->purpose);
+
+        $notification = UserNotification::query()
+            ->where('user_id', $reviewer->id)
+            ->where('type', 'reservation.requested')
+            ->firstOrFail();
+        $storedMessage = DB::table('user_notifications')->where('id', $notification->id)->value('message');
+        $this->assertNotSame($notification->message, $storedMessage);
+        $this->assertSame(['reservation_id' => $reservationId], $notification->data);
+
         $this->assertDatabaseHas('user_notifications', ['user_id' => $reviewer->id, 'type' => 'reservation.requested']);
         $this->assertDatabaseHas('activity_logs', ['user_id' => $student->id, 'action' => 'reservation.requested', 'subject_id' => $reservationId]);
 
@@ -55,7 +71,10 @@ class NotificationAndActivityWorkflowTest extends TestCase
             ],
         ])->assertRedirect()->assertSessionHas('status');
 
-        $this->assertDatabaseHas('users', ['id' => $user->id, 'name' => 'Updated Name', 'email' => 'updated@example.test']);
+        $updatedUser = $user->fresh();
+        $this->assertSame('Updated Name', $updatedUser->name);
+        $this->assertSame($user->email, $updatedUser->email);
+        $this->assertNotSame('Updated Name', DB::table('users')->where('id', $user->id)->value('name'));
         $this->assertSame(false, $user->fresh()->preferences['in_app_notifications']);
         $this->assertTrue(Hash::check('new-secure-password-123', $user->fresh()->password));
         $this->assertDatabaseHas('activity_logs', ['user_id' => $user->id, 'action' => 'account.settings_updated']);
@@ -87,7 +106,7 @@ class NotificationAndActivityWorkflowTest extends TestCase
         $this->actingAs($reviewer)->get(route('activity-logs'))->assertOk()->assertSee('Recent activity');
     }
 
-    public function test_help_assistant_answers_from_live_database_and_records_only_intent(): void
+    public function test_help_assistant_answers_from_live_database_and_records_encrypted_conversation_history(): void
     {
         $student = User::factory()->create(['role' => 'student', 'is_active' => true]);
         $this->room();
@@ -97,11 +116,14 @@ class NotificationAndActivityWorkflowTest extends TestCase
             ->assertJsonPath('answer', '1 rooms are currently free according to the database. This is a snapshot; the server rechecks room and maintenance conflicts when a reservation is submitted.')
             ->assertJsonPath('links.0.label', 'Room availability');
 
-        $this->assertDatabaseHas('activity_logs', [
-            'user_id' => $student->id,
-            'action' => 'help.assistant_asked',
-            'metadata->intent' => 'availability',
-        ]);
+        $activity = ActivityLog::query()
+            ->where('user_id', $student->id)
+            ->where('action', 'help.assistant_asked')
+            ->firstOrFail();
+
+        $this->assertSame('availability', $activity->metadata['intent']);
+        $this->assertSame('How many rooms are available?', $activity->metadata['question']);
+        $this->assertStringContainsString('1 rooms are currently free', $activity->metadata['answer']);
     }
 
     private function room(): Room

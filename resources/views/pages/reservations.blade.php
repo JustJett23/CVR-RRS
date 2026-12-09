@@ -17,7 +17,7 @@
                 <li><span class="workflow-number">07</span><div><h3>Submit for review</h3><p>The server rechecks availability and prevents conflicting requests.</p></div><span class="workflow-state">Server validated</span></li>
             </ol>
             @auth
-                <form class="reservation-form stack-form" data-reservation-form data-default-duration="{{ auth()->user()->preferences['default_duration_minutes'] ?? 120 }}" data-endpoint="{{ route('api.reservations.store') }}">
+                <form class="reservation-form stack-form" data-reservation-form data-default-duration="{{ auth()->user()->preferences['default_duration_minutes'] ?? 120 }}" data-endpoint="{{ route('api.reservations.store') }}" data-update-endpoint="{{ route('api.reservations.update', ['reservation' => '__record__']) }}">
                     @csrf
                     <div class="form-grid-two">
                         <label class="filter-field"><span>Room</span><select name="room_id" required><option value="">Choose a room</option>@foreach ($rooms as $room)<option value="{{ $room->id }}">{{ $room->code }} · {{ $room->name }} · Floor {{ $room->floor->number }}</option>@endforeach</select></label>
@@ -43,7 +43,7 @@
                     <span class="live-indicator"><i></i> Database records</span>
                 </div>
                 <p class="directory-message" data-reservation-list-message role="status" aria-live="polite">Loading reservations…</p>
-                <div class="request-list" data-reservation-list data-endpoint="{{ route('api.reservations.index') }}" data-reviewer="{{ $isReservationReviewer ? 'true' : 'false' }}" data-edit-endpoint="{{ url('/api/reservations') }}"></div>
+                <div class="request-list" data-reservation-list data-endpoint="{{ route('api.reservations.index') }}" data-reviewer="{{ $isReservationReviewer ? 'true' : 'false' }}" data-show-endpoint="{{ route('api.reservations.show', ['reservation' => '__record__']) }}" data-cancel-endpoint="{{ route('api.reservations.cancel', ['reservation' => '__record__']) }}" data-review-endpoint="{{ route('api.reservations.review', ['reservation' => '__record__']) }}"></div>
             </section>
         @endauth
     </main>

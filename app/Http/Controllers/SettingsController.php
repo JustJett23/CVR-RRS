@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\UpdateAccountSettingsRequest;
 use App\Services\ActivityLogger;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class SettingsController extends Controller
@@ -31,6 +32,15 @@ class SettingsController extends Controller
             $data['password'] = $newPassword;
         }
         $user->update([...$data, 'preferences' => $preferences]);
+
+        if ($newPassword !== null) {
+            $user->forceFill([
+                'security_version' => (int) $user->security_version + 1,
+                'remember_token' => Str::random(60),
+            ])->save();
+            $request->session()->put('auth.security_version', (int) $user->security_version);
+        }
+
         $activityLogger->record($user, 'account.settings_updated', $user, ['fields' => array_keys($data)]);
 
         return back()->with('status', 'Your account settings have been saved.');

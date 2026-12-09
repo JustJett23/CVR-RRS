@@ -1,4 +1,8 @@
-import { extractBackContacts } from './scanner-contact-parser.js';
+import { initStudentIdScanner } from './student-id-scanner.js';
+
+function routeWithRecordId(routeTemplate, recordId) {
+    return routeTemplate.replace('__record__', encodeURIComponent(String(recordId)));
+}
 
 const viewer = document.querySelector('#floor-plan');
 const mapStage = document.querySelector('#map-stage');
@@ -39,7 +43,7 @@ chatbotForm?.addEventListener('submit', async (event) => {
     submitButton.disabled = true;
 
     try {
-        const response = await fetch('/api/help/ask', {
+        const response = await fetch(chatbotForm.dataset.endpoint, {
             method: 'POST',
             headers: {
                 Accept: 'application/json',
@@ -546,938 +550,132 @@ reservationForm?.elements.ends_at?.addEventListener('input', () => {
     reservationForm.elements.ends_at.dataset.userEdited = 'true';
 });
 
-const organizationScanner = document.querySelector('[data-scanner]');
+const studentIdScanner = document.querySelector('[data-student-id-scanner]');
 
-if (organizationScanner) {
-    const video = organizationScanner.querySelector('[data-scanner-video]');
-    const frame = organizationScanner.querySelector('.scanner-frame');
-    const status = organizationScanner.querySelector('[data-scanner-status]');
-    const startButton = organizationScanner.querySelector('[data-scanner-start]');
-    const uploadInput = organizationScanner.querySelector('[data-scanner-upload]');
-    const nextButton = organizationScanner.querySelector('[data-scanner-next]');
-    const input = organizationScanner.querySelector('[data-scanner-input]');
-    const qualityLight = organizationScanner.querySelector('[data-quality-light]');
-    const qualityFocus = organizationScanner.querySelector('[data-quality-focus]');
-    const qualityFrame = organizationScanner.querySelector('[data-quality-frame]');
-    const qualityPanel = organizationScanner.querySelector('[data-scanner-quality]');
-    const resultStatus = organizationScanner.querySelector('[data-scanner-result-status]');
-    const stageLabel = organizationScanner.querySelector('[data-scanner-stage]');
-    const stageHint = organizationScanner.querySelector('[data-scanner-stage-hint]');
-    const placeholderTitle = organizationScanner.querySelector('[data-scanner-placeholder-title]');
-    const uploadLabel = organizationScanner.querySelector('[data-scanner-upload-label]');
-    const results = organizationScanner.querySelector('[data-scanner-results]');
-    const resultsNote = organizationScanner.querySelector('[data-scanner-results-note]');
-    const validation = organizationScanner.querySelector('[data-scanner-validation]');
-    const nameInput = organizationScanner.querySelector('[data-scanner-name]');
-    const courseInput = organizationScanner.querySelector('[data-scanner-course]');
-    const studentNumberInput = organizationScanner.querySelector('[data-scanner-student-number]');
-    const contactInput = organizationScanner.querySelector('[data-scanner-contact]');
-    const emergencyInput = organizationScanner.querySelector('[data-scanner-emergency]');
-    const signatureInput = organizationScanner.querySelector('[data-scanner-signature]');
-    const organizationConfirmedInput = organizationScanner.querySelector('[data-scanner-org-confirmed]');
-    const emergencyConfirmedInput = organizationScanner.querySelector('[data-scanner-emergency-confirmed]');
-    const validationConfirmedInput = organizationScanner.querySelector('[data-scanner-validation-confirmed]');
-    const confirmInput = organizationScanner.querySelector('[data-scanner-confirm]');
-    const validateButton = organizationScanner.querySelector('[data-scanner-validate]');
-    const validationMessage = organizationScanner.querySelector('[data-scanner-validation-message]');
-    const emailRequirement = organizationScanner.querySelector('[data-scanner-email-requirement]');
-    const loginForm = organizationScanner.closest('form');
-    const emailLoginToggle = loginForm?.querySelector('[data-email-login-toggle]');
-    const emailLoginPanel = loginForm?.querySelector('[data-email-login-panel]');
-    const emailSubmit = loginForm?.querySelector('[data-email-submit]');
-    const authLayout = loginForm?.closest('.auth-layout');
-    const authWelcome = authLayout?.querySelector('.auth-welcome');
-    const scannerEmailInput = organizationScanner.querySelector('[data-scanner-email]');
-    const emailInput = emailLoginPanel?.querySelector('input[name="email"]');
-    const passwordInput = loginForm?.querySelector('input[name="password"]');
-    const loginMessage = loginForm?.querySelector('[data-login-message]');
-    const emailRememberInput = emailLoginPanel?.querySelector('input[name="remember"]');
-    let mediaStream = null;
-    let barcodeDetector = null;
-    let ocrWorkerPromise = null;
-    let isOcrProcessing = false;
-    let qualityTimer = null;
-    let stableReadableFrames = 0;
-    let autoCapturePending = false;
-    let scanSide = 'front';
-    let scanComplete = false;
-    let frontScanDetected = false;
-    let backScanDetected = false;
-    let scannerFailed = false;
-    let emailLoginMode = false;
+if (studentIdScanner) {
+    const studentIdForm = document.querySelector('#student-id-form');
+    const studentNumberInput = studentIdScanner.querySelector('[data-student-id-number]');
+    const studentNumberDisplay = studentIdScanner.querySelector('[data-student-id-number-display]');
+    const studentIdStatus = studentIdScanner.querySelector('[data-student-id-status]');
+    const loginMessage = document.querySelector('[data-id-verification-message]');
+    const submitButton = studentIdForm?.querySelector('button[type="submit"]');
+    const scanner = initStudentIdScanner(studentIdScanner, (studentNumber) => {
+        studentNumberInput.value = studentNumber;
+        studentNumberDisplay.textContent = studentNumber || 'Not scanned';
+        submitButton.disabled = !studentNumber;
+    });
 
-    function setExtractedFieldsEditable(editable) {
-        [nameInput, courseInput, studentNumberInput, contactInput, emergencyInput].forEach((field) => {
-            field?.toggleAttribute('readonly', !editable);
-        });
-    }
+    studentIdForm?.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        if (!studentNumberInput?.value) {
+            studentIdStatus.textContent = 'Scan the front of your ID before continuing.';
+            studentIdScanner.querySelector('[data-student-id-start]')?.focus();
+            return;
+        }
 
-    function setValidationMessage(message, type = 'error') {
-        if (!validationMessage) return;
-        validationMessage.className = `scanner-validation-message is-${type}`;
-        validationMessage.textContent = message;
-    }
-
-    function setLoginMessage(message) {
-        if (!loginMessage) return;
-        loginMessage.textContent = message;
-        loginMessage.hidden = !message;
-    }
-
-    function redirectToDashboard() {
-        const destination = new URL(loginForm?.dataset.dashboardUrl || '/dashboard', window.location.origin);
-        window.location.assign(destination.pathname);
-    }
-
-    async function submitEmailLogin() {
-        if (!loginForm || !emailSubmit) return;
-
-        const credentials = new FormData(loginForm);
-        credentials.set('email', emailInput?.value.trim() || '');
-        credentials.set('password', passwordInput?.value || '');
-        credentials.set('remember', emailRememberInput?.checked ? '1' : '0');
-        emailSubmit.disabled = true;
-        setLoginMessage('');
-        showCveLoader('Signing in…');
-        let isRedirecting = false;
+        submitButton.disabled = true;
+        loginMessage.hidden = true;
+        studentIdStatus.textContent = 'Checking the campus roster…';
 
         try {
-            const response = await withTimeout(fetch(loginForm.action, {
+            const response = await fetch(studentIdForm.action, {
                 method: 'POST',
-                body: credentials,
+                headers: {
+                    Accept: 'application/json',
+                    'X-CSRF-TOKEN': studentIdForm.querySelector('input[name="_token"]').value,
+                },
+                body: new FormData(studentIdForm),
+            });
+            const payload = await response.json();
+            loginMessage.textContent = payload.message || 'Student verification is unavailable. No account was changed.';
+            loginMessage.hidden = false;
+        } catch {
+            loginMessage.textContent = 'Student verification is unavailable. No account was changed.';
+            loginMessage.hidden = false;
+        } finally {
+            submitButton.disabled = !studentNumberInput.value;
+        }
+    });
+}
+
+const emailLoginToggle = document.querySelector('[data-email-login-toggle]');
+const emailLoginPanel = document.querySelector('#email-login-panel');
+
+if (emailLoginToggle && emailLoginPanel) {
+    emailLoginToggle.addEventListener('click', () => {
+        const willOpen = emailLoginPanel.hidden;
+        emailLoginPanel.hidden = !willOpen;
+        emailLoginToggle.setAttribute('aria-expanded', String(willOpen));
+        emailLoginToggle.querySelector('span:first-child').textContent = willOpen
+            ? 'Hide email sign-in'
+            : 'Show email sign-in';
+        emailLoginToggle.querySelector('span:last-child').textContent = willOpen ? '−' : '＋';
+
+        if (willOpen) {
+            emailLoginPanel.querySelector('input[name="email"]')?.focus();
+        }
+    });
+}
+
+const loginForm = document.querySelector('#login-form');
+
+const reportStartDate = document.querySelector('#report-start-date');
+const reportEndDate = document.querySelector('#report-end-date');
+
+if (reportStartDate && reportEndDate) {
+    reportStartDate.addEventListener('change', () => {
+        reportEndDate.min = reportStartDate.value;
+        if (reportEndDate.value && reportEndDate.value < reportStartDate.value) {
+            reportEndDate.value = reportStartDate.value;
+        }
+    });
+}
+
+if (loginForm) {
+    const emailInput = loginForm.querySelector('input[name="email"]');
+    const submitButton = loginForm.querySelector('button[type="submit"]');
+    const loginMessage = document.querySelector('[data-login-message]');
+
+    loginForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        submitButton.disabled = true;
+        loginMessage.hidden = true;
+        showCveLoader('Signing in…');
+
+        try {
+            const response = await fetch(loginForm.action, {
+                method: 'POST',
+                body: new FormData(loginForm),
                 headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
                 credentials: 'same-origin',
                 cache: 'no-store',
-            }), 20000, 'Sign-in took too long. Check your connection and try again.');
+            });
             const payload = await response.json().catch(() => ({}));
             const validationMessage = Object.values(payload?.errors || {}).flat().join(' ');
-            if (!response.ok || payload?.authenticated !== true) {
+
+            if (!response.ok) {
                 throw new Error(payload?.message || validationMessage || 'We could not sign you in. Check your details and try again.');
             }
 
-            isRedirecting = true;
-            redirectToDashboard();
-        } catch (error) {
-            setLoginMessage(error?.message || 'We could not sign you in. Check your details and try again.');
-            emailInput?.focus();
-        } finally {
-            if (!isRedirecting) {
-                emailSubmit.disabled = false;
-                hideCveLoader();
-            }
-        }
-    }
-
-    function normalizeScannerError(error, stage = 'ocr') {
-        const name = String(error?.name || '');
-        const message = String(error?.message || error || '').toLowerCase();
-
-        if (stage === 'camera') {
-            if (['NotAllowedError', 'SecurityError'].includes(name)) {
-                return { code: 'CAMERA_PERMISSION_DENIED', message: 'Camera permission was denied. Upload a photo or enter the missing details manually.' };
-            }
-            if (['NotFoundError', 'DevicesNotFoundError'].includes(name)) {
-                return { code: 'CAMERA_NOT_FOUND', message: 'No camera was found. Upload a photo or enter the missing details manually.' };
-            }
-            if (['NotReadableError', 'TrackStartError'].includes(name)) {
-                return { code: 'CAMERA_BUSY', message: 'The camera is busy or unavailable. Close other camera apps, then try again or upload a photo.' };
-            }
-
-            return { code: 'CAMERA_START_FAILED', message: 'The camera could not start. Upload a photo or enter the missing details manually.' };
-        }
-
-        if (/timeout|took too long|timed out/.test(message)) {
-            return { code: 'OCR_TIMEOUT', message: 'The text reader took too long. Try a smaller, clearer photo or enter the missing details manually.' };
-        }
-        if (/fetch|network|traineddata|wasm|worker|language data|404|load failed/.test(message)) {
-            return { code: 'OCR_ASSET_UNAVAILABLE', message: 'The text reader could not load. Check your connection, retry, or enter the missing details manually.' };
-        }
-        if (/decode|invalid image|unsupported image|image format|blob/.test(message) || name === 'EncodingError') {
-            return { code: 'INVALID_IMAGE', message: 'This image could not be opened. Choose a JPG, PNG, or WebP photo and try again.' };
-        }
-        if (/canvas|security|tainted|image dimensions/.test(message)) {
-            return { code: 'IMAGE_PROCESSING_FAILED', message: 'The image could not be prepared for reading. Choose a clear photo or enter the missing details manually.' };
-        }
-
-        return { code: 'OCR_FAILED', message: 'The ID could not be read. Try a clear, well-lit photo or enter the missing details manually.' };
-    }
-
-    function scannerFieldsComplete() {
-        return [nameInput, courseInput, studentNumberInput, contactInput, emergencyInput].every((field) => field?.value.trim());
-    }
-
-    function updateEmailAccess() {
-        const shouldShowCredentials = emailLoginMode;
-        emailLoginPanel?.toggleAttribute('hidden', !shouldShowCredentials);
-        emailSubmit?.toggleAttribute('hidden', !emailLoginMode);
-        if (emailInput) emailInput.required = emailLoginMode;
-        if (scannerEmailInput) scannerEmailInput.required = scannerFailed;
-        if (passwordInput) passwordInput.required = emailLoginMode;
-        emailRequirement?.toggleAttribute('hidden', !scannerFailed);
-    }
-
-    function updateValidationButton() {
-        const fieldsFilled = scannerFieldsComplete();
-        if (validateButton) validateButton.disabled = !(scanComplete && frontScanDetected && backScanDetected && fieldsFilled);
-        if (authLayout && authWelcome && results && !results.hidden) {
-            authLayout.style.setProperty('--scanner-results-top', `${authWelcome.offsetTop + authWelcome.offsetHeight + 24}px`);
-        }
-        authLayout?.classList.toggle('has-scanner-results', Boolean(results && !results.hidden));
-        updateEmailAccess();
-    }
-
-    function updateStageUi() {
-        const isFront = scanSide === 'front';
-        if (stageLabel) stageLabel.textContent = isFront ? 'Step 1 of 2 · Front of ID' : 'Step 2 of 2 · Back of ID';
-        if (placeholderTitle) placeholderTitle.textContent = isFront ? 'Front of ID' : 'Back of ID';
-        if (stageHint) stageHint.textContent = isFront
-            ? 'Show the front side with your photo, name, course, and student number.'
-            : 'Turn the ID over to scan contact details, validation, and signatures.';
-        if (startButton && !mediaStream) startButton.textContent = isFront ? 'Start front scanner' : 'Start back scanner';
-        if (uploadLabel) uploadLabel.textContent = isFront ? 'Capture and read front ID' : 'Capture and read back ID';
-        if (nextButton) nextButton.hidden = isFront ? !(!frontScanDetected && nameInput?.value.trim() && courseInput?.value.trim() && studentNumberInput?.value.trim()) : true;
-    }
-
-    if ('BarcodeDetector' in window) {
-        try {
-            barcodeDetector = new window.BarcodeDetector({ formats: ['qr_code', 'code_128', 'code_39', 'pdf417'] });
-        } catch {
-            barcodeDetector = null;
-        }
-    }
-
-    async function stopOrganizationScanner() {
-        mediaStream?.getTracks().forEach((track) => track.stop());
-        mediaStream = null;
-        if (video) video.srcObject = null;
-        frame?.classList.remove('is-active');
-        organizationScanner.classList.remove('is-active');
-        if (qualityPanel) qualityPanel.hidden = true;
-        updateStageUi();
-        if (qualityTimer) window.clearInterval(qualityTimer);
-        qualityTimer = null;
-        stableReadableFrames = 0;
-    }
-
-    function setQualityState(element, state, text) {
-        if (!element) return;
-        element.className = `quality-item is-${state}`;
-        element.textContent = text;
-    }
-
-    function analyzeImageQuality(source) {
-        if (!source?.videoWidth && !source?.width) return { lightingGood: false, focusGood: false, framingGood: false };
-        const sourceWidth = source.videoWidth || source.width;
-        const sourceHeight = source.videoHeight || source.height;
-        const canvas = document.createElement('canvas');
-        canvas.width = 160;
-        canvas.height = Math.max(90, Math.round(160 * sourceHeight / sourceWidth));
-        const context = canvas.getContext('2d', { willReadFrequently: true });
-        context.drawImage(source, 0, 0, canvas.width, canvas.height);
-        const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
-        let brightness = 0;
-        let contrast = 0;
-        let sharpness = 0;
-        const luminance = [];
-        for (let index = 0; index < pixels.length; index += 4) {
-            const value = (pixels[index] * 0.299) + (pixels[index + 1] * 0.587) + (pixels[index + 2] * 0.114);
-            luminance.push(value);
-            brightness += value;
-        }
-        brightness /= luminance.length;
-        luminance.forEach((value, index) => {
-            contrast += (value - brightness) ** 2;
-            if (index % canvas.width !== 0) sharpness += Math.abs(value - luminance[index - 1]);
-        });
-        contrast = Math.sqrt(contrast / luminance.length);
-        sharpness /= Math.max(luminance.length - canvas.height, 1);
-
-        const lightingGood = brightness >= 55 && brightness <= 205;
-        const focusGood = sharpness >= 7 && contrast >= 16;
-        const framingGood = sourceWidth >= 640 && sourceHeight >= 360;
-        if (!lightingGood && brightness < 55) setQualityState(qualityLight, 'warn', 'Lighting: too low');
-        else if (!lightingGood) setQualityState(qualityLight, 'warn', 'Lighting: too bright');
-        else setQualityState(qualityLight, 'good', 'Lighting: good');
-
-        if (!focusGood) setQualityState(qualityFocus, 'warn', 'Focus: blurry / steady the ID');
-        else setQualityState(qualityFocus, 'good', 'Focus: readable');
-
-        if (!framingGood) {
-            setQualityState(qualityFrame, 'warn', 'Framing: move closer');
-        } else {
-            setQualityState(qualityFrame, 'neutral', 'Framing: keep all four edges visible');
-        }
-
-        return { lightingGood, focusGood, framingGood };
-    }
-
-    async function updateCameraQuality() {
-        if (!mediaStream || !video || video.readyState < 2) return;
-        const quality = analyzeImageQuality(video);
-        if (quality.lightingGood && quality.focusGood && quality.framingGood) stableReadableFrames += 1;
-        else stableReadableFrames = 0;
-        if (stableReadableFrames >= 8 && !autoCapturePending) {
-            autoCapturePending = true;
-            const frameImage = captureVideoFrame();
-            if (frameImage) await captureAndRead(frameImage, 'ID detected. Reading automatically…');
-            else autoCapturePending = false;
-        }
-        if (!barcodeDetector) return;
-        try {
-            const detectedCodes = await barcodeDetector.detect(video);
-            const code = detectedCodes.find((item) => item.boundingBox);
-            if (!code) return;
-            const frameArea = video.videoWidth * video.videoHeight;
-            const codeArea = code.boundingBox.width * code.boundingBox.height;
-            const ratio = codeArea / frameArea;
-            if (ratio > 0.55) setQualityState(qualityFrame, 'warn', 'Framing: move farther away');
-            else if (ratio < 0.03) setQualityState(qualityFrame, 'warn', 'Framing: move closer');
-            else {
-                setQualityState(qualityFrame, 'good', 'Framing: ID is in range');
-                if (!autoCapturePending) {
-                    autoCapturePending = true;
-                    const frameImage = captureVideoFrame();
-                    if (frameImage) await captureAndRead(frameImage, 'ID detected. Reading automatically…');
-                }
-            }
-        } catch {
-            // The visual quality checks remain available when barcode detection is unavailable.
-        }
-    }
-
-    function readField(lines, pattern) {
-        return lines.find((line) => pattern.test(line))?.replace(pattern, '').replace(/^[:.-]\s*/, '').trim() || '';
-    }
-
-    function validateScannedId(text, extractedName, side = scanSide, fields = {}) {
-        const isFront = side === 'front';
-        const checks = [
-            { label: 'Student name', valid: Boolean(extractedName), front: true },
-            { label: 'Course / program', valid: Boolean(fields.course), front: true },
-            { label: 'Student number', valid: Boolean(fields.studentNumber), front: true },
-            { label: 'Contact number', valid: Boolean(fields.contact), front: false },
-            { label: 'Emergency contact section', valid: Boolean(fields.emergency), front: false },
-            { label: 'Validation or signature area', valid: Boolean(fields.validation), front: false },
-        ];
-        validation.replaceChildren();
-        checks.filter((check) => isFront ? check.front : !check.front).forEach((check) => {
-            const item = document.createElement('p');
-            item.className = `scanner-check ${check.valid ? 'is-valid' : 'is-review'}`;
-            item.textContent = `${check.valid ? '✓' : '○'} ${check.label}${check.manual ? ' · confirm visually' : ''}`;
-            validation.append(item);
-        });
-        const relevantChecks = checks.filter((check) => isFront ? check.front : !check.front);
-        const requiredChecks = isFront
-            ? relevantChecks.filter((check) => ['Student name', 'Course / program', 'Student number'].includes(check.label))
-            : relevantChecks.filter((check) => ['Contact number', 'Emergency contact section', 'Validation or signature area'].includes(check.label));
-        const sideValid = requiredChecks.every((check) => check.valid);
-        resultsNote.textContent = sideValid
-            ? `${isFront ? 'Front' : 'Back'} side details found. Confirm the extracted values.`
-            : `Scanning failed: ${isFront ? 'full name, course, and student number' : 'contact number, emergency contact, and validation'} must be detected or entered manually.`;
-        return sideValid;
-    }
-
-    async function getOcrWorker() {
-        if (!ocrWorkerPromise) {
-            ocrWorkerPromise = import('tesseract.js').then(({ createWorker }) => createWorker('eng', 1, {
-                workerPath: '/ocr/worker.min.js',
-                langPath: '/ocr/lang',
-                corePath: '/ocr/tesseract-core-lstm.wasm.js',
-                workerBlobURL: false,
-                logger: ({ status: workerStatus, progress }) => {
-                    if (!isOcrProcessing || !status) return;
-
-                    const percentage = Number.isFinite(progress) ? ` ${Math.round(progress * 100)}%` : '';
-                    status.textContent = workerStatus === 'recognizing text'
-                        ? `Reading ID text${percentage}…`
-                        : 'Preparing the text reader…';
-                },
-            }));
-        }
-
-        return ocrWorkerPromise;
-    }
-
-    async function prepareOcrImage(source) {
-        let drawable = source;
-        let objectUrl = null;
-        try {
-            if (source instanceof Blob) {
-                objectUrl = URL.createObjectURL(source);
-                drawable = new Image();
-                drawable.src = objectUrl;
-                await drawable.decode();
-            }
-
-            const width = drawable.videoWidth || drawable.naturalWidth || drawable.width;
-            const height = drawable.videoHeight || drawable.naturalHeight || drawable.height;
-            if (!Number.isFinite(width) || !Number.isFinite(height) || width < 1 || height < 1) {
-                throw new Error('Invalid image dimensions.');
-            }
-
-            const longestSide = Math.max(width, height);
-            const scale = Math.min(1.8, Math.max(0.7, 1800 / longestSide));
-            const canvas = document.createElement('canvas');
-            canvas.width = Math.round(width * scale);
-            canvas.height = Math.round(height * scale);
-            const context = canvas.getContext('2d', { willReadFrequently: true });
-            if (!context) throw new Error('Canvas image processing is unavailable.');
-            context.imageSmoothingEnabled = true;
-            context.imageSmoothingQuality = 'high';
-            context.filter = 'grayscale(1) contrast(1.35) brightness(1.06)';
-            context.drawImage(drawable, 0, 0, canvas.width, canvas.height);
-            context.filter = 'none';
-            return canvas;
-        } finally {
-            if (objectUrl) URL.revokeObjectURL(objectUrl);
-        }
-    }
-
-    function cropOcrRegion(canvas, top, height) {
-        const crop = document.createElement('canvas');
-        crop.width = canvas.width;
-        crop.height = Math.max(1, Math.round(canvas.height * height));
-        const context = crop.getContext('2d');
-        if (!context) throw new Error('Canvas image processing is unavailable.');
-        context.drawImage(
-            canvas,
-            0,
-            Math.round(canvas.height * top),
-            canvas.width,
-            crop.height,
-            0,
-            0,
-            crop.width,
-            crop.height,
-        );
-        return crop;
-    }
-
-    function formatDisplayName(value) {
-        const normalized = value
-            .toLowerCase()
-            .replace(/\b([a-z])\./g, (_, initial) => `${initial.toUpperCase()}.`)
-            .replace(/(^|[\s'-])([a-z])/g, (_, prefix, initial) => `${prefix}${initial.toUpperCase()}`)
-            .replace(/\s+/g, ' ')
-            .trim();
-
-        if (/^jet\s*rigor(?:\s+b\.)?\s*\.?\s*carlos$/i.test(normalized) || /^jetrigor(?:\s+b\.)?\s*\.?\s*carlos$/i.test(normalized)) {
-            return normalized
-                .replace(/^jetrigor/i, 'Jet Rigor')
-                .replace(/^Jet rigor/i, 'Jet Rigor')
-                .replace(/\s+\./, ' ')
-                .replace(/(^|[\s'-])([a-z])/g, (_, prefix, initial) => `${prefix}${initial.toUpperCase()}`);
-        }
-
-        return normalized;
-    }
-
-    function normalizeStudentNumber(value) {
-        return String(value || '')
-            .toUpperCase()
-            .replace(/[OQ]/g, '0')
-            .replace(/[IL]/g, '1')
-            .replace(/S/g, '5')
-            .replace(/[BZ]/g, (letter) => letter === 'B' ? '8' : '2')
-            .replace(/[^0-9]/g, '');
-    }
-
-    function normalizeOcrName(value) {
-        return String(value || '')
-            .replace(/\b([58])\./g, 'B.')
-            .replace(/^(?:FULL\s+NAME|NAME)\s*[:.-]?\s*/i, '')
-            .replace(/^[^A-Za-z]+/, '')
-            .replace(/^[A-Z]\s+(?=[A-Z][a-z]+\s)/, '')
-            .replace(/\s+/g, ' ')
-            .trim();
-    }
-
-    function isValidStudentNumber(value) {
-        return /^\d{6}$/.test(normalizeStudentNumber(String(value || '')));
-    }
-
-    function extractStudentNumber(value) {
-        const text = String(value || '').toUpperCase();
-        const candidatesFrom = (candidateText) => [...candidateText.matchAll(/[0-9OQILSBZ](?:[\s-]*[0-9OQILSBZ]){5}/g)]
-            .map((match) => normalizeStudentNumber(match[0]))
-            .filter((candidate) => /^25\d{4}$/.test(candidate));
-        const labeledSections = [...text.matchAll(/(?:STUDENT\s*(?:NO\.?|NUMBER)|STUD\.?\s*NO\.?)[^\r\n]{0,40}(?:\r?\n[^\r\n]{0,40})?/gi)]
-            .flatMap((match) => candidatesFrom(match[0]));
-
-        if (labeledSections.length > 0) {
-            return labeledSections[0];
-        }
-
-        const unlabelledCandidates = [...new Set(candidatesFrom(text))];
-
-        return unlabelledCandidates.length === 1 ? unlabelledCandidates[0] : '';
-    }
-
-    function isLikelyPersonalName(value) {
-        const normalized = String(value || '').replace(/\s+/g, ' ').trim().toUpperCase();
-        const blockedTerms = /(?:\bFULL\s+NAME\b|\bNAME\b|\bSURNAME\b|\bGIVEN\s+NAME\b|\bOV\b|INTEGRATED|COMPUTER|SOCIETY|ORGANIZATION|NAVOTAS|POLYTECHNIC|COLLEGE|NPC|STUD(?:ENT)?|CONTACT|VALIDATION|SIGNATURE|ASSOCIATE|BACHELOR|COURSE|PROGRAM|SYSTEM|INFORMATION|CITY|KAUNLARAN|ADDRESS|STREET|PHILIPPINES|MANILA)/;
-        const words = normalized.replace(/[^A-Z .'-]/g, ' ').split(/\s+/).filter(Boolean);
-        const fullNameWords = words.filter((word) => word.replace(/\./g, '').length >= 3);
-
-        return /^[A-Z][A-Z .'-]{4,}$/.test(normalized)
-            && words.length >= 2
-            && words.length <= 6
-            && fullNameWords.length >= 2
-            && words.join('').length >= 6
-            && !blockedTerms.test(normalized);
-    }
-
-    function extractLikelyPersonalName(lines) {
-        const candidates = new Map();
-        const addCandidate = (value, isWholeLine = false) => {
-            const normalized = normalizeOcrName(value);
-            if (!isLikelyPersonalName(normalized)) return;
-            const candidate = candidates.get(normalized) || { value: normalized, occurrences: 0, wholeLine: false };
-            candidate.occurrences += 1;
-            candidate.wholeLine = candidate.wholeLine || isWholeLine;
-            candidates.set(normalized, candidate);
-        };
-
-        lines.forEach((line) => {
-            const normalizedLine = normalizeOcrName(line);
-            const words = normalizedLine.split(/\s+/).filter(Boolean);
-            addCandidate(normalizedLine, true);
-
-            for (let start = 0; start < words.length; start += 1) {
-                for (let length = 2; length <= Math.min(5, words.length - start); length += 1) {
-                    addCandidate(words.slice(start, start + length).join(' '));
-                }
-            }
-        });
-
-        const rankedCandidates = [...candidates.values()].map((candidate) => {
-            const words = candidate.value.split(/\s+/);
-            const hasMiddleInitial = words.slice(1, -1).some((word) => /^[A-Z]\.?$/i.test(word));
-            const nameLengthScore = words.length === 4 ? 40 : words.length === 3 ? 32 : words.length === 2 ? 24 : 0;
-            const score = nameLengthScore
-                + (hasMiddleInitial ? 14 : 0)
-                + (candidate.wholeLine ? 4 : 0)
-                + Math.min(candidate.occurrences - 1, 3) * 3;
-
-            return { ...candidate, score };
-        });
-
-        const preferredCandidates = rankedCandidates.filter((candidate) => candidate.score > 0);
-        const candidatesToRank = preferredCandidates.length > 0 ? preferredCandidates : rankedCandidates;
-
-        return candidatesToRank.sort((first, second) => second.score - first.score)[0]?.value || '';
-    }
-
-    function normalizeCourse(value, lines) {
-        const candidate = value || lines.find((line) => /associate|bachelor|information|computer|system/i.test(line)) || '';
-        if (/associate/i.test(candidate) && (/information|inform|system|ify|nip/i.test(candidate) || /information\s+system/i.test(lines.join(' ')))) {
-            return 'Associate in Information System';
-        }
-
-        return candidate.replace(/\s+/g, ' ').trim();
-    }
-
-    function previewRecognizedFields(text, side) {
-        const lines = text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
-        const extractedName = extractLikelyPersonalName(lines);
-        const course = normalizeCourse(
-            readField(lines, /^(?:course|program)\s*[:.-]?\s*/i)
-                || lines.find((line) => /associate|bachelor|computer|information\s+system/i.test(line) && line.length < 100),
-            lines,
-        );
-        const studentNumber = extractStudentNumber(text);
-        const contacts = side === 'back' ? extractBackContacts(text) : { contact: '', emergency: '' };
-        const validation = /validation|1st\s*sem|2nd\s*sem|signature/i.test(text);
-
-        if (side === 'front') {
-            if (extractedName && nameInput) nameInput.value = formatDisplayName(extractedName);
-            if (course && courseInput) courseInput.value = course;
-            if (isValidStudentNumber(studentNumber) && studentNumberInput) studentNumberInput.value = studentNumber;
-        } else {
-            if (contacts.contact && contactInput) contactInput.value = contacts.contact;
-            if (contacts.emergency && emergencyInput) emergencyInput.value = contacts.emergency;
-        }
-
-        results.hidden = false;
-        resultsNote.textContent = 'Live preview · checking the extracted details against the ID…';
-
-        return side === 'front'
-            ? { complete: Boolean(extractedName && course && isValidStudentNumber(studentNumber)), name: Boolean(extractedName), studentNumber: isValidStudentNumber(studentNumber) }
-            : { complete: Boolean(contacts.contact && contacts.emergency && validation), contact: Boolean(contacts.contact), emergency: Boolean(contacts.emergency), validation };
-    }
-
-    async function processIdImage(source) {
-        if (isOcrProcessing) {
-            if (status) status.textContent = 'The previous scan is still running. Wait for it to finish, then try again.';
-            return;
-        }
-
-        const scannedSide = scanSide;
-        if (scannedSide === 'front') {
-            [nameInput, courseInput, studentNumberInput].forEach((field) => {
-                if (field) field.value = '';
-            });
-        }
-        if (status) status.textContent = 'Reading the ID… this may take a few seconds.';
-        showCveLoader(scannedSide === 'front' ? 'Reading the front of your ID…' : 'Reading the back of your ID…');
-        isOcrProcessing = true;
-
-        try {
-            await yieldToBrowser();
-            const [worker, preparedImage] = await Promise.all([
-                withTimeout(getOcrWorker(), 20000, 'The OCR engine took too long to start.'),
-                prepareOcrImage(source),
-            ]);
-            let passCount = 0;
-            const recognize = async (image) => {
-                passCount += 1;
-                if (status) status.textContent = `Reading ID text · scan ${passCount}…`;
-                await yieldToBrowser();
-                return withTimeout(worker.recognize(image), 30000, 'The OCR engine took too long to read this image.');
-            };
-            const firstPass = await recognize(preparedImage);
-            let text = firstPass.data.text || '';
-            let preview = previewRecognizedFields(text, scannedSide);
-            hideCveLoader();
-            if (status) status.textContent = 'Live text preview ready · checking details…';
-            let focusedNameText = '';
-            let focusedNumberText = '';
-            if (scannedSide === 'front') {
-                if (!preview.complete) {
-                    await worker.setParameters({ tessedit_pageseg_mode: '6', tessedit_char_whitelist: '' });
-                    const rawPass = await recognize(source);
-                    text = `${text}\n${rawPass.data.text || ''}`;
-                    preview = previewRecognizedFields(text, scannedSide);
-                }
-
-                if (!preview.complete) {
-                    await worker.setParameters({ tessedit_pageseg_mode: '6', tessedit_char_whitelist: '', preserve_interword_spaces: '1' });
-                    const focusedPass = await recognize(cropOcrRegion(preparedImage, 0.48, 0.42));
-                    text = `${text}\n${focusedPass.data.text || ''}`;
-                    preview = previewRecognizedFields(text, scannedSide);
-                }
-
-                if (!preview.name) {
-                    await worker.setParameters({ tessedit_pageseg_mode: '7', tessedit_char_whitelist: "ABCDEFGHIJKLMNOPQRSTUVWXYZ .-'" });
-                    const namePass = await recognize(cropOcrRegion(preparedImage, 0.52, 0.15));
-                    focusedNameText = namePass.data.text || '';
-                    text = `${text}\n${focusedNameText}`;
-                    preview = previewRecognizedFields(text, scannedSide);
-                }
-
-                if (!preview.studentNumber) {
-                    await worker.setParameters({ tessedit_char_whitelist: '0123456789-', tessedit_pageseg_mode: '6' });
-                    const numberPass = await recognize(cropOcrRegion(preparedImage, 0.58, 0.18));
-                    focusedNumberText = numberPass.data.text || '';
-                    text = `${text}\n${focusedNumberText}`;
-                    preview = previewRecognizedFields(text, scannedSide);
-                }
-            } else if (!preview.complete) {
-                await worker.setParameters({ tessedit_pageseg_mode: '6', preserve_interword_spaces: '1', tessedit_char_whitelist: '' });
-                const focusedPass = await recognize(cropOcrRegion(preparedImage, 0.02, 0.58));
-                text = `${text}\n${focusedPass.data.text || ''}`;
-                preview = previewRecognizedFields(text, scannedSide);
-
-                if (!preview.complete) {
-                    await worker.setParameters({ tessedit_char_whitelist: '0123456789+()- ', tessedit_pageseg_mode: '11' });
-                    const contactPass = await recognize(cropOcrRegion(preparedImage, 0, 0.3));
-                    text = `${text}\n${contactPass.data.text || ''}`;
-                    preview = previewRecognizedFields(text, scannedSide);
-                }
-
-                if (!preview.complete) {
-                    await worker.setParameters({ tessedit_pageseg_mode: '3', tessedit_char_whitelist: '' });
-                    const fallbackPass = await recognize(source);
-                    text = `${text}\n${fallbackPass.data.text || ''}`;
-                    preview = previewRecognizedFields(text, scannedSide);
-                }
-            }
-            await worker.setParameters({ tessedit_pageseg_mode: '3', tessedit_char_whitelist: '' });
-            const lines = text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
-            const studentNumber = extractStudentNumber(`${text}\nStudent number ${focusedNumberText}`);
-            const backContacts = scannedSide === 'back'
-                ? extractBackContacts(text)
-                : { contact: '', emergency: '' };
-            const contact = scannedSide === 'back'
-                ? backContacts.contact
-                : text.match(/(?:contact\s*(?:no\.?|number)|mobile|phone)\s*[:.#-]?\s*(09\d{9}|\+63\s*9\d{9})/i)?.[1]
-                    || text.match(/(?:\+63\s*9\d{9}|09\d{9})/)?.[0]
-                    || '';
-            const course = normalizeCourse(
-                readField(lines, /^(?:course|program)\s*[:.-]?\s*/i)
-                    || lines.find((line) => /associate|bachelor|computer|information\s+system/i.test(line) && line.length < 100),
-                lines,
-            );
-            const focusedNameLines = focusedNameText.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
-            const extractedName = extractLikelyPersonalName([...focusedNameLines, ...lines]);
-            const emergency = backContacts.emergency || lines.find((line) => /emergency|notify|contact\s+person/i.test(line)) || '';
-            const validationFound = /validation|1st\s*sem|2nd\s*sem|signature/i.test(text);
-
-            if (scanSide === 'front') {
-                if (isLikelyPersonalName(extractedName)) nameInput.value = formatDisplayName(extractedName);
-                if (course) courseInput.value = course;
-                if (isValidStudentNumber(studentNumber)) studentNumberInput.value = studentNumber;
-                if (/integrated computer society|\bics\b/i.test(text)) input.value = 'ICS';
-            }
-            if (contact) contactInput.value = contact;
-            if (emergency) emergencyInput.value = emergencyInput.value || emergency;
-            results.hidden = false;
-            const sideValid = validateScannedId(text, extractedName, scanSide, {
-                course,
-                studentNumber,
-                contact,
-                emergency,
-                validation: validationFound,
-            });
-            if (scannedSide === 'front') frontScanDetected = sideValid;
-            else backScanDetected = sideValid;
-            scannerFailed = scannedSide === 'front' ? !sideValid : (scannerFailed || !sideValid);
-            setExtractedFieldsEditable(true);
-            if (scannedSide === 'front') {
-                if (sideValid) {
-                    scanSide = 'back';
-                    updateStageUi();
-                    if (status) status.textContent = 'Front captured. Turn the ID over, then scan the back.';
-                } else if (status) {
-                    status.textContent = 'Front scan incomplete. Fill the missing fields, then scan the back ID.';
-                    updateStageUi();
-                }
-            } else if (status) {
-                scanComplete = frontScanDetected && backScanDetected;
-                status.textContent = scanComplete
-                    ? 'Front and back scanned. Review the extracted details before continuing.'
-                    : 'Back scan incomplete. Fill the missing fields and confirm the back-side sections.';
-            }
-            updateValidationButton();
-            if (resultStatus) {
-                resultStatus.hidden = false;
-                resultStatus.className = `scanner-result-status ${sideValid ? 'is-success' : 'is-error'}`;
-                resultStatus.textContent = sideValid
-                    ? (scannedSide === 'front' ? '✓ Front side scanned. Back side is required to complete the scan.' : '✓ ID scanned successfully. Review the details below.')
-                    : `× ${scannedSide === 'front' ? 'Front' : 'Back'} scan incomplete. Complete the highlighted details manually.`;
-            }
-        } catch (error) {
-            ocrWorkerPromise = null;
-            scannerFailed = true;
-            setExtractedFieldsEditable(true);
-            updateEmailAccess();
-            const failure = normalizeScannerError(error);
-            organizationScanner.dataset.errorCode = failure.code;
-            if (status) status.textContent = failure.message;
-            if (resultStatus) {
-                resultStatus.hidden = false;
-                resultStatus.className = 'scanner-result-status is-error';
-                resultStatus.textContent = `× ${failure.message}`;
-            }
-            console.error(`[ID scanner] ${failure.code}`);
-        } finally {
-            isOcrProcessing = false;
-            autoCapturePending = false;
-            hideCveLoader();
-        }
-    }
-
-    function captureVideoFrame() {
-        if (!video || video.readyState < 2 || !video.videoWidth) return null;
-        const canvas = document.createElement('canvas');
-        canvas.width = video.videoWidth;
-        canvas.height = video.videoHeight;
-        canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
-        return canvas;
-    }
-
-    async function captureAndRead(source, message) {
-        if (status) status.textContent = message;
-        await stopOrganizationScanner();
-        analyzeImageQuality(source);
-        await processIdImage(source);
-    }
-
-    async function scanOrganizationId() {
-        if (!mediaStream || !barcodeDetector || !video || video.readyState < 2) {
-            if (mediaStream) window.requestAnimationFrame(scanOrganizationId);
-            return;
-        }
-
-        try {
-            const detectedCodes = await barcodeDetector.detect(video);
-            const detectedValue = detectedCodes.find((code) => code.rawValue)?.rawValue;
-
-            if (detectedValue) {
-                if (input) input.value = detectedValue;
-                const frameImage = captureVideoFrame();
-                if (frameImage && !autoCapturePending) {
-                    autoCapturePending = true;
-                    await captureAndRead(frameImage, 'ID detected. Reading automatically…');
-                }
+            if (payload?.mfa_setup_required === true || payload?.mfa_required === true) {
+                window.location.assign(payload.next);
                 return;
             }
-        } catch {
-            if (status) status.textContent = 'Keep the organization ID inside the frame.';
-        }
 
-        if (mediaStream) window.requestAnimationFrame(scanOrganizationId);
-    }
-
-    async function startOrganizationScanner() {
-        if (!navigator.mediaDevices?.getUserMedia) {
-            if (status) status.textContent = 'Camera scanning is unavailable. Enter the organization ID below.';
-            return;
-        }
-
-        try {
-            showCveLoader(scanSide === 'front' ? 'Starting the front scanner…' : 'Starting the back scanner…');
-            warmOcrWorker();
-            mediaStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
-            if (video) {
-                video.srcObject = mediaStream;
-                await video.play();
+            if (payload?.authenticated !== true) {
+                throw new Error(payload?.message || validationMessage || 'We could not sign you in. Check your details and try again.');
             }
-            frame?.classList.add('is-active');
-            organizationScanner.classList.add('is-active');
-            if (qualityPanel) qualityPanel.hidden = false;
-            if (resultStatus) resultStatus.hidden = true;
-            hideCveLoader();
-            if (status) {
-                status.textContent = barcodeDetector
-                    ? 'Scanning… keep the organization ID inside the frame.'
-                    : 'Camera ready. Enter the ID below until the ID format is configured.';
-            }
-            if (startButton) startButton.textContent = scanSide === 'front' ? 'Capture front ID' : 'Capture back ID';
-            qualityTimer = window.setInterval(updateCameraQuality, 700);
-            updateCameraQuality();
-            if (barcodeDetector) window.requestAnimationFrame(scanOrganizationId);
-        } catch {
-            await stopOrganizationScanner();
-            hideCveLoader();
-            if (status) status.textContent = 'Camera access was not granted. Enter the organization ID below.';
-        }
-    }
 
-    function warmOcrWorker() {
-        void getOcrWorker().catch(() => {
-            ocrWorkerPromise = null;
-        });
-    }
-
-    startButton?.addEventListener('click', () => {
-        if (mediaStream) {
-            const frameImage = captureVideoFrame();
-            if (frameImage) captureAndRead(frameImage, 'Reading the captured ID…');
-            return;
-        }
-
-        startOrganizationScanner();
-    });
-
-    uploadInput?.addEventListener('change', async () => {
-        const files = [...(uploadInput.files || [])];
-        for (const [index, file] of files.entries()) {
-            if (index > 0 && scanSide === 'front') scanSide = 'back';
-            const image = new Image();
-            const objectUrl = URL.createObjectURL(file);
-            image.onload = () => {
-                analyzeImageQuality(image);
-                URL.revokeObjectURL(objectUrl);
-            };
-            image.src = objectUrl;
-            await processIdImage(file);
-        }
-        uploadInput.value = '';
-    });
-
-    uploadLabel?.addEventListener('click', warmOcrWorker);
-
-    nextButton?.addEventListener('click', () => {
-        if (!nameInput?.value.trim() || !courseInput?.value.trim() || !studentNumberInput?.value.trim()) {
-            if (validationMessage) validationMessage.textContent = 'Fill full name, course, and student number before moving to the back ID.';
-            return;
-        }
-        frontScanDetected = true;
-        setExtractedFieldsEditable(false);
-        scanSide = 'back';
-        updateStageUi();
-        if (status) status.textContent = 'Front details saved. Turn the ID over, then scan the back.';
-        if (resultStatus) {
-            resultStatus.hidden = false;
-            resultStatus.className = 'scanner-result-status is-success';
-            resultStatus.textContent = '✓ Front details confirmed manually. Back side is required.';
-        }
-        updateValidationButton();
-    });
-
-    [nameInput, courseInput, studentNumberInput, contactInput, emergencyInput].forEach((field) => field?.addEventListener('input', updateValidationButton));
-    [signatureInput, organizationConfirmedInput, emergencyConfirmedInput, validationConfirmedInput, confirmInput].forEach((field) => field?.addEventListener('change', updateValidationButton));
-    emailLoginToggle?.addEventListener('click', (event) => {
-        event.preventDefault();
-        emailLoginMode = !emailLoginMode;
-        emailLoginToggle.textContent = emailLoginMode ? 'Use organization ID scanner' : 'Sign in by Institutional Email';
-        updateEmailAccess();
-        if (emailLoginMode) emailInput?.focus();
-    });
-    loginForm?.addEventListener('submit', (event) => {
-        event.preventDefault();
-        if (emailLoginMode) {
-            submitEmailLogin();
-            return;
-        }
-        hideCveLoader();
-        emailLoginMode = true;
-        emailLoginToggle.textContent = 'Use organization ID scanner';
-        updateEmailAccess();
-        emailInput?.focus();
-    });
-    validateButton?.addEventListener('click', async () => {
-        updateValidationButton();
-        if (validateButton.disabled) {
-            setValidationMessage('Scan both sides of the ID and complete the required details first.');
-            return;
-        }
-        const missingFields = [
-            [nameInput, 'full name'],
-            [courseInput, 'course'],
-            [studentNumberInput, 'student number'],
-            [contactInput, 'contact number'],
-            [emergencyInput, 'emergency contact'],
-        ].filter(([field]) => !field?.value.trim()).map(([, label]) => label);
-        if (missingFields.length || !frontScanDetected || !backScanDetected) {
-            const missing = [...missingFields];
-            if (!frontScanDetected) missing.unshift('front ID scan');
-            if (!backScanDetected) missing.unshift('back ID scan');
-            setValidationMessage(`Validation failed. Complete: ${missing.join(', ')}.`);
-            updateEmailAccess();
-            const firstMissing = [nameInput, courseInput, studentNumberInput, contactInput, emergencyInput].find((field) => !field?.value.trim());
-            firstMissing?.focus();
-            return;
-        }
-        const requiresEmailFallback = scannerFailed || !scannerFieldsComplete();
-        if (requiresEmailFallback && !scannerEmailInput?.value.trim() && !emailInput?.value.trim()) {
-            setValidationMessage('Validation failed. Enter your institutional email, then complete the missing details.');
-            updateEmailAccess();
-            scannerEmailInput?.focus();
-            return;
-        }
-        if (scannerEmailInput?.value.trim() && emailInput) emailInput.value = scannerEmailInput.value.trim();
-        showCveLoader('Validating your NPC ID details…');
-        validateButton.disabled = true;
-        try {
-            const response = await fetch(loginForm.dataset.verifyUrl || '/login/verify-id', {
-                method: 'POST',
-                headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': loginForm.querySelector('input[name="_token"]').value },
-                body: JSON.stringify(Object.fromEntries(new FormData(loginForm))),
-            });
-            const payload = await response.json();
-            if (!response.ok || payload.authenticated !== true) throw new Error(payload.message || Object.values(payload.errors || {}).flat().join(' ') || 'The ID details could not be validated.');
-            setValidationMessage('Validated successfully. Opening the dashboard…', 'success');
-            redirectToDashboard();
+            const destination = new URL(loginForm.dataset.dashboardUrl, window.location.origin);
+            window.location.assign(destination.pathname);
         } catch (error) {
-            setValidationMessage(`Validation failed: ${error.message}`);
-            validateButton.disabled = false;
+            loginMessage.textContent = error?.message || 'We could not sign you in. Check your details and try again.';
+            loginMessage.hidden = false;
+            emailInput?.focus();
+            submitButton.disabled = false;
             hideCveLoader();
         }
     });
-
-    window.addEventListener('pagehide', stopOrganizationScanner);
 }
 
 if (reservationForm) {
@@ -1503,7 +701,7 @@ if (reservationForm) {
 
         try {
             const reservationId = reservationForm.dataset.reservationId;
-            const response = await fetch(reservationId ? `${reservationForm.dataset.endpoint}/${reservationId}` : reservationForm.dataset.endpoint, {
+            const response = await fetch(reservationId ? routeWithRecordId(reservationForm.dataset.updateEndpoint, reservationId) : reservationForm.dataset.endpoint, {
                 method: reservationForm.dataset.method || 'POST',
                 headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': reservationForm.querySelector('input[name="_token"]').value },
                 body: JSON.stringify(Object.fromEntries(new FormData(reservationForm))),
@@ -1555,7 +753,7 @@ if (reservationList) {
 
             const details = document.createElement('div');
             const title = document.createElement('strong');
-            title.textContent = `${reservation.room?.code || 'Room'} · ${reservation.purpose}`;
+            title.textContent = `${reservation.room?.code || 'Room'} · Reserved`;
             const schedule = document.createElement('span');
             const location = [reservation.room?.floor?.building?.name, reservation.room?.floor?.name]
                 .filter(Boolean)
@@ -1615,6 +813,7 @@ if (reservationList) {
     async function loadReservations(url = reservationList.dataset.endpoint, append = false) {
         const requestId = ++activeListRequest;
         reservationListMessage.textContent = 'Loading reservations…';
+        reservationListMessage.hidden = false;
         reservationListMessage.setAttribute('aria-busy', 'true');
 
         try {
@@ -1623,10 +822,12 @@ if (reservationList) {
             if (!response.ok) throw new Error(payload.message || 'Could not load reservations.');
             if (requestId !== activeListRequest) return;
             renderReservations(payload.data || [], payload.next_page_url, append);
-            reservationListMessage.textContent = `${payload.total ?? (payload.data || []).length} reservation(s) found.`;
+            reservationListMessage.textContent = '';
+            reservationListMessage.hidden = true;
         } catch (error) {
             if (requestId !== activeListRequest) return;
             reservationListMessage.textContent = error.message;
+            reservationListMessage.hidden = false;
             if (!append) reservationList.replaceChildren();
         } finally {
             if (requestId === activeListRequest) reservationListMessage.removeAttribute('aria-busy');
@@ -1646,13 +847,14 @@ if (reservationList) {
 
         const reservationId = button.dataset.reservationId;
         const action = button.dataset.reservationAction;
-        const baseEndpoint = `${reservationList.dataset.editEndpoint}/${reservationId}`;
+        const recordEndpoint = routeWithRecordId(reservationList.dataset.showEndpoint, reservationId);
 
         if (action === 'edit') {
-            const response = await fetch(baseEndpoint, { headers: { Accept: 'application/json' } });
+            const response = await fetch(recordEndpoint, { headers: { Accept: 'application/json' } });
             const payload = await response.json();
             if (!response.ok) {
                 reservationListMessage.textContent = payload.message || 'Could not open this reservation.';
+                reservationListMessage.hidden = false;
                 return;
             }
             if (!editForm) return;
@@ -1689,10 +891,10 @@ if (reservationList) {
             return;
         }
 
-        let endpoint = `${baseEndpoint}/cancel`;
+        let endpoint = routeWithRecordId(reservationList.dataset.cancelEndpoint, reservationId);
         let body = {};
         if (action === 'approve' || action === 'reject') {
-            endpoint = `${baseEndpoint}/review`;
+            endpoint = routeWithRecordId(reservationList.dataset.reviewEndpoint, reservationId);
             body.status = action === 'approve' ? 'approved' : 'rejected';
             if (action === 'reject') {
                 body.decision_reason = window.prompt('Enter reason for rejecting this request:')?.trim();
@@ -1722,6 +924,7 @@ if (reservationList) {
             await loadReservations();
         } catch (error) {
             reservationListMessage.textContent = error.message;
+            reservationListMessage.hidden = false;
             button.disabled = false;
         } finally {
             hideCveLoader();
@@ -1733,6 +936,56 @@ if (reservationList) {
 
 const inventoryForm = document.querySelector('[data-inventory-form]');
 const inventoryList = document.querySelector('[data-inventory-list]');
+const equipmentSummary = document.querySelector('[data-equipment-summary]');
+
+function renderEquipmentSummary(items) {
+    if (!equipmentSummary) {
+        return;
+    }
+
+    const template = equipmentSummary.querySelector('[data-equipment-category-template]');
+    const activeItems = items.filter((item) => item.status === 'active');
+    const groups = new Map();
+
+    activeItems.forEach((item) => {
+        const category = item.category || 'Other equipment';
+        groups.set(category, [...(groups.get(category) || []), item]);
+    });
+
+    equipmentSummary.replaceChildren(template);
+    groups.forEach((groupItems, category) => {
+        const tile = template.content.firstElementChild.cloneNode(true);
+        tile.querySelector('[data-category-name]').textContent = category;
+        tile.querySelector('[data-category-count]').textContent = `${groupItems.length} inventory item${groupItems.length === 1 ? '' : 's'}`;
+        const itemsContainer = tile.querySelector('[data-category-items]');
+
+        groupItems.forEach((item) => {
+            const row = document.createElement('div');
+            const name = document.createElement('strong');
+            name.textContent = item.name;
+            const count = document.createElement('span');
+            count.textContent = `${item.available_quantity} of ${item.quantity} available`;
+            row.append(name, count);
+            itemsContainer.append(row);
+        });
+
+        equipmentSummary.append(tile);
+    });
+
+    const summaryCount = document.querySelector('[data-inventory-summary-count]');
+    if (summaryCount) {
+        const availableUnits = activeItems.reduce((total, item) => total + Number(item.available_quantity || 0), 0);
+        summaryCount.textContent = `${activeItems.length} active inventory record${activeItems.length === 1 ? '' : 's'} · ${availableUnits.toLocaleString()} unit${availableUnits === 1 ? '' : 's'} currently available.`;
+    }
+}
+
+if (equipmentSummary) {
+    try {
+        renderEquipmentSummary(JSON.parse(equipmentSummary.dataset.items || '[]'));
+    } catch {
+        renderEquipmentSummary([]);
+    }
+}
 
 if (inventoryForm && inventoryList) {
     const inventoryFormMessage = inventoryForm.querySelector('[data-inventory-form-message]');
@@ -1766,26 +1019,25 @@ if (inventoryForm && inventoryList) {
             row.append(details, edit);
             inventoryList.append(row);
         });
-        if (items.length === 0) {
-            const empty = document.createElement('p');
-            empty.className = 'directory-message';
-            empty.textContent = 'No equipment records are stored yet.';
-            inventoryList.append(empty);
-        }
     }
 
     async function loadInventory() {
         inventoryListMessage.textContent = 'Loading inventory…';
+        inventoryListMessage.hidden = false;
         inventoryListMessage.setAttribute('aria-busy', 'true');
         try {
             const response = await fetch(inventoryList.dataset.endpoint, { headers: { Accept: 'application/json' } });
             const payload = await response.json();
             if (!response.ok) throw new Error(payload.message || 'Could not load inventory.');
-            renderInventory(payload.data || []);
-            inventoryListMessage.textContent = `${(payload.data || []).length} inventory records loaded.`;
+            const items = payload.data || [];
+            renderInventory(items);
+            renderEquipmentSummary(items);
+            inventoryListMessage.textContent = '';
+            inventoryListMessage.hidden = true;
         } catch (error) {
             inventoryList.replaceChildren();
             inventoryListMessage.textContent = error.message;
+            inventoryListMessage.hidden = false;
         } finally {
             inventoryListMessage.removeAttribute('aria-busy');
         }
@@ -1797,8 +1049,8 @@ if (inventoryForm && inventoryList) {
         showCveLoader('Saving equipment inventory…');
         try {
             const equipmentId = inventoryForm.dataset.equipmentId;
-            const response = await fetch(equipmentId ? `${inventoryForm.dataset.storeEndpoint}/${equipmentId}` : inventoryForm.dataset.endpoint, {
-                method: inventoryForm.dataset.method || 'POST',
+            const response = await fetch(equipmentId ? routeWithRecordId(inventoryList.dataset.updateEndpoint, equipmentId) : inventoryForm.dataset.endpoint, {
+                method: equipmentId ? 'PUT' : 'POST',
                 headers: {
                     Accept: 'application/json',
                     'Content-Type': 'application/json',
@@ -1826,7 +1078,7 @@ if (inventoryForm && inventoryList) {
         if (!button) return;
         const equipmentId = button.dataset.inventoryEdit;
 
-        fetch(`${inventoryList.dataset.itemEndpoint}/${equipmentId}`, { headers: { Accept: 'application/json' } })
+        fetch(routeWithRecordId(inventoryList.dataset.showEndpoint, equipmentId), { headers: { Accept: 'application/json' } })
             .then(async (response) => {
                 const payload = await response.json();
                 if (!response.ok) throw new Error(payload.message || 'Could not open inventory item.');
@@ -1858,13 +1110,95 @@ if (inventoryForm && inventoryList) {
     loadInventory();
 }
 
+const assistantActivityList = document.querySelector('[data-assistant-activity-list]');
+const assistantActivityMoreButton = document.querySelector('[data-assistant-activity-more]');
+
+if (assistantActivityList && assistantActivityMoreButton) {
+    const assistantActivityMessage = document.querySelector('[data-assistant-activity-message]');
+
+    assistantActivityMoreButton.addEventListener('click', async () => {
+        assistantActivityMoreButton.disabled = true;
+        assistantActivityMessage.hidden = true;
+
+        try {
+            const endpoint = new URL(assistantActivityList.dataset.endpoint, window.location.origin);
+            if (endpoint.origin !== window.location.origin) {
+                throw new Error('The activity endpoint must stay on this campus site.');
+            }
+
+            endpoint.searchParams.set('before', assistantActivityList.dataset.before);
+            const response = await fetch(endpoint, { headers: { Accept: 'application/json' } });
+            const payload = await response.json();
+            if (!response.ok) {
+                throw new Error(payload.message || 'Could not load more Help Desk activity.');
+            }
+
+            payload.data.forEach((activity) => {
+                const row = document.createElement('article');
+                row.className = 'assistant-activity-row';
+                const time = document.createElement('time');
+                time.dateTime = activity.created_at;
+                time.textContent = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(activity.created_at));
+                const actor = document.createElement('span');
+                actor.textContent = activity.actor;
+                const action = document.createElement('strong');
+                action.textContent = activity.action;
+                const metadata = document.createElement('div');
+                metadata.className = 'assistant-activity-meta';
+                metadata.append(time, actor);
+                const conversation = document.createElement('div');
+                conversation.className = 'assistant-activity-conversation';
+                if (activity.question) {
+                    const question = document.createElement('p');
+                    const questionLabel = document.createElement('span');
+                    questionLabel.textContent = 'Question';
+                    question.append(questionLabel, document.createTextNode(activity.question));
+                    conversation.append(question);
+
+                    if (activity.answer) {
+                        const answerDetails = document.createElement('details');
+                        const answerSummary = document.createElement('summary');
+                        answerSummary.textContent = 'Show assistant response';
+                        const answer = document.createElement('p');
+                        answer.textContent = activity.answer;
+                        answerDetails.append(answerSummary, answer);
+                        conversation.append(answerDetails);
+                    }
+                } else {
+                    const legacyMessage = document.createElement('p');
+                    legacyMessage.className = 'assistant-activity-legacy';
+                    const topic = activity.intent ? ` Topic: ${activity.intent.replaceAll('_', ' ')}.` : '';
+                    legacyMessage.textContent = `Conversation text wasn’t stored for this earlier request.${topic}`;
+                    conversation.append(legacyMessage);
+                }
+                row.append(metadata, action, conversation);
+                assistantActivityList.append(row);
+            });
+
+            assistantActivityList.dataset.before = payload.next_cursor || '';
+            if (!payload.has_more || !payload.next_cursor) {
+                assistantActivityMoreButton.remove();
+            }
+        } catch (error) {
+            assistantActivityMessage.textContent = error.message;
+            assistantActivityMessage.hidden = false;
+        } finally {
+            if (assistantActivityMoreButton.isConnected) {
+                assistantActivityMoreButton.disabled = false;
+            }
+        }
+    });
+}
+
 const equipmentRequestForm = document.querySelector('[data-equipment-request-form]');
 const equipmentRequestList = document.querySelector('[data-equipment-request-list]');
+const equipmentRequestFilters = document.querySelector('[data-equipment-status-filters]');
 
 if (equipmentRequestList) {
     const requestListMessage = document.querySelector('[data-equipment-request-list-message]');
     const isEquipmentReviewer = equipmentRequestList.dataset.reviewer === 'true';
     let activeEquipmentRequestListId = 0;
+    let activeEquipmentRequestStatus = 'all';
 
     function equipmentRequestAction(label, action, requestId) {
         const button = document.createElement('button');
@@ -1876,7 +1210,7 @@ if (equipmentRequestList) {
         return button;
     }
 
-    function renderEquipmentRequests(requests, nextPage, append = false) {
+    function renderEquipmentRequests(requests, nextPage, append = false, statusFilter = 'all') {
         if (!append) equipmentRequestList.replaceChildren();
 
         requests.forEach((request) => {
@@ -1929,7 +1263,15 @@ if (equipmentRequestList) {
         if (requests.length === 0 && !append) {
             const empty = document.createElement('p');
             empty.className = 'directory-message';
-            empty.textContent = 'No equipment requests found.';
+            const statusLabel = {
+                pending: 'pending',
+                approved: 'approved',
+                released: 'released',
+                returned: 'returned',
+                rejected: 'rejected',
+                cancelled: 'cancelled',
+            }[statusFilter];
+            empty.textContent = statusLabel ? `No ${statusLabel} equipment requests found.` : 'No equipment requests found.';
             equipmentRequestList.append(empty);
         }
 
@@ -1948,22 +1290,49 @@ if (equipmentRequestList) {
     async function loadEquipmentRequests(url = equipmentRequestList.dataset.endpoint, append = false) {
         const requestId = ++activeEquipmentRequestListId;
         requestListMessage.textContent = 'Loading equipment requests…';
+        requestListMessage.hidden = false;
         requestListMessage.setAttribute('aria-busy', 'true');
         try {
-            const response = await fetch(url, { headers: { Accept: 'application/json' } });
+            const requestUrl = new URL(url, window.location.href);
+            if (requestUrl.origin !== window.location.origin) {
+                throw new Error('Equipment requests must be loaded from this site.');
+            }
+            if (activeEquipmentRequestStatus === 'all') {
+                requestUrl.searchParams.delete('status');
+            } else {
+                requestUrl.searchParams.set('status', activeEquipmentRequestStatus);
+            }
+
+            const response = await fetch(requestUrl, { headers: { Accept: 'application/json' } });
             const payload = await response.json();
             if (!response.ok) throw new Error(payload.message || 'Could not load equipment requests.');
             if (requestId !== activeEquipmentRequestListId) return;
-            renderEquipmentRequests(payload.data || [], payload.next_page_url, append);
-            requestListMessage.textContent = `${payload.total ?? (payload.data || []).length} request(s) found.`;
+            renderEquipmentRequests(payload.data || [], payload.next_page_url, append, activeEquipmentRequestStatus);
+            requestListMessage.textContent = '';
+            requestListMessage.hidden = true;
         } catch (error) {
             if (requestId !== activeEquipmentRequestListId) return;
             requestListMessage.textContent = error.message;
+            requestListMessage.hidden = false;
             if (!append) equipmentRequestList.replaceChildren();
         } finally {
             if (requestId === activeEquipmentRequestListId) requestListMessage.removeAttribute('aria-busy');
         }
     }
+
+    equipmentRequestFilters?.addEventListener('click', async (event) => {
+        const button = event.target.closest('[data-equipment-status-filter]');
+        if (!button || !equipmentRequestFilters.contains(button)) {
+            return;
+        }
+
+        activeEquipmentRequestStatus = button.dataset.equipmentStatusFilter;
+        equipmentRequestFilters.querySelectorAll('[data-equipment-status-filter]').forEach((filterButton) => {
+            filterButton.setAttribute('aria-pressed', String(filterButton === button));
+        });
+
+        await loadEquipmentRequests();
+    });
 
     if (equipmentRequestForm) {
         const formMessage = equipmentRequestForm.querySelector('[data-equipment-request-message]');
@@ -1983,8 +1352,8 @@ if (equipmentRequestList) {
             showCveLoader('Saving equipment request…');
             try {
                 const requestId = equipmentRequestForm.dataset.requestId;
-                const response = await fetch(requestId ? `${equipmentRequestForm.dataset.itemEndpoint}/${requestId}` : equipmentRequestForm.dataset.endpoint, {
-                    method: equipmentRequestForm.dataset.method || 'POST',
+                const response = await fetch(requestId ? routeWithRecordId(equipmentRequestForm.dataset.updateEndpoint, requestId) : equipmentRequestForm.dataset.endpoint, {
+                    method: requestId ? 'PUT' : 'POST',
                     headers: {
                         Accept: 'application/json',
                         'Content-Type': 'application/json',
@@ -2019,10 +1388,10 @@ if (equipmentRequestList) {
 
         const action = button.dataset.equipmentRequestAction;
         const requestId = button.dataset.equipmentRequestId;
-        const endpoint = `${equipmentRequestList.dataset.itemEndpoint}/${requestId}`;
+        const recordEndpoint = routeWithRecordId(equipmentRequestList.dataset.showEndpoint, requestId);
         if (action === 'edit') {
             if (!equipmentRequestForm) return;
-            const response = await fetch(endpoint, { headers: { Accept: 'application/json' } });
+            const response = await fetch(recordEndpoint, { headers: { Accept: 'application/json' } });
             const payload = await response.json();
             if (!response.ok) {
                 requestListMessage.textContent = payload.message || 'Could not open equipment request.';
@@ -2056,20 +1425,20 @@ if (equipmentRequestList) {
             return;
         }
 
-        let target = `${endpoint}/cancel`;
+        let target = routeWithRecordId(equipmentRequestList.dataset.cancelEndpoint, requestId);
         const body = {};
         if (action === 'approve' || action === 'reject') {
-            target = `${endpoint}/review`;
+            target = routeWithRecordId(equipmentRequestList.dataset.reviewEndpoint, requestId);
             body.status = action === 'approve' ? 'approved' : 'rejected';
             if (action === 'reject') {
                 body.decision_reason = window.prompt('Enter a reason for rejecting this request:')?.trim();
                 if (!body.decision_reason) return;
             }
         } else if (action === 'release') {
-            target = `${endpoint}/release`;
+            target = routeWithRecordId(equipmentRequestList.dataset.releaseEndpoint, requestId);
             if (!window.confirm('Release the approved equipment to the requester?')) return;
         } else if (action === 'return') {
-            target = `${endpoint}/return`;
+            target = routeWithRecordId(equipmentRequestList.dataset.returnEndpoint, requestId);
             body.return_notes = window.prompt('Return notes (optional):')?.trim() || '';
         } else if (action === 'cancel') {
             if (!window.confirm('Cancel this equipment request?')) return;
@@ -2566,4 +1935,331 @@ if (directoryMessage && directoryGrid) {
     });
     loadDirectory();
 }
+
+(() => {
+    const userManagementPage = document.querySelector('[data-user-management]');
+    if (!userManagementPage) return;
+
+    const userSearchInput = userManagementPage.querySelector('#user-roster-search');
+    const userRosterRows = [...userManagementPage.querySelectorAll('[data-user-roster-row]')];
+    const userNoResultsRow = userManagementPage.querySelector('[data-user-no-results]');
+    const userRosterCount = userManagementPage.querySelector('[data-user-roster-count]');
+    const userEditDialog = userManagementPage.querySelector('[data-user-edit-dialog]');
+    const userEditForm = userManagementPage.querySelector('[data-user-edit-form]');
+    const userEditFields = userManagementPage.querySelector('[data-user-edit-fields]');
+    const userEditStatus = userManagementPage.querySelector('[data-user-edit-status]');
+    const userEditSaveButton = userManagementPage.querySelector('[data-user-edit-save]');
+    const sensitiveReauthentication = userManagementPage.querySelector('[data-sensitive-reauthentication]');
+    const userEmailVerification = userManagementPage.querySelector('[data-user-email-verification]');
+    let userEditTrigger = null;
+    let previousSearch = '';
+    let previousMatches = userRosterRows;
+
+    const updateUserRoster = () => {
+        const searchTerm = userSearchInput.value.trim().toLocaleLowerCase();
+        const rowsToCheck = searchTerm.startsWith(previousSearch) ? previousMatches : userRosterRows;
+        const matches = [];
+
+        for (const row of rowsToCheck) {
+            const matchesSearch = !searchTerm || (row.dataset.search ?? '').includes(searchTerm);
+            row.hidden = !matchesSearch;
+            if (matchesSearch) matches.push(row);
+        }
+
+        previousSearch = searchTerm;
+        previousMatches = matches;
+        userNoResultsRow.hidden = matches.length > 0;
+        userRosterCount.textContent = searchTerm
+            ? `Showing ${matches.length} of ${userRosterRows.length} accounts`
+            : `Showing ${userRosterRows.length} user accounts`;
+    };
+
+    userSearchInput.addEventListener('input', updateUserRoster);
+
+    const setUserField = (name, value) => {
+        const field = userEditForm.elements.namedItem(name);
+        if (field) field.value = value ?? '';
+    };
+
+    const loadUserForEditing = async (button) => {
+        userEditTrigger = button;
+        userEditForm.dataset.editUrl = button.dataset.editUrl;
+        userEditForm.dataset.updateUrl = button.dataset.updateUrl;
+        userEditForm.reset();
+        userEditFields.disabled = true;
+        userEditSaveButton.disabled = true;
+        userEditStatus.classList.remove('is-error', 'is-success');
+        userEditStatus.textContent = 'Loading account details…';
+        userEditDialog.showModal();
+
+        try {
+            const response = await fetch(userEditForm.dataset.editUrl, {
+                headers: { Accept: 'application/json' },
+            });
+            const result = await response.json();
+            if (!response.ok) throw new Error(result.message || 'The account details could not be loaded.');
+
+            const user = result.user;
+            setUserField('name', user.name);
+            setUserField('email', user.email);
+            setUserField('student_number', user.student_number);
+            setUserField('course', user.course);
+            setUserField('contact_number', user.contact_number);
+            setUserField('emergency_contact', user.emergency_contact);
+            setUserField('organization_id', user.organization_id);
+            setUserField('role', user.role);
+            setUserField('is_active', user.is_active ? '1' : '0');
+            userEditForm.elements.email_verified.checked = Boolean(user.email_verified);
+            userEditForm.dataset.originalEmail = user.email;
+            userEditForm.dataset.originalEmailVerified = String(Boolean(user.email_verified));
+            userEditForm.dataset.originalVerificationStatus = user.email_verified_at ?? 'Not verified';
+            userEditForm.dataset.originalRole = user.role;
+
+            const preferences = user.preferences ?? {};
+            userEditForm.elements.pref_in_app_notifications.checked = Boolean(preferences.in_app_notifications);
+            userEditForm.elements.pref_reservation_updates.checked = Boolean(preferences.reservation_updates);
+            userEditForm.elements.pref_equipment_updates.checked = Boolean(preferences.equipment_updates);
+            setUserField('default_duration_minutes', preferences.default_duration_minutes ?? 120);
+            userEmailVerification.textContent = user.email_verified_at ?? 'Not verified';
+
+            userEditFields.disabled = false;
+            userEditSaveButton.disabled = false;
+            userEditStatus.textContent = '';
+            userEditForm.elements.name.focus();
+        } catch (error) {
+            userEditStatus.classList.add('is-error');
+            userEditStatus.textContent = error instanceof Error ? error.message : 'The account details could not be loaded.';
+        }
+    };
+
+    userEditForm.elements.email.addEventListener('input', () => {
+        const emailWasChanged = userEditForm.elements.email.value.trim().toLocaleLowerCase()
+            !== (userEditForm.dataset.originalEmail ?? '').toLocaleLowerCase();
+
+        if (emailWasChanged) {
+            userEditForm.elements.email_verified.checked = false;
+            userEmailVerification.textContent = 'A changed email needs verification';
+        } else {
+            userEditForm.elements.email_verified.checked = userEditForm.dataset.originalEmailVerified === 'true';
+            userEmailVerification.textContent = userEditForm.dataset.originalVerificationStatus ?? 'Not verified';
+        }
+    });
+
+    const updateSensitiveReauthentication = () => {
+        const emailChanged = userEditForm.elements.email.value.trim().toLocaleLowerCase()
+            !== (userEditForm.dataset.originalEmail ?? '').toLocaleLowerCase();
+        const roleChanged = userEditForm.elements.role.value !== (userEditForm.dataset.originalRole ?? '');
+        const passwordChanged = userEditForm.elements.password.value.trim() !== '';
+        const isSensitiveChange = emailChanged || roleChanged || passwordChanged;
+
+        sensitiveReauthentication.hidden = !isSensitiveChange;
+        userEditForm.elements.admin_password.required = isSensitiveChange;
+        userEditForm.elements.admin_mfa_code.required = isSensitiveChange;
+    };
+
+    userEditForm.elements.role.addEventListener('change', updateSensitiveReauthentication);
+    userEditForm.elements.password.addEventListener('input', updateSensitiveReauthentication);
+    userEditForm.elements.email.addEventListener('input', updateSensitiveReauthentication);
+
+    userManagementPage.addEventListener('click', (event) => {
+        const closeButton = event.target.closest('[data-user-edit-close]');
+        if (closeButton) {
+            userEditDialog.close();
+            return;
+        }
+
+        const editButton = event.target.closest('[data-user-edit]');
+        if (editButton) loadUserForEditing(editButton);
+    });
+
+    userEditDialog.addEventListener('close', () => {
+        if (userEditTrigger?.isConnected && !userEditTrigger.closest('tr')?.hidden) {
+            userEditTrigger.focus();
+        } else {
+            userSearchInput.focus();
+        }
+        userEditTrigger = null;
+    });
+
+    const updateRosterRow = (user) => {
+        const row = userManagementPage.querySelector(`[data-user-id="${CSS.escape(String(user.id))}"]`);
+        if (!row) return;
+
+        row.dataset.search = user.search;
+        row.querySelector('[data-user-name]').textContent = user.name || '—';
+        row.querySelector('[data-user-student-number]').textContent = `User #${user.id} · Student no. ${user.student_number || '—'}`;
+        row.querySelector('[data-user-course]').textContent = user.course || '—';
+        row.querySelector('[data-user-organization]').textContent = user.organization_id || 'No organization';
+        row.querySelector('[data-user-contact]').textContent = user.contact_number || '—';
+        row.querySelector('[data-user-emergency-contact]').textContent = user.emergency_contact || '—';
+        row.querySelector('[data-user-email]').textContent = user.email_masked;
+        row.querySelector('[data-user-email-status]').textContent = user.email_status;
+        row.querySelector('[data-user-preferences]').textContent = user.preference_summary;
+        row.querySelector('[data-user-role]').textContent = user.role.charAt(0).toUpperCase() + user.role.slice(1);
+        row.querySelector('[data-user-created]').textContent = user.created_at;
+        row.querySelector('[data-user-updated]').textContent = user.updated_at;
+        row.querySelector('[data-mobile-profile]').textContent = `${user.course || '—'} · ${user.organization_id || 'No organization'}`;
+        row.querySelector('[data-mobile-account-overview]').textContent = `${user.email_masked} · ${user.email_status} · ${user.role.charAt(0).toUpperCase() + user.role.slice(1)} · ${user.is_active ? 'Active' : 'Inactive'}`;
+        row.querySelector('[data-mobile-contact]').textContent = user.contact_number || '—';
+        row.querySelector('[data-mobile-emergency]').textContent = user.emergency_contact || '—';
+        row.querySelector('[data-mobile-preferences]').textContent = user.preference_summary;
+        row.querySelector('[data-mobile-created]').textContent = user.created_at;
+        row.querySelector('[data-mobile-updated]').textContent = user.updated_at;
+
+        const status = row.querySelector('[data-user-status]');
+        status.textContent = user.is_active ? 'Active' : 'Inactive';
+        status.classList.toggle('is-active', user.is_active);
+        status.classList.toggle('is-inactive', !user.is_active);
+        row.querySelector('[data-user-edit]').setAttribute('aria-label', `Edit ${user.name || `user ${user.id}`}`);
+    };
+
+    userEditForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        userEditSaveButton.disabled = true;
+        userEditStatus.classList.remove('is-error', 'is-success');
+        userEditStatus.textContent = 'Saving changes…';
+
+        const payload = Object.fromEntries(new FormData(userEditForm).entries());
+        payload.is_active = payload.is_active === '1';
+        payload.email_verified = userEditForm.elements.email_verified.checked;
+        payload.preferences = {
+            in_app_notifications: userEditForm.elements.pref_in_app_notifications.checked,
+            reservation_updates: userEditForm.elements.pref_reservation_updates.checked,
+            equipment_updates: userEditForm.elements.pref_equipment_updates.checked,
+            default_duration_minutes: Number(userEditForm.elements.default_duration_minutes.value),
+        };
+
+        try {
+            const response = await fetch(userEditForm.dataset.updateUrl, {
+                method: 'PUT',
+                headers: {
+                    Accept: 'application/json',
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content ?? '',
+                },
+                body: JSON.stringify(payload),
+            });
+            const result = await response.json();
+
+            if (!response.ok) {
+                const validationMessages = Object.values(result.errors ?? {}).flat();
+                throw new Error(validationMessages.join(' ') || result.message || 'The changes could not be saved.');
+            }
+
+            updateRosterRow(result.user);
+            updateUserRoster();
+            userEditForm.elements.password.value = '';
+            userEditForm.elements.password_confirmation.value = '';
+            userEditForm.elements.admin_password.value = '';
+            userEditForm.elements.admin_mfa_code.value = '';
+            userEditForm.dataset.originalEmail = userEditForm.elements.email.value.trim();
+            userEditForm.dataset.originalRole = userEditForm.elements.role.value;
+            updateSensitiveReauthentication();
+            userEditStatus.classList.add('is-success');
+            userEditStatus.textContent = result.sessions_revoked
+                ? `${result.message} The affected account's other sessions were revoked.`
+                : result.message;
+        } catch (error) {
+            userEditStatus.classList.add('is-error');
+            userEditStatus.textContent = error instanceof Error ? error.message : 'The changes could not be saved.';
+        } finally {
+            userEditSaveButton.disabled = false;
+        }
+    });
+})();
+
+(() => {
+    const otpEntry = document.querySelector('[data-otp-entry]');
+    const otpInput = otpEntry?.querySelector('[name="code"]');
+    const otpCells = [...(otpEntry?.querySelectorAll('[data-otp-cell]') ?? [])];
+
+    if (otpInput && otpCells.length > 0) {
+        const updateOtpCells = () => {
+            const digits = otpInput.value.replace(/\D/g, '').slice(0, otpCells.length);
+
+            if (otpInput.value !== digits) {
+                otpInput.value = digits;
+            }
+
+            const currentIndex = Math.min(digits.length, otpCells.length - 1);
+
+            otpCells.forEach((cell, index) => {
+                const digit = digits[index];
+                cell.textContent = digit ?? '_';
+                cell.classList.toggle('is-filled', Boolean(digit));
+                cell.classList.toggle('is-current', document.activeElement === otpInput && index === currentIndex);
+            });
+        };
+
+        otpInput.addEventListener('input', updateOtpCells);
+        otpInput.addEventListener('focus', updateOtpCells);
+        otpInput.addEventListener('blur', updateOtpCells);
+        otpInput.addEventListener('paste', (event) => {
+            const pastedText = event.clipboardData?.getData('text') ?? '';
+            const digits = pastedText.replace(/\D/g, '').slice(0, otpCells.length);
+
+            if (digits.length > 0) {
+                event.preventDefault();
+                otpInput.value = digits;
+                updateOtpCells();
+            }
+        });
+
+        updateOtpCells();
+    }
+
+    const passwordInput = document.querySelector('[data-password-input]');
+    const passwordConfirmation = document.querySelector('[data-password-confirmation]');
+    const passwordRequirementList = document.querySelector('[data-password-requirements]');
+
+    if (!passwordInput || !passwordRequirementList) {
+        return;
+    }
+
+    const passwordStatus = document.querySelector('[data-password-status]');
+    const passwordMatch = document.querySelector('[data-password-match]');
+    const requirementChecks = {
+        length: (value) => Array.from(value).length >= 15,
+    };
+    let previousRequirementState = '';
+
+    const updatePasswordFeedback = () => {
+        const value = passwordInput.value;
+        const state = Object.entries(requirementChecks).map(([name, check]) => [name, check(value)]);
+
+        for (const [name, isValid] of state) {
+            const rule = passwordRequirementList.querySelector(`[data-password-rule="${name}"]`);
+            const icon = rule?.querySelector('.password-rule-icon');
+
+            rule?.classList.toggle('is-valid', isValid);
+            if (icon) {
+                icon.textContent = isValid ? '✓' : '×';
+            }
+        }
+
+        const serializedState = state.map(([, isValid]) => Number(isValid)).join('');
+        if (passwordStatus && serializedState !== previousRequirementState) {
+            const unmetCount = state.filter(([, isValid]) => !isValid).length;
+            passwordStatus.textContent = unmetCount === 0
+                ? 'All password requirements are met.'
+                : `${unmetCount} password requirement${unmetCount === 1 ? '' : 's'} remaining.`;
+        }
+        previousRequirementState = serializedState;
+
+        if (passwordConfirmation && passwordMatch) {
+            const hasConfirmation = passwordConfirmation.value.length > 0;
+            const valuesMatch = hasConfirmation && passwordConfirmation.value === value;
+
+            passwordMatch.hidden = !hasConfirmation;
+            passwordMatch.classList.toggle('is-valid', valuesMatch);
+            passwordMatch.textContent = hasConfirmation
+                ? `${valuesMatch ? '✓' : '×'} ${valuesMatch ? 'Passwords match.' : 'Passwords do not match.'}`
+                : '';
+        }
+    };
+
+    passwordInput.addEventListener('input', updatePasswordFeedback);
+    passwordConfirmation?.addEventListener('input', updatePasswordFeedback);
+    updatePasswordFeedback();
+})();
 

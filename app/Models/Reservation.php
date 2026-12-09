@@ -17,7 +17,17 @@ class Reservation extends Model
 
     protected function casts(): array
     {
-        return ['starts_at' => 'datetime', 'ends_at' => 'datetime', 'approved_at' => 'datetime', 'reviewed_at' => 'datetime'];
+        return [
+            'purpose' => 'encrypted',
+            'organization_name' => 'encrypted',
+            'notes' => 'encrypted',
+            'cancellation_reason' => 'encrypted',
+            'decision_reason' => 'encrypted',
+            'starts_at' => 'datetime',
+            'ends_at' => 'datetime',
+            'approved_at' => 'datetime',
+            'reviewed_at' => 'datetime',
+        ];
     }
 
     public function room(): BelongsTo

@@ -1,6 +1,5 @@
 <?php
 
-use App\Http\Controllers\RoomManagementController;
 use App\Http\Controllers\Api\EquipmentInventoryController;
 use App\Http\Controllers\Api\EquipmentRequestController;
 use App\Http\Controllers\Api\HelpAssistantController;
@@ -8,8 +7,12 @@ use App\Http\Controllers\Api\ReservationController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\InsightsController;
+use App\Http\Controllers\PasswordResetController;
 use App\Http\Controllers\RoomDirectoryController;
+use App\Http\Controllers\RoomManagementController;
 use App\Http\Controllers\SettingsController;
+use App\Http\Controllers\StudentRosterController;
+use App\Http\Controllers\UserManagementController;
 use App\Models\Equipment;
 use App\Models\EquipmentRequest;
 use App\Models\Reservation;
@@ -22,10 +25,11 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\View\View;
 
 Route::post('/rooms', [RoomManagementController::class, 'store'])
+    ->middleware(['auth', 'active', 'security.version'])
     ->name('rooms.store');
 
 Route::get('/', function (): RedirectResponse|Response {
-    if (test) {
+    if (Auth::check()) {
         return redirect()->route('dashboard');
     }
 
@@ -40,8 +44,25 @@ Route::get('/landing', function (): Response {
 Route::get('/login', [AuthController::class, 'create'])->name('login');
 Route::post('/login', [AuthController::class, 'store'])->middleware('throttle:login')->name('login.store');
 Route::post('/login/verify-id', [AuthController::class, 'verifyId'])->middleware('throttle:id-verification')->name('login.verify-id');
+Route::get('/admin/mfa/setup', [AuthController::class, 'adminMfaSetup'])->name('admin.mfa.setup');
+Route::post('/admin/mfa/setup', [AuthController::class, 'confirmAdminMfaSetup'])->middleware('throttle:6,1')->name('admin.mfa.setup.confirm');
+Route::get('/admin/mfa/challenge', [AuthController::class, 'adminMfaChallenge'])->name('admin.mfa.challenge');
+Route::post('/admin/mfa/challenge', [AuthController::class, 'verifyAdminMfaChallenge'])->middleware('throttle:6,1')->name('admin.mfa.challenge.verify');
 
-Route::middleware('auth')->group(function (): void {
+Route::middleware('guest')->group(function (): void {
+    Route::get('/forgot-password', [PasswordResetController::class, 'create'])->name('password.request');
+    Route::post('/forgot-password/code', [PasswordResetController::class, 'sendCode'])
+        ->middleware('throttle:5,1')
+        ->name('password.email');
+    Route::post('/forgot-password/verify-code', [PasswordResetController::class, 'verifyCode'])
+        ->middleware('throttle:10,1')
+        ->name('password.code.verify');
+    Route::post('/forgot-password/reset', [PasswordResetController::class, 'reset'])
+        ->middleware('throttle:10,1')
+        ->name('password.update');
+});
+
+Route::middleware(['auth', 'active', 'security.version'])->group(function (): void {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::post('/logout', [AuthController::class, 'destroy'])->name('logout');
     Route::post('/notifications/{notification}/read', function (UserNotification $notification): RedirectResponse {
@@ -51,6 +72,11 @@ Route::middleware('auth')->group(function (): void {
 
         return back();
     })->name('notifications.read');
+    Route::get('/notifications', function (): View {
+        return view('pages.notifications', [
+            'notifications' => Auth::user()->userNotifications()->latest()->paginate(20),
+        ]);
+    })->name('notifications.index');
     Route::get('/dashboard/rooms', [DashboardController::class, 'rooms'])->name('dashboard.rooms');
     Route::get('/dashboard/floor-plan-data', [DashboardController::class, 'floorPlanData'])->name('dashboard.floor-plan-data');
     Route::get('/floor-plan', [DashboardController::class, 'floorPlan'])->name('floor-plan');
@@ -64,6 +90,7 @@ Route::middleware('auth')->group(function (): void {
         Route::post('/reservations/{reservation}/review', [ReservationController::class, 'decide'])->name('reservations.review');
         Route::get('/rooms', [RoomDirectoryController::class, 'data'])->name('rooms.index');
         Route::post('/help/ask', [HelpAssistantController::class, 'ask'])->name('help.ask');
+        Route::get('/activity-logs/help-assistant', [InsightsController::class, 'moreHelpAssistantActivity'])->name('activity-logs.help-assistant');
         Route::get('/equipment', [EquipmentInventoryController::class, 'index'])->name('equipment.index');
         Route::get('/equipment/{equipment}', [EquipmentInventoryController::class, 'show'])->name('equipment.show');
         Route::post('/equipment', [EquipmentInventoryController::class, 'store'])->name('equipment.store');
@@ -128,6 +155,14 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/activity-logs', [InsightsController::class, 'activityLogs'])->name('activity-logs');
     Route::get('/settings', [SettingsController::class, 'edit'])->name('settings');
     Route::put('/settings', [SettingsController::class, 'update'])->name('settings.update');
+    Route::get('/admin/student-roster', [StudentRosterController::class, 'index'])->name('student-roster.index');
+    Route::post('/admin/student-roster', [StudentRosterController::class, 'import'])
+        ->middleware('throttle:5,1')
+        ->name('student-roster.import');
+    Route::get('/admin/student-roster/template', [StudentRosterController::class, 'template'])->name('student-roster.template');
+    Route::get('/admin/users', [UserManagementController::class, 'index'])->name('admin.users.index');
+    Route::get('/admin/users/{user}/edit', [UserManagementController::class, 'edit'])->name('admin.users.edit');
+    Route::put('/admin/users/{user}', [UserManagementController::class, 'update'])->name('admin.users.update');
     Route::view('/help', 'pages.help')->name('help');
     Route::view('/help/chatbot', 'pages.chatbot')->name('help.chatbot');
     Route::view('/help/reservation-steps', 'pages.reservation-steps')->name('help.reservation-steps');

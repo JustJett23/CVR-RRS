@@ -7,12 +7,13 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class UserNotification extends Model
 {
-    protected $fillable = ['user_id', 'type', 'title', 'message', 'data', 'secure_payload', 'read_at'];
+    protected $fillable = ['user_id', 'type', 'title', 'message', 'data', 'read_at'];
 
     protected function casts(): array
     {
         return [
-            'data' => 'array',
+            'message' => 'encrypted',
+            'data' => 'encrypted:array',
             'read_at' => 'datetime',
         ];
     }

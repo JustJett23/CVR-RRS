@@ -2,7 +2,6 @@
 
 <div class="page-heading">
     <div>
-        <p class="eyebrow">{{ $eyebrow }} <span class="eyebrow-line"></span></p>
         <h1>{{ $title }}</h1>
         <p class="page-subtitle">{{ $description }}</p>
     </div>

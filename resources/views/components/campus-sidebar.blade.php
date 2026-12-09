@@ -14,7 +14,6 @@
         <div class="nav-group">
             <p class="nav-heading">Workspace</p>
             <a class="nav-link {{ $active === 'dashboard' ? 'is-current' : '' }}" href="{{ route('dashboard') }}" title="Dashboard" @if ($active === 'dashboard') aria-current="page" @endif><span class="nav-glyph" aria-hidden="true"><x-icon name="dashboard" /></span><span class="nav-label">Dashboard</span></a>
-            <a class="nav-link {{ $active === 'floor-plan' ? 'is-current' : '' }}" href="{{ route('floor-plan') }}" title="3D Floor Plan" @if ($active === 'floor-plan') aria-current="page" @endif><span class="nav-glyph" aria-hidden="true"><x-icon name="layers" /></span><span class="nav-label">3D Floor Plan</span></a>
             <a class="nav-link {{ $active === 'rooms' ? 'is-current' : '' }}" href="{{ route('rooms') }}" title="Room Directory" @if ($active === 'rooms') aria-current="page" @endif><span class="nav-glyph" aria-hidden="true"><x-icon name="door-open" /></span><span class="nav-label">Room Directory</span></a>
         </div>
 
@@ -37,6 +36,12 @@
             <a class="nav-link {{ $active === 'reports' ? 'is-current' : '' }}" href="{{ route('reports') }}" title="Insights and Reports" @if ($active === 'reports') aria-current="page" @endif><span class="nav-glyph" aria-hidden="true"><x-icon name="chart" /></span><span class="nav-label">Insights &amp; Reports</span></a>
             <a class="nav-link {{ $active === 'activity-logs' ? 'is-current' : '' }}" href="{{ route('activity-logs') }}" title="Activity Logs" @if ($active === 'activity-logs') aria-current="page" @endif><span class="nav-glyph" aria-hidden="true"><x-icon name="activity" /></span><span class="nav-label">Activity Logs</span></a>
         </div>
+        @if (auth()->user()?->role === 'admin')
+            <div class="nav-group">
+                <p class="nav-heading">Administration</p>
+                <a class="nav-link {{ $active === 'user-management' ? 'is-current' : '' }}" href="{{ route('admin.users.index') }}" title="User Management" @if ($active === 'user-management') aria-current="page" @endif><span class="nav-glyph" aria-hidden="true"><x-icon name="user" /></span><span class="nav-label">User Management</span></a>
+            </div>
+        @endif
         @endif
 
         <div class="nav-group">
@@ -53,8 +58,11 @@
         <div class="popover-anchor profile-menu-anchor">
             <button class="profile-menu" id="profile-menu-toggle" type="button" aria-label="Open profile menu" title="Open profile menu" data-tooltip="Open profile menu" aria-controls="profile-menu" aria-expanded="false"><x-icon name="more-horizontal" /></button>
             <div class="popover profile-popover" id="profile-menu" role="menu" hidden>
-                <button class="popover-link" role="menuitem" type="button" data-toast="Profile editing will be connected after sign-in is enabled."><x-icon name="user" /> Profile</button>
-                <button class="popover-link popover-link-danger" role="menuitem" type="button" data-toast="Logout will be connected after authentication is enabled."><x-icon name="log-out" /> Logout</button>
+                <a class="popover-link" role="menuitem" href="{{ route('settings') }}"><x-icon name="user" /> Profile</a>
+                <form method="POST" action="{{ route('logout') }}" role="none">
+                    @csrf
+                    <button class="popover-link popover-link-danger" role="menuitem" type="submit"><x-icon name="log-out" /> Logout</button>
+                </form>
             </div>
         </div>
     </div>

@@ -14,7 +14,8 @@ class HelpAssistantController extends Controller
 {
     public function ask(AskHelpAssistantRequest $request, ActivityLogger $activityLogger): JsonResponse
     {
-        $question = Str::lower($request->validated('question'));
+        $questionText = trim($request->validated('question'));
+        $question = Str::lower($questionText);
         $user = $request->user();
         $links = [];
 
@@ -51,7 +52,11 @@ class HelpAssistantController extends Controller
             $intent = 'general_help';
         }
 
-        $activityLogger->record($user, 'help.assistant_asked', null, ['intent' => $intent]);
+        $activityLogger->record($user, 'help.assistant_asked', null, [
+            'intent' => $intent,
+            'question' => $questionText,
+            'answer' => $answer,
+        ]);
 
         return response()->json(['answer' => $answer, 'links' => $links]);
     }

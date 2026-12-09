@@ -3,17 +3,19 @@
         <x-page-title eyebrow="OPERATIONS" title="Equipment Requests" description="Request equipment for an approved room reservation and follow its return status." />
 
         <section class="content-panel" aria-labelledby="request-status-title">
-            <div class="content-panel-heading"><div><p class="eyebrow">REQUEST LIFECYCLE</p><h2 id="request-status-title">{{ $isEquipmentReviewer ? 'Reservation requests' : 'Your equipment requests' }}</h2></div><span class="live-indicator"><i></i> Live database</span></div>
-            <div class="status-lifecycle" aria-label="Equipment request statuses">
-                <span class="availability-chip is-pending">Pending</span><span class="lifecycle-arrow" aria-hidden="true">→</span>
-                <span class="availability-chip is-approved">Approved</span><span class="lifecycle-arrow" aria-hidden="true">→</span>
-                <span class="availability-chip">Released</span><span class="lifecycle-arrow" aria-hidden="true">→</span>
-                <span class="availability-chip">Returned</span>
-                <span class="availability-chip is-rejected">Rejected</span>
+            <div class="content-panel-heading"><div><p class="eyebrow">REQUEST STATUS</p><h2 id="request-status-title">{{ $isEquipmentReviewer ? 'Equipment requests' : 'Your equipment requests' }}</h2></div><span class="live-indicator"><i></i> Live database</span></div>
+            <div class="request-status-filters" role="group" aria-label="Filter equipment requests by status" data-equipment-status-filters>
+                <button class="status-filter-chip" type="button" data-equipment-status-filter="all" aria-pressed="true">All</button>
+                <button class="status-filter-chip" type="button" data-equipment-status-filter="pending" aria-pressed="false">Pending</button>
+                <button class="status-filter-chip" type="button" data-equipment-status-filter="approved" aria-pressed="false">Approved</button>
+                <button class="status-filter-chip" type="button" data-equipment-status-filter="released" aria-pressed="false">Released</button>
+                <button class="status-filter-chip" type="button" data-equipment-status-filter="returned" aria-pressed="false">Returned</button>
+                <button class="status-filter-chip" type="button" data-equipment-status-filter="rejected" aria-pressed="false">Rejected</button>
+                <button class="status-filter-chip" type="button" data-equipment-status-filter="cancelled" aria-pressed="false">Cancelled</button>
             </div>
             @if ($canSubmitEquipmentRequests)
                 @if ($reservations->isNotEmpty() && $equipment->isNotEmpty())
-                    <form class="stack-form equipment-request-form" data-equipment-request-form data-endpoint="{{ route('api.equipment-requests.store') }}" data-item-endpoint="{{ url('/api/equipment-requests') }}">
+                    <form class="stack-form equipment-request-form" data-equipment-request-form data-endpoint="{{ route('api.equipment-requests.store') }}" data-update-endpoint="{{ route('api.equipment-requests.update', ['equipmentRequest' => '__record__']) }}">
                         @csrf
                         <div class="form-grid-two">
                             <label class="filter-field"><span>Approved reservation</span><select name="reservation_id" required><option value="">Choose a reservation</option>@foreach ($reservations as $reservation)<option value="{{ $reservation->id }}">{{ $reservation->room->code }} · {{ $reservation->purpose }} · {{ $reservation->starts_at->format('M j, g:i A') }}</option>@endforeach</select></label>
@@ -29,7 +31,7 @@
                 @endif
             @endif
             <p class="directory-message" data-equipment-request-list-message role="status" aria-live="polite">Loading equipment requests…</p>
-            <div class="request-list equipment-request-list" data-equipment-request-list data-endpoint="{{ route('api.equipment-requests.index') }}" data-item-endpoint="{{ url('/api/equipment-requests') }}" data-reviewer="{{ $isEquipmentReviewer ? 'true' : 'false' }}">
+            <div class="request-list equipment-request-list" data-equipment-request-list data-endpoint="{{ route('api.equipment-requests.index') }}" data-show-endpoint="{{ route('api.equipment-requests.show', ['equipmentRequest' => '__record__']) }}" data-cancel-endpoint="{{ route('api.equipment-requests.cancel', ['equipmentRequest' => '__record__']) }}" data-review-endpoint="{{ route('api.equipment-requests.review', ['equipmentRequest' => '__record__']) }}" data-release-endpoint="{{ route('api.equipment-requests.release', ['equipmentRequest' => '__record__']) }}" data-return-endpoint="{{ route('api.equipment-requests.return', ['equipmentRequest' => '__record__']) }}" data-reviewer="{{ $isEquipmentReviewer ? 'true' : 'false' }}">
                 @foreach ($requests as $request)
                     <article class="request-row"><strong>{{ $request->equipment->name }}</strong><span>{{ $request->quantity }} requested · {{ ucfirst($request->status) }}</span></article>
                 @endforeach

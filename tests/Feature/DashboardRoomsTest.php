@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Building;
+use App\Models\Room;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -51,5 +52,35 @@ class DashboardRoomsTest extends TestCase
             ->assertOk()
             ->assertJsonPath('meta.floor', 3)
             ->assertJsonPath('data', []);
+    }
+
+    public function test_shared_upcoming_reservation_data_hides_private_purpose(): void
+    {
+        $user = User::factory()->create(['role' => 'student', 'is_active' => true]);
+        $room = Room::query()->firstOrFail();
+        $startsAt = now()->addHours(2);
+
+        $room->reservations()->create([
+            'user_id' => $user->id,
+            'purpose' => 'Private student event details',
+            'starts_at' => $startsAt,
+            'ends_at' => $startsAt->copy()->addHour(),
+            'status' => 'pending',
+        ]);
+
+        $this->actingAs($user)
+            ->getJson(route('dashboard.floor-plan-data', ['floor' => 1, 'date' => today()->toDateString()]))
+            ->assertOk()
+            ->assertJsonPath('upcoming.0.title', 'Reserved')
+            ->assertDontSee('Private student event details');
+    }
+
+    public function test_room_creation_requires_an_authenticated_reviewer(): void
+    {
+        $this->postJson(route('rooms.store'))->assertUnauthorized();
+
+        $student = User::factory()->create(['role' => 'student', 'is_active' => true]);
+
+        $this->actingAs($student)->postJson(route('rooms.store'))->assertForbidden();
     }
 }

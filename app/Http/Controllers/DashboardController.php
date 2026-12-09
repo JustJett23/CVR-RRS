@@ -169,7 +169,7 @@ class DashboardController extends Controller
         $dayEnd = $dayStart->copy()->addDay();
 
         return Reservation::query()
-            ->select(['id', 'room_id', 'purpose', 'starts_at', 'ends_at', 'status'])
+            ->select(['id', 'room_id', 'starts_at', 'ends_at', 'status'])
             ->with(['room:id,floor_id,code,name', 'room.floor:id,number'])
             ->whereIn('status', ['pending', 'approved'])
             ->where('starts_at', '>=', $dayStart)
@@ -184,7 +184,7 @@ class DashboardController extends Controller
                 'room' => $reservation->room->code,
                 'room_name' => $reservation->room->name,
                 'floor' => $reservation->room->floor->number,
-                'title' => $reservation->purpose,
+                'title' => 'Reserved',
                 'starts_at' => $reservation->starts_at->toIso8601String(),
                 'ends_at' => $reservation->ends_at->toIso8601String(),
                 'status' => $reservation->status,

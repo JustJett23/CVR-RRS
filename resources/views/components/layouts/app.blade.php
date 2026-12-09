@@ -1,4 +1,4 @@
-@props(['title' => 'CVR', 'pageTitle' => 'Dashboard', 'currentPage' => 'dashboard'])
+@props(['title' => 'CVR', 'pageTitle' => 'Dashboard', 'currentPage' => 'dashboard', 'breadcrumbParent' => null, 'breadcrumbParentUrl' => null])
 
 <!DOCTYPE html>
 <html lang="en">
@@ -23,20 +23,28 @@
                     <x-icon name="menu" />
                 </button>
                 <a class="mobile-brand" href="{{ route('dashboard') }}" aria-label="Campus Venue Engine dashboard"><img src="{{ asset('images/campus-venue-engine-logo.svg') }}" alt="" width="30" height="30"><span>Campus Venue Engine</span></a>
-                <div class="breadcrumb"><a href="{{ route('dashboard') }}">Campus</a><span class="breadcrumb-divider">/</span><strong>{{ $pageTitle }}</strong></div>
+                <nav class="breadcrumb" aria-label="Breadcrumb">
+                    <a href="{{ route('dashboard') }}">Campus</a>
+                    @if ($breadcrumbParent)
+                        <span class="breadcrumb-divider" aria-hidden="true">/</span>
+                        @if ($breadcrumbParentUrl)<a href="{{ $breadcrumbParentUrl }}">{{ $breadcrumbParent }}</a>@else<span>{{ $breadcrumbParent }}</span>@endif
+                    @endif
+                    <span class="breadcrumb-divider" aria-hidden="true">/</span><strong aria-current="page">{{ $pageTitle }}</strong>
+                </nav>
                 <div class="topbar-actions">
                     <span class="demo-pill"><span class="demo-dot"></span> Database mode</span>
                     <div class="popover-anchor">
                         @php($notifications = auth()->user()->userNotifications()->latest()->limit(5)->get())
                         @php($unreadNotifications = $notifications->whereNull('read_at')->count())
                         <button class="icon-button notification-button" id="notification-toggle" type="button" aria-label="Open notifications" title="Open notifications" data-tooltip="Open notifications" aria-controls="notification-popover" aria-expanded="false"><x-icon name="bell" /><span class="notification-dot" aria-hidden="true" @if($unreadNotifications === 0) hidden @endif></span></button>
-                        <div class="popover notification-popover" id="notification-popover" role="status" aria-live="polite" hidden>
-                            <div class="popover-heading"><strong>Notifications</strong><span class="popover-kicker">DATABASE</span></div>
+                        <div class="popover notification-popover" id="notification-popover" role="region" aria-label="Recent notifications" hidden>
+                            <div class="popover-heading"><strong>Recent notifications</strong><span class="popover-kicker">DATABASE</span></div>
                             @forelse($notifications as $notification)
                                 <div class="notification-item {{ $notification->read_at ? '' : 'is-unread' }}" data-notification-id="{{ $notification->id }}"><strong>{{ $notification->title }}</strong><p>{{ $notification->message }}</p><small class="notification-time" data-created-at="{{ $notification->created_at->toIso8601String() }}">{{ $notification->created_at->diffForHumans() }}</small></div>
                             @empty
-                                <p>No new notifications. Connected alerts will appear here.</p>
+                                <p class="notification-empty">No notifications yet. Reservation and equipment updates will appear here.</p>
                             @endforelse
+                            <a class="popover-link notification-center-link" href="{{ route('notifications.index') }}">Open notification center <span aria-hidden="true">↗</span></a>
                         </div>
                     </div>
                 </div>
