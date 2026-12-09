@@ -108,7 +108,6 @@ class AuthController extends Controller
                 'phase' => 'setup',
                 'secret' => $secret,
                 'provisioningUri' => $adminMfa->provisioningUri($user, $secret),
-                'userEmail' => $user->email,
                 'recoveryCodes' => [],
             ])
             ->header('Cache-Control', 'no-store, private');
@@ -145,7 +144,6 @@ class AuthController extends Controller
                 'phase' => 'recovery-codes',
                 'secret' => '',
                 'provisioningUri' => '',
-                'userEmail' => $user->email,
                 'recoveryCodes' => $recoveryCodes,
             ])
             ->header('Cache-Control', 'no-store, private');
@@ -164,7 +162,6 @@ class AuthController extends Controller
                 'phase' => 'challenge',
                 'secret' => '',
                 'provisioningUri' => '',
-                'userEmail' => $user->email,
                 'recoveryCodes' => [],
             ])
             ->header('Cache-Control', 'no-store, private');

@@ -224,7 +224,7 @@ class UserManagementController extends Controller
             'organization_id' => $user->organization_id,
             'email_masked' => $maskedEmail,
             'email_status' => $emailStatus,
-            'password_masked' => '******',
+            'password_masked' => 'Not shown',
             'preference_summary' => $preferenceSummary,
             'role' => $user->role,
             'is_active' => $user->is_active,

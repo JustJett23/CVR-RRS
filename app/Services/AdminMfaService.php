@@ -24,7 +24,7 @@ class AdminMfaService
     public function provisioningUri(User $user, string $secret): string
     {
         $issuer = (string) config('app.name');
-        $label = rawurlencode($issuer.':'.$user->email);
+        $label = rawurlencode($issuer.':'.ucfirst($user->role).' account');
 
         return 'otpauth://totp/'.$label.'?'.http_build_query([
             'secret' => $secret,

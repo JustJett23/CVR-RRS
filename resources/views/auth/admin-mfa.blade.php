@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#27323B">
     <title>Staff verification · CVR</title>
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @vite(['resources/css/app.css', 'resources/js/app.js', 'resources/js/staff-mfa-qr.js'])
 </head>
 <body class="auth-body">
     <main class="auth-screen">
@@ -35,17 +35,18 @@
                 @if ($phase === 'setup')
                     <div class="auth-form-heading">
                         <p class="eyebrow">AUTHENTICATOR SETUP</p>
-                        <h2>Connect an authenticator app</h2>
-                        <p>Add a time-based one-time password account in Google Authenticator, Microsoft Authenticator, 1Password, or another compatible app. Choose manual setup and enter these details.</p>
+                        <h2>Scan with your authenticator app</h2>
+                        <p>Scan this code with Google Authenticator, Microsoft Authenticator, 1Password, or another compatible app. It contains a private setup secret for this staff account.</p>
                     </div>
-                    <dl class="content-panel" aria-label="Authenticator account details">
-                        <div><dt>Account</dt><dd>{{ $userEmail }}</dd></div>
-                        <div><dt>Secret key</dt><dd><code>{{ $secret }}</code></dd></div>
-                        <div><dt>Type</dt><dd>Time-based · 6 digits · 30 seconds</dd></div>
-                    </dl>
+                    <div class="content-panel auth-mfa-qr-panel">
+                        <p class="notice-panel" data-mfa-qr-status role="status">Preparing the authenticator QR code…</p>
+                        <canvas class="auth-mfa-qr" data-mfa-qr-canvas data-provisioning-uri="{{ $provisioningUri }}" width="240" height="240" role="img" aria-label="Private authenticator setup QR code" hidden></canvas>
+                        <p class="notice-panel" data-mfa-qr-error role="alert" hidden>The QR code could not be generated. Open the manual setup option below.</p>
+                    </div>
                     <details class="content-panel">
-                        <summary>Show setup URI</summary>
-                        <p><code>{{ $provisioningUri }}</code></p>
+                        <summary>Can’t scan? Show manual setup key</summary>
+                        <p>Choose time-based setup with six digits and a 30-second interval.</p>
+                        <p><span>Secret key</span><br><code>{{ $secret }}</code></p>
                     </details>
                     @if ($errors->any())
                         <p class="notice-panel" role="alert">{{ $errors->first('code') }}</p>
