@@ -94,16 +94,19 @@ chatbotForm?.addEventListener('submit', async (event) => {
     const prompt = document.createElement('p');
     prompt.className = 'chatbot-message is-user';
     prompt.textContent = question;
-    const answer = document.createElement('p');
-    answer.className = 'chatbot-message';
-    answer.textContent = 'Preparing a safe answer…';
+    const answer = document.createElement('div');
+    answer.className = 'chatbot-message chatbot-answer';
+    const answerCopy = document.createElement('p');
+    answerCopy.className = 'chatbot-answer-copy';
+    answerCopy.textContent = 'Preparing a safe answer…';
+    answer.append(answerCopy);
     chatbotMessages.append(prompt, answer);
     input.value = '';
     const submitButton = chatbotForm.querySelector('button[type="submit"]');
     submitButton.disabled = true;
 
     if (/^(hello|hi|hey|good morning|good afternoon|good evening)[!.?\s]*$/i.test(question)) {
-        answer.textContent = chatbotGreetingReply();
+        answerCopy.textContent = chatbotGreetingReply();
         submitButton.disabled = false;
         input.focus();
         return;
@@ -122,20 +125,23 @@ chatbotForm?.addEventListener('submit', async (event) => {
         const result = await parseJsonResponse(response);
         if (!response.ok) throw new Error(result.message || 'The help service is unavailable. Try again.');
 
-        answer.textContent = result.answer;
+        answerCopy.textContent = result.answer;
         if (Array.isArray(result.links) && result.links.length) {
-            const links = document.createElement('p');
+            const links = document.createElement('div');
             links.className = 'chatbot-links';
+            links.setAttribute('role', 'group');
+            links.setAttribute('aria-label', 'Related pages');
             result.links.forEach(({ label, url }) => {
                 const link = document.createElement('a');
                 link.href = url;
-                link.textContent = label;
+                link.className = 'chatbot-route-link';
+                link.textContent = `Open ${label}`;
                 links.append(link);
             });
-            chatbotMessages.append(links);
+            answer.append(links);
         }
     } catch (error) {
-        answer.textContent = error instanceof Error ? error.message : 'The help service is unavailable. Try again.';
+        answerCopy.textContent = error instanceof Error ? error.message : 'The help service is unavailable. Try again.';
         answer.classList.add('is-error');
     } finally {
         submitButton.disabled = false;
