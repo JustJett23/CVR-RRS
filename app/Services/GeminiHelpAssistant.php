@@ -6,6 +6,7 @@ use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use JsonException;
 use Throwable;
 
@@ -193,39 +194,57 @@ PROMPT;
                         'maxOutputTokens' => 400,
                         'responseMimeType' => 'application/json',
                         'responseJsonSchema' => [
-                            'type' => 'OBJECT',
+                            'type' => 'object',
                             'properties' => [
-                                'answer' => ['type' => 'STRING'],
+                                'answer' => ['type' => 'string'],
                                 'destination_id' => [
-                                    'type' => 'STRING',
+                                    'type' => 'string',
                                     'enum' => $schemaDestinationIds,
                                 ],
                             ],
                             'required' => ['answer', 'destination_id'],
-                            'propertyOrdering' => ['answer', 'destination_id'],
                         ],
                     ],
                 ]);
-        } catch (ConnectionException|JsonException) {
+        } catch (ConnectionException|JsonException $exception) {
+            Log::warning('Gemini help assistant request failed before receiving a valid response.', [
+                'exception_type' => $exception::class,
+            ]);
+
             return null;
         }
 
         if (! $response->successful()) {
+            Log::warning('Gemini help assistant provider request was rejected.', [
+                'http_status' => $response->status(),
+                'provider_code' => $response->json('error.code'),
+                'provider_status' => $response->json('error.status'),
+            ]);
+
             return null;
         }
 
         $text = $response->json('candidates.0.content.parts.0.text');
         if (! is_string($text) || $text === '') {
+            Log::warning('Gemini help assistant response did not contain candidate text.', [
+                'prompt_block_reason' => $response->json('promptFeedback.blockReason'),
+                'candidate_finish_reason' => $response->json('candidates.0.finishReason'),
+            ]);
+
             return null;
         }
 
         try {
             $result = json_decode($text, true, 512, JSON_THROW_ON_ERROR);
         } catch (JsonException) {
+            Log::warning('Gemini help assistant returned malformed JSON.');
+
             return null;
         }
 
         if (! is_array($result) || ! is_string($result['answer'] ?? null) || ! is_string($result['destination_id'] ?? null)) {
+            Log::warning('Gemini help assistant returned data outside the expected response schema.');
+
             return null;
         }
 
@@ -239,6 +258,8 @@ PROMPT;
             || preg_match('/\b(?:would you like|do you want|want me to)\b.{0,60}\b(?:access|read|look up|check|view)\b/i', $answer) === 1
             || preg_match('/\b(?:what is|what\x27s|please provide|please share|please enter|tell me)\b.{0,60}\b(?:your\s+)?(?:password|student number|account details|contact details|phone number|email address|reservation details)\b/i', $answer) === 1
             || preg_match('/\b(?:i\s+(?:checked|reviewed|found|looked up|retrieved)|your\s+(?:reservation|booking|request|profile|account|notifications?)\s+(?:is|are|was|were|has|have))\b/i', $answer) === 1) {
+            Log::warning('Gemini help assistant response was rejected by local privacy validation.');
+
             return null;
         }
 
