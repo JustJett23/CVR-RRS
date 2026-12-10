@@ -25,8 +25,8 @@
             @elseif ($stage === 'code')
                 <div class="auth-reset-heading">
                     <p class="eyebrow">Verify your identity</p>
-                    <h1 id="password-reset-title">Check your campus inbox</h1>
-                    <p>If an active account matches <strong>{{ $maskedResetEmail }}</strong>, its inbox may receive a six-digit code that expires after 10 minutes. If there is no match, no email was sent. We show this same screen either way to protect account privacy.</p>
+                    <h1 id="password-reset-title">Continue account recovery</h1>
+                    <p>This verification screen appears for every email address to protect account privacy. If an active account matches <strong>{{ $maskedResetEmail }}</strong>, its inbox may receive a six-digit code that expires after 10 minutes. If there is no active match, no email was sent.</p>
                 </div>
             @else
                 <div class="auth-reset-heading">
