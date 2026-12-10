@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Models\ActivityLog;
 use App\Models\Building;
 use App\Models\Reservation;
 use App\Models\Room;
@@ -106,24 +105,15 @@ class NotificationAndActivityWorkflowTest extends TestCase
         $this->actingAs($reviewer)->get(route('activity-logs'))->assertOk()->assertSee('Recent activity');
     }
 
-    public function test_help_assistant_answers_from_live_database_and_records_encrypted_conversation_history(): void
+    public function test_help_assistant_routes_live_data_questions_without_claiming_a_database_read(): void
     {
         $student = User::factory()->create(['role' => 'student', 'is_active' => true]);
         $this->room();
 
         $this->actingAs($student)->postJson(route('api.help.ask'), ['question' => 'How many rooms are available?'])
             ->assertOk()
-            ->assertJsonPath('answer', '1 rooms are currently free according to the database. This is a snapshot; the server rechecks room and maintenance conflicts when a reservation is submitted.')
+            ->assertJsonPath('answer', 'I can’t read live campus records or confirm current availability. Open Room availability to check the latest information.')
             ->assertJsonPath('links.0.label', 'Room availability');
-
-        $activity = ActivityLog::query()
-            ->where('user_id', $student->id)
-            ->where('action', 'help.assistant_asked')
-            ->firstOrFail();
-
-        $this->assertSame('availability', $activity->metadata['intent']);
-        $this->assertSame('How many rooms are available?', $activity->metadata['question']);
-        $this->assertStringContainsString('1 rooms are currently free', $activity->metadata['answer']);
     }
 
     private function room(): Room

@@ -53,12 +53,19 @@
 
     <div class="sidebar-footer">
         @php($profileName = auth()->user()?->name ?? 'Guest')
-        <div class="profile-avatar" aria-hidden="true">{{ collect(preg_split('/\s+/', trim($profileName)))->filter()->map(fn ($part) => strtoupper(substr($part, 0, 1)))->take(2)->join('') }}</div>
-        <div class="profile-copy"><span class="profile-name">{{ $profileName }}</span><span class="profile-role">{{ ucfirst(auth()->user()?->role ?? 'guest') }} account</span></div>
+        @php($profilePhoto = auth()->user()?->profilePhoto)
+        <a class="profile-home-link" href="{{ route('profile') }}" aria-label="View your profile">
+            @if ($profilePhoto)
+                <img class="profile-avatar" src="{{ route('profile.photo', ['v' => hash('sha256', $profilePhoto->user_id.'|'.$profilePhoto->updated_at?->timestamp)], absolute: false) }}" alt="">
+            @else
+                <span class="profile-avatar" aria-hidden="true">{{ collect(preg_split('/\s+/', trim($profileName)))->filter()->map(fn ($part) => strtoupper(substr($part, 0, 1)))->take(2)->join('') }}</span>
+            @endif
+            <span class="profile-copy"><span class="profile-name">{{ $profileName }}</span><span class="profile-role">{{ ucfirst(auth()->user()?->role ?? 'guest') }} account</span></span>
+        </a>
         <div class="popover-anchor profile-menu-anchor">
             <button class="profile-menu" id="profile-menu-toggle" type="button" aria-label="Open profile menu" title="Open profile menu" data-tooltip="Open profile menu" aria-controls="profile-menu" aria-expanded="false"><x-icon name="more-horizontal" /></button>
             <div class="popover profile-popover" id="profile-menu" role="menu" hidden>
-                <a class="popover-link" role="menuitem" href="{{ route('settings') }}"><x-icon name="user" /> Profile</a>
+                <a class="popover-link" role="menuitem" href="{{ route('profile') }}"><x-icon name="user" /> Profile</a>
                 <form method="POST" action="{{ route('logout') }}" role="none">
                     @csrf
                     <button class="popover-link popover-link-danger" role="menuitem" type="submit"><x-icon name="log-out" /> Logout</button>

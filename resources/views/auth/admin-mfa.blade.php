@@ -43,7 +43,7 @@
                         <canvas class="auth-mfa-qr" data-mfa-qr-canvas data-provisioning-uri="{{ $provisioningUri }}" width="240" height="240" role="img" aria-label="Private authenticator setup QR code" hidden></canvas>
                         <p class="notice-panel" data-mfa-qr-error role="alert" hidden>The QR code could not be generated. Open the manual setup option below.</p>
                     </div>
-                    <details class="content-panel">
+                    <details class="content-panel auth-mfa-manual-setup">
                         <summary>Can’t scan? Show manual setup key</summary>
                         <p>Choose time-based setup with six digits and a 30-second interval.</p>
                         <p><span>Secret key</span><br><code>{{ $secret }}</code></p>

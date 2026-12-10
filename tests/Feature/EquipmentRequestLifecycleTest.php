@@ -153,14 +153,14 @@ class EquipmentRequestLifecycleTest extends TestCase
         $this->actingAs($student)
             ->get(route('equipment-requests'))
             ->assertOk()
-            ->assertSee(route('api.equipment-requests.store'))
+            ->assertSee(route('api.equipment-requests.store', absolute: false))
             ->assertSee('Approved reservation');
 
         $this->actingAs($reviewer)
             ->get(route('equipment-requests'))
             ->assertOk()
             ->assertSee('Equipment requests')
-            ->assertSee(route('api.equipment-requests.index'));
+            ->assertSee(route('api.equipment-requests.index', absolute: false));
     }
 
     /** @return array{Room, User} */

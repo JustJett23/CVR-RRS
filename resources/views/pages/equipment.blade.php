@@ -25,7 +25,7 @@
         @if ($canManageEquipment)
             <section class="content-panel" aria-labelledby="inventory-management-title">
                 <div class="content-panel-heading"><div><p class="eyebrow">ADMINISTRATION</p><h2 id="inventory-management-title">Manage inventory</h2></div><span class="live-indicator"><i></i> Database writes</span></div>
-                <form class="stack-form" data-inventory-form data-endpoint="{{ route('api.equipment.store') }}">
+                <form class="stack-form" data-inventory-form data-endpoint="{{ route('api.equipment.store', absolute: false) }}">
                     @csrf
                     <div class="form-grid-two">
                         <label class="filter-field"><span>Equipment name</span><input name="name" maxlength="255" required></label>
@@ -38,7 +38,7 @@
                     <div class="reservation-actions"><button class="primary-button" type="submit">Add equipment</button></div>
                 </form>
                 <p class="directory-message" data-inventory-list-message role="status" aria-live="polite">Loading inventory…</p>
-                <div class="request-list inventory-admin-list" data-inventory-list data-endpoint="{{ route('api.equipment.index') }}" data-show-endpoint="{{ route('api.equipment.show', ['equipment' => '__record__']) }}" data-update-endpoint="{{ route('api.equipment.update', ['equipment' => '__record__']) }}"></div>
+                <div class="request-list inventory-admin-list" data-inventory-list data-endpoint="{{ route('api.equipment.index', absolute: false) }}" data-show-endpoint="{{ route('api.equipment.show', ['equipment' => '__record__'], absolute: false) }}" data-update-endpoint="{{ route('api.equipment.update', ['equipment' => '__record__'], absolute: false) }}"></div>
             </section>
         @endif
     </main>

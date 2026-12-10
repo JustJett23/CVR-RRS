@@ -15,7 +15,7 @@
                 <label class="filter-field"><span>Room status</span><select id="directory-status"><option value="all">All statuses</option><option value="available">Available</option><option value="occupied">Occupied</option><option value="reserved">Reserved</option><option value="maintenance">Maintenance</option><option value="unavailable">Unavailable</option></select></label>
                 <span class="filter-note">Building, floor, type, capacity, and live status filters use database inventory.</span>
             </div>
-            <p class="directory-message" id="directory-message" role="status" aria-live="polite" data-endpoint="{{ route('api.rooms.index') }}">Loading room inventory…</p>
+            <p class="directory-message" id="directory-message" role="status" aria-live="polite" data-endpoint="{{ route('api.rooms.index', absolute: false) }}">Loading room inventory…</p>
             <div class="room-directory-grid" id="room-directory-grid" aria-live="polite" data-floor-plan-url="{{ route('floor-plan') }}" data-reservations-url="{{ route('reservations') }}" data-schedule-url="{{ route('schedule') }}"></div>
             <p class="map-data-note">Room names, capacities, equipment, and statuses are read from the campus database.</p>
         </section>

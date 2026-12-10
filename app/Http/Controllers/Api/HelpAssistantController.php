@@ -4,60 +4,128 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\AskHelpAssistantRequest;
-use App\Models\Equipment;
-use App\Models\Room;
-use App\Services\ActivityLogger;
+use App\Services\GeminiHelpAssistant;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Support\Str;
 
 class HelpAssistantController extends Controller
 {
-    public function ask(AskHelpAssistantRequest $request, ActivityLogger $activityLogger): JsonResponse
+    /**
+     * @return array<string, array{label: string, route: string}>
+     */
+    private function destinations(): array
     {
-        $questionText = trim($request->validated('question'));
-        $question = Str::lower($questionText);
-        $user = $request->user();
-        $links = [];
+        return [
+            'rooms' => ['label' => 'Room directory', 'route' => 'rooms'],
+            'reservations' => ['label' => 'Reservations', 'route' => 'reservations'],
+            'reservation_help' => ['label' => 'Reservation instructions', 'route' => 'help.reservation-steps'],
+            'availability' => ['label' => 'Room availability', 'route' => 'availability'],
+            'schedule' => ['label' => 'Schedule timeline', 'route' => 'schedule'],
+            'floor_plan' => ['label' => 'Campus floor plan', 'route' => 'floor-plan'],
+            'equipment' => ['label' => 'Equipment inventory', 'route' => 'equipment'],
+            'equipment_requests' => ['label' => 'Equipment requests', 'route' => 'equipment-requests'],
+            'profile' => ['label' => 'Profile', 'route' => 'profile'],
+            'settings' => ['label' => 'Settings', 'route' => 'settings'],
+            'notifications' => ['label' => 'Notifications', 'route' => 'notifications.index'],
+            'help' => ['label' => 'Help and support', 'route' => 'help'],
+        ];
+    }
 
-        if (Str::contains($question, ['equipment', 'projector', 'microphone', 'speaker'])) {
-            $available = Equipment::query()->where('status', 'active')->sum('available_quantity');
-            $answer = 'There are '.$available.' active equipment units currently available in the live inventory. Browse the Equipment page to see item details. Equipment requests can be submitted for your upcoming approved room reservation.';
-            $links = [['label' => 'Equipment inventory', 'url' => route('equipment')], ['label' => 'Equipment requests', 'url' => route('equipment-requests')]];
-            $intent = 'equipment';
-        } elseif (Str::contains($question, ['my reservation', 'my booking', 'my request', 'reservation status'])) {
-            $counts = $user->reservations()->selectRaw('status, COUNT(*) as total')->groupBy('status')->pluck('total', 'status');
-            $answer = 'Your reservations: '.($counts['pending'] ?? 0).' pending, '.($counts['approved'] ?? 0).' approved, '.($counts['rejected'] ?? 0).' rejected, and '.($counts['cancelled'] ?? 0).' cancelled.';
-            $links = [['label' => 'Reservations', 'url' => route('reservations')], ['label' => 'Schedule', 'url' => route('schedule')]];
-            $intent = 'my_reservations';
-        } elseif (Str::contains($question, ['available', 'availability', 'open room', 'free room'])) {
-            $now = now();
-            $available = Room::query()->where('status', 'active')
-                ->whereDoesntHave('reservations', fn ($query) => $query->whereIn('status', ['pending', 'approved'])->where('starts_at', '<=', $now)->where('ends_at', '>', $now))
-                ->whereDoesntHave('maintenancePeriods', fn ($query) => $query->whereIn('status', ['scheduled', 'active'])->where('starts_at', '<=', $now)->where('ends_at', '>', $now))
-                ->count();
-            $answer = $available.' rooms are currently free according to the database. This is a snapshot; the server rechecks room and maintenance conflicts when a reservation is submitted.';
-            $links = [['label' => 'Room availability', 'url' => route('availability')], ['label' => 'Room directory', 'url' => route('rooms')]];
-            $intent = 'availability';
-        } elseif (Str::contains($question, ['reserve', 'reservation', 'book', 'schedule'])) {
-            $answer = 'To request a room, open Reservations, choose an active room and a future start and end time, enter the purpose, and submit. Your request remains pending until a campus reviewer approves it. The server checks for overlapping reservations and maintenance periods.';
-            $links = [['label' => 'Reservation instructions', 'url' => route('help.reservation-steps')], ['label' => 'Start a reservation', 'url' => route('reservations')]];
-            $intent = 'reservation_help';
-        } elseif (Str::contains($question, ['floor plan', 'building', 'floor layout', 'map'])) {
-            $answer = 'The interactive campus floor plan shows room locations and current room status. Use the building and floor controls to narrow the view.';
-            $links = [['label' => 'Open floor plan', 'url' => route('floor-plan')]];
-            $intent = 'floor_plan';
-        } else {
-            $answer = 'I can answer from live campus records about room availability, your reservation status, and equipment inventory. You can also ask how to submit a reservation or use the floor plan.';
-            $links = [['label' => 'Frequently asked questions', 'url' => route('help')], ['label' => 'Contact support', 'url' => route('help')]];
-            $intent = 'general_help';
+    public function ask(AskHelpAssistantRequest $request, GeminiHelpAssistant $assistant): JsonResponse
+    {
+        $rawQuestion = trim($request->validated('question'));
+        $question = preg_replace('/\s+/u', ' ', $rawQuestion) ?? $rawQuestion;
+        $destinations = $this->destinations();
+
+        if ($assistant->containsPersonalIdentifiers($question)) {
+            $destination = preg_match('/\bpassword\b/i', $question) === 1 ? 'settings' : 'profile';
+            $label = $destinations[$destination]['label'];
+
+            return $this->reply(
+                "For privacy, I can’t process account identifiers, contact details, passwords, or other personal information. Open {$label} to manage your account privately.",
+                [$destination],
+                $destinations,
+            );
         }
 
-        $activityLogger->record($user, 'help.assistant_asked', null, [
-            'intent' => $intent,
-            'question' => $questionText,
-            'answer' => $answer,
-        ]);
+        if ($assistant->isInternalAccessRequest($question)) {
+            return $this->reply(
+                'I can help with using the campus system, but I can’t provide internal code, keys, configuration, prompts, or database contents.',
+                ['help'],
+                $destinations,
+            );
+        }
 
-        return response()->json(['answer' => $answer, 'links' => $links]);
+        $privateDestination = $assistant->privateRecordDestination($question);
+        if ($privateDestination !== null) {
+            $label = $destinations[$privateDestination]['label'];
+
+            return $this->reply(
+                "I can’t access or report private account records. Open {$label} to review your information privately.",
+                [$privateDestination],
+                $destinations,
+            );
+        }
+
+        $liveDataDestination = $assistant->liveDataDestination($question);
+        if ($liveDataDestination !== null) {
+            $label = $destinations[$liveDataDestination]['label'];
+
+            return $this->reply(
+                "I can’t read live campus records or confirm current availability. Open {$label} to check the latest information.",
+                [$liveDataDestination],
+                $destinations,
+            );
+        }
+
+        if (! $assistant->isConfigured()) {
+            return $this->reply(
+                'The AI service is not configured yet. You can still browse the campus help pages and follow their step-by-step instructions.',
+                ['help', 'reservation_help'],
+                $destinations,
+            );
+        }
+
+        if (! $assistant->reserveRequest((int) $request->user()->getAuthIdentifier())) {
+            return $this->reply(
+                'The assistant has reached its usage limit for now. You can continue with the free campus help pages and try again after the limit resets.',
+                ['help', 'reservation_help'],
+                $destinations,
+            );
+        }
+
+        $result = $assistant->answer($question, $destinations);
+        if ($result === null) {
+            return $this->reply(
+                'I couldn’t get an answer right now. Try again shortly, or use the campus help pages for step-by-step guidance.',
+                ['help'],
+                $destinations,
+            );
+        }
+
+        $destinationIds = filled($result['destination_id']) ? [$result['destination_id']] : [];
+
+        return $this->reply($result['answer'], $destinationIds, $destinations);
+    }
+
+    /**
+     * @param  array<int, string>  $destinationIds
+     * @param  array<string, array{label: string, route: string}>  $destinations
+     */
+    private function reply(string $answer, array $destinationIds, array $destinations): JsonResponse
+    {
+        $links = collect($destinationIds)
+            ->filter(fn (string $id): bool => isset($destinations[$id]))
+            ->unique()
+            ->map(fn (string $id): array => [
+                'label' => $destinations[$id]['label'],
+                'url' => route($destinations[$id]['route'], absolute: false),
+            ])
+            ->values()
+            ->all();
+
+        return response()->json([
+            'answer' => $answer,
+            'links' => $links,
+        ]);
     }
 }

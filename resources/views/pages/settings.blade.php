@@ -30,7 +30,9 @@
                     <label><input type="hidden" name="preferences[{{ $key }}]" value="0"><input type="checkbox" name="preferences[{{ $key }}]" value="1" @checked(old('preferences.'.$key, auth()->user()->preferences[$key] ?? true))>{{ $label }}</label>
                 @endforeach
             </fieldset>
-            <label class="filter-field settings-duration-field" for="default-duration"><span>Default reservation duration</span><select id="default-duration" name="preferences[default_duration_minutes]"><option value="60" @selected((int) old('preferences.default_duration_minutes', auth()->user()->preferences['default_duration_minutes'] ?? 120) === 60)>1 hour</option><option value="120" @selected((int) old('preferences.default_duration_minutes', auth()->user()->preferences['default_duration_minutes'] ?? 120) === 120)>2 hours</option><option value="240" @selected((int) old('preferences.default_duration_minutes', auth()->user()->preferences['default_duration_minutes'] ?? 120) === 240)>4 hours</option></select></label>
+            @if (in_array(auth()->user()->role, ['admin', 'creator'], true))
+                <label class="filter-field settings-duration-field" for="default-duration"><span>Default reservation duration</span><select id="default-duration" name="preferences[default_duration_minutes]"><option value="60" @selected((int) old('preferences.default_duration_minutes', auth()->user()->preferences['default_duration_minutes'] ?? 120) === 60)>1 hour</option><option value="120" @selected((int) old('preferences.default_duration_minutes', auth()->user()->preferences['default_duration_minutes'] ?? 120) === 120)>2 hours</option><option value="240" @selected((int) old('preferences.default_duration_minutes', auth()->user()->preferences['default_duration_minutes'] ?? 120) === 240)>4 hours</option></select></label>
+            @endif
             <button class="primary-button" type="submit">Save settings</button>
         </form>
     </main>

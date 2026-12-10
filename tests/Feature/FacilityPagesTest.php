@@ -59,7 +59,7 @@ class FacilityPagesTest extends TestCase
         $this->get(route('login'))->assertOk()->assertSee('Welcome');
 
         $student = User::factory()->create(['role' => 'student', 'is_active' => true]);
-        $this->actingAs($student)->get(route('help.chatbot'))->assertOk()->assertSee('Ask about rooms or reservations');
+        $this->actingAs($student)->get(route('help.chatbot'))->assertOk()->assertSee('Ask about using the campus system');
         $this->actingAs($student)->get(route('help.reservation-steps'))->assertOk()->assertSee('From room search to submission');
         $this->actingAs($student)->get(route('reservations'))->assertOk()->assertSee('data-default-duration="120"', false);
     }

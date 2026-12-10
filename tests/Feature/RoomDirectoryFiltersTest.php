@@ -94,7 +94,7 @@ class RoomDirectoryFiltersTest extends TestCase
             ->assertSee('First Floor')
             ->assertSee('classroom')
             ->assertDontSee('Add Rooms')
-            ->assertSee(route('api.rooms.index'));
+            ->assertSee(route('api.rooms.index', absolute: false));
     }
 
     public function test_directory_api_requires_authentication_and_valid_filters(): void

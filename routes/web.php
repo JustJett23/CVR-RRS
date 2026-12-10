@@ -8,6 +8,8 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\InsightsController;
 use App\Http\Controllers\PasswordResetController;
+use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\RegistrationController;
 use App\Http\Controllers\RoomDirectoryController;
 use App\Http\Controllers\RoomManagementController;
 use App\Http\Controllers\SettingsController;
@@ -50,6 +52,10 @@ Route::get('/admin/mfa/challenge', [AuthController::class, 'adminMfaChallenge'])
 Route::post('/admin/mfa/challenge', [AuthController::class, 'verifyAdminMfaChallenge'])->middleware('throttle:6,1')->name('admin.mfa.challenge.verify');
 
 Route::middleware('guest')->group(function (): void {
+    Route::get('/register', [RegistrationController::class, 'create'])->name('register');
+    Route::post('/register', [RegistrationController::class, 'store'])->middleware('throttle:5,1')->name('register.store');
+    Route::get('/register/verify', [RegistrationController::class, 'verifyForm'])->name('register.verify');
+    Route::post('/register/verify', [RegistrationController::class, 'verify'])->middleware('throttle:10,1')->name('register.verify.store');
     Route::get('/forgot-password', [PasswordResetController::class, 'create'])->name('password.request');
     Route::post('/forgot-password/code', [PasswordResetController::class, 'sendCode'])
         ->middleware('throttle:5,1')
@@ -64,6 +70,9 @@ Route::middleware('guest')->group(function (): void {
 
 Route::middleware(['auth', 'active', 'security.version'])->group(function (): void {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+    Route::get('/profile', [ProfileController::class, 'show'])->name('profile');
+    Route::get('/profile/photo', [ProfileController::class, 'photo'])->name('profile.photo');
+    Route::post('/profile/photo', [ProfileController::class, 'updatePhoto'])->middleware('throttle:10,1')->name('profile.photo.update');
     Route::post('/logout', [AuthController::class, 'destroy'])->name('logout');
     Route::post('/notifications/{notification}/read', function (UserNotification $notification): RedirectResponse {
         abort_unless($notification->user_id === Auth::id(), 403);
@@ -80,6 +89,9 @@ Route::middleware(['auth', 'active', 'security.version'])->group(function (): vo
     Route::get('/dashboard/rooms', [DashboardController::class, 'rooms'])->name('dashboard.rooms');
     Route::get('/dashboard/floor-plan-data', [DashboardController::class, 'floorPlanData'])->name('dashboard.floor-plan-data');
     Route::get('/floor-plan', [DashboardController::class, 'floorPlan'])->name('floor-plan');
+    Route::post('/help/ask', [HelpAssistantController::class, 'ask'])
+        ->middleware('throttle:6,1')
+        ->name('help.ask.compat');
 
     Route::middleware('throttle:api')->prefix('api')->name('api.')->group(function (): void {
         Route::get('/reservations', [ReservationController::class, 'index'])->name('reservations.index');
@@ -89,7 +101,9 @@ Route::middleware(['auth', 'active', 'security.version'])->group(function (): vo
         Route::post('/reservations/{reservation}/cancel', [ReservationController::class, 'cancel'])->name('reservations.cancel');
         Route::post('/reservations/{reservation}/review', [ReservationController::class, 'decide'])->name('reservations.review');
         Route::get('/rooms', [RoomDirectoryController::class, 'data'])->name('rooms.index');
-        Route::post('/help/ask', [HelpAssistantController::class, 'ask'])->name('help.ask');
+        Route::post('/help/ask', [HelpAssistantController::class, 'ask'])
+            ->middleware('throttle:6,1')
+            ->name('help.ask');
         Route::get('/activity-logs/help-assistant', [InsightsController::class, 'moreHelpAssistantActivity'])->name('activity-logs.help-assistant');
         Route::get('/equipment', [EquipmentInventoryController::class, 'index'])->name('equipment.index');
         Route::get('/equipment/{equipment}', [EquipmentInventoryController::class, 'show'])->name('equipment.show');

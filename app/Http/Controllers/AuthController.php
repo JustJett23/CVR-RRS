@@ -15,6 +15,7 @@ use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
@@ -31,6 +32,10 @@ class AuthController extends Controller
         $user = User::query()
             ->where('email_lookup', User::emailLookup($credentials['email']))
             ->first();
+
+        if ($user === null && preg_match('/^CVRLOGIN:([A-Z0-9]{12})$/', Str::upper($credentials['email']), $matches) === 1) {
+            $user = User::query()->where('sign_in_identifier', $matches[1])->first();
+        }
 
         if ($user === null || ! Hash::check($credentials['password'], $user->password) || ! $user->is_active) {
             Log::notice('Authentication failed.', [
@@ -189,7 +194,7 @@ class AuthController extends Controller
 
         $this->completeAdminLogin($request, $user);
 
-        return redirect()->intended(route('dashboard'));
+        return redirect()->route('dashboard');
     }
 
     public function verifyId(StudentIdVerificationRequest $request): JsonResponse

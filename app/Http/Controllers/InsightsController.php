@@ -62,6 +62,7 @@ class InsightsController extends Controller
         return view('pages.activity-logs', [
             'assistantActivityCount' => (clone $assistantActivityQuery)->count(),
             'assistantActivities' => (clone $assistantActivityQuery)
+                ->select(['id', 'user_id', 'action', 'created_at'])
                 ->with('user:id,name')->orderByDesc('id')->limit(5)->get(),
             'activities' => ActivityLog::query()->with(['user:id,name,student_number', 'subject'])
                 ->where('action', '!=', $assistantAction)
@@ -75,6 +76,7 @@ class InsightsController extends Controller
         $validated = $request->validate(['before' => ['required', 'integer', 'min:1']]);
 
         $activities = ActivityLog::query()
+            ->select(['id', 'user_id', 'action', 'created_at'])
             ->with('user:id,name')
             ->where('action', 'help.assistant_asked')
             ->where('id', '<', $validated['before'])
@@ -90,9 +92,6 @@ class InsightsController extends Controller
                 'created_at' => $activity->created_at->toIso8601String(),
                 'actor' => $activity->user?->name ?? 'System',
                 'action' => (string) str($activity->action)->replace('.', ' · ')->headline(),
-                'intent' => data_get($activity->metadata, 'intent'),
-                'question' => data_get($activity->metadata, 'question'),
-                'answer' => data_get($activity->metadata, 'answer'),
             ]),
             'has_more' => $hasMore,
             'next_cursor' => $items->last()?->id,

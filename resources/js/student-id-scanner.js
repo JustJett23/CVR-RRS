@@ -11,6 +11,11 @@ const supportedBarcodeFormats = [
 
 export function extractStudentNumber(value) {
     const text = String(value ?? '').replace(/\u00a0/g, ' ').trim();
+    const signInQrMatch = text.match(/^CVRLOGIN:([A-Z0-9]{12})$/i);
+    if (signInQrMatch) {
+        return `CVRLOGIN:${signInQrMatch[1].toUpperCase()}`;
+    }
+
     const labeledMatch = text.match(/(?:student\s*(?:id|no\.?|number)|stud\.?\s*no\.?|id\s*(?:no\.?|number))\s*[:#-]?\s*([a-z0-9][a-z0-9-]{3,31})/i);
     if (labeledMatch) {
         return normalizeStudentNumber(labeledMatch[1]);
@@ -140,7 +145,9 @@ export function initStudentIdScanner(root, onExtracted = () => {}) {
             studentNumberDisplay.textContent = studentNumber;
         }
 
-        setStatus('Student ID number read from the front. Continue to check it against the campus roster.');
+        setStatus(studentNumber.startsWith('CVRLOGIN:')
+            ? 'Account QR read. Enter your password in email sign-in to continue.'
+            : 'Student ID number read. Continue to fill it into registration.');
         await stop();
         await onExtracted(studentNumber, source);
 
@@ -285,13 +292,26 @@ export function initStudentIdScanner(root, onExtracted = () => {}) {
         if (uploadInput) {
             uploadInput.disabled = true;
         }
-        setStatus('Reading the front of your ID on this device…');
+        setStatus('Checking for a sign-in QR, then reading the ID on this device…');
 
         try {
-            const [worker, image] = await Promise.all([
-                getOcrWorker(setStatus),
-                prepareImage(source),
-            ]);
+            const image = await prepareImage(source);
+            const detector = barcodeDetector ?? await createBarcodeDetector();
+
+            if (detector) {
+                try {
+                    const codes = await detector.detect(image);
+                    const match = codes.find((code) => extractStudentNumber(code.rawValue));
+
+                    if (match && await reportStudentNumber(match.rawValue, 'barcode')) {
+                        return;
+                    }
+                } catch {
+                    // Continue with local OCR when this image cannot be decoded as a barcode.
+                }
+            }
+
+            const worker = await getOcrWorker(setStatus);
             await worker.setParameters({
                 tessedit_char_whitelist: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789- ',
                 tessedit_pageseg_mode: '11',

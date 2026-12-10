@@ -1,4 +1,28 @@
 import { initStudentIdScanner } from './student-id-scanner.js';
+import { qrCodeSvg } from './qr-code.js';
+
+async function parseJsonResponse(response, { allowAuthenticationErrors = false } = {}) {
+    const body = await response.text();
+
+    try {
+        const payload = body ? JSON.parse(body) : {};
+        if (!allowAuthenticationErrors && (response.status === 401 || response.status === 419)) {
+            throw new Error('Your session may have expired. Refresh the page and sign in again.');
+        }
+
+        return payload;
+    } catch {
+        if (response.redirected || response.status === 401 || response.status === 419) {
+            throw new Error('Your session may have expired. Refresh the page and sign in again.');
+        }
+
+        if (/^\s*<(?:!doctype\s+html|html|\?xml)/i.test(body)) {
+            throw new Error(`The server returned a web page instead of data (HTTP ${response.status}). Refresh the page and try again.`);
+        }
+
+        throw new Error(`The server returned unreadable data (HTTP ${response.status}). Try again in a moment.`);
+    }
+}
 
 function routeWithRecordId(routeTemplate, recordId) {
     return routeTemplate.replace('__record__', encodeURIComponent(String(recordId)));
@@ -9,6 +33,29 @@ const mapStage = document.querySelector('#map-stage');
 const cveLoader = document.querySelector('[data-cve-loader]');
 const cveLoaderMessage = cveLoader?.querySelector('[data-cve-loader-message]');
 const landingOrbit = document.querySelector('.landing-orbit');
+
+const signInQr = document.querySelector('[data-sign-in-qr]');
+const signInQrDownload = document.querySelector('[data-sign-in-qr-download]');
+if (signInQr && signInQrDownload) {
+    try {
+        const svgMarkup = qrCodeSvg(signInQr.dataset.value);
+        signInQr.innerHTML = svgMarkup;
+        signInQrDownload.addEventListener('click', () => {
+            const image = new Blob([svgMarkup], { type: 'image/svg+xml;charset=utf-8' });
+            const imageUrl = URL.createObjectURL(image);
+            const link = document.createElement('a');
+            link.href = imageUrl;
+            link.download = 'campus-venue-engine-sign-in-qr.svg';
+            document.body.append(link);
+            link.click();
+            link.remove();
+            window.setTimeout(() => URL.revokeObjectURL(imageUrl), 1000);
+        });
+    } catch {
+        signInQr.textContent = 'The sign-in QR could not be created. Reload the page and try again.';
+        signInQrDownload.disabled = true;
+    }
+}
 
 if (landingOrbit) {
     [
@@ -26,6 +73,18 @@ if (landingOrbit) {
 
 const chatbotForm = document.querySelector('[data-chatbot-form]');
 const chatbotMessages = document.querySelector('.chatbot-messages');
+const chatbotWelcome = chatbotMessages?.querySelector('[data-chatbot-welcome]');
+const chatbotGreeting = () => {
+    const hour = new Date().getHours();
+    if (hour >= 5 && hour < 12) return 'Good morning';
+    if (hour >= 12 && hour < 17) return 'Good afternoon';
+    return 'Good evening';
+};
+
+const chatbotIntroduction = () => `${chatbotGreeting()}, ${chatbotMessages?.dataset.greetingName || 'there'}! I can answer general questions about room reservations, availability, equipment requests, profiles, settings, and notifications. I can also take you to the right page. I can’t access private account records.`;
+
+if (chatbotWelcome) chatbotWelcome.textContent = chatbotIntroduction();
+
 chatbotForm?.addEventListener('submit', async (event) => {
     event.preventDefault();
     const input = chatbotForm.elements.question;
@@ -36,11 +95,18 @@ chatbotForm?.addEventListener('submit', async (event) => {
     prompt.textContent = question;
     const answer = document.createElement('p');
     answer.className = 'chatbot-message';
-    answer.textContent = 'Checking live campus records…';
+    answer.textContent = 'Preparing a safe answer…';
     chatbotMessages.append(prompt, answer);
     input.value = '';
     const submitButton = chatbotForm.querySelector('button[type="submit"]');
     submitButton.disabled = true;
+
+    if (/^(hello|hi|hey|good morning|good afternoon|good evening)[!.?\s]*$/i.test(question)) {
+        answer.textContent = chatbotIntroduction();
+        submitButton.disabled = false;
+        input.focus();
+        return;
+    }
 
     try {
         const response = await fetch(chatbotForm.dataset.endpoint, {
@@ -52,7 +118,7 @@ chatbotForm?.addEventListener('submit', async (event) => {
             },
             body: JSON.stringify({ question }),
         });
-        const result = await response.json();
+        const result = await parseJsonResponse(response);
         if (!response.ok) throw new Error(result.message || 'The help service is unavailable. Try again.');
 
         answer.textContent = result.answer;
@@ -231,7 +297,7 @@ function startStudentFloorPlan() {
         try {
             const response = await fetch(url, { headers: { Accept: 'application/json' } });
             if (!response.ok) throw new Error(`Floor data request failed with status ${response.status}.`);
-            const payload = await response.json();
+            const payload = await parseJsonResponse(response);
             renderRoomRows(payload.data || [], floor === 'all' ? null : Number(floor));
             renderUpcoming(payload.upcoming || []);
             if (roomLoadMessage) roomLoadMessage.textContent = `${(payload.data || []).length} rooms synchronized from the database.`;
@@ -553,48 +619,33 @@ reservationForm?.elements.ends_at?.addEventListener('input', () => {
 const studentIdScanner = document.querySelector('[data-student-id-scanner]');
 
 if (studentIdScanner) {
-    const studentIdForm = document.querySelector('#student-id-form');
     const studentNumberInput = studentIdScanner.querySelector('[data-student-id-number]');
     const studentNumberDisplay = studentIdScanner.querySelector('[data-student-id-number-display]');
     const studentIdStatus = studentIdScanner.querySelector('[data-student-id-status]');
-    const loginMessage = document.querySelector('[data-id-verification-message]');
-    const submitButton = studentIdForm?.querySelector('button[type="submit"]');
+    const submitButton = document.querySelector('#student-id-form button[type="submit"]');
     const scanner = initStudentIdScanner(studentIdScanner, (studentNumber) => {
         studentNumberInput.value = studentNumber;
         studentNumberDisplay.textContent = studentNumber || 'Not scanned';
-        submitButton.disabled = !studentNumber;
-    });
+        if (studentNumber.startsWith('CVRLOGIN:')) {
+            const loginForm = document.querySelector('#login-form');
+            const loginIdentifier = loginForm?.elements.email;
+            const loginToggle = document.querySelector('[data-email-login-toggle]');
+            const loginPanel = document.querySelector('#email-login-panel');
 
-    studentIdForm?.addEventListener('submit', async (event) => {
-        event.preventDefault();
-        if (!studentNumberInput?.value) {
-            studentIdStatus.textContent = 'Scan the front of your ID before continuing.';
-            studentIdScanner.querySelector('[data-student-id-start]')?.focus();
+            if (loginIdentifier && loginPanel) {
+                loginIdentifier.value = studentNumber;
+                loginPanel.hidden = false;
+                loginToggle?.setAttribute('aria-expanded', 'true');
+                loginToggle?.querySelector('span')?.replaceChildren('Hide email sign-in');
+                loginIdentifier.focus();
+            }
+
+            submitButton.disabled = true;
+            studentIdStatus.textContent = 'Account QR read. Enter your password in email sign-in to continue.';
             return;
         }
 
-        submitButton.disabled = true;
-        loginMessage.hidden = true;
-        studentIdStatus.textContent = 'Checking the campus roster…';
-
-        try {
-            const response = await fetch(studentIdForm.action, {
-                method: 'POST',
-                headers: {
-                    Accept: 'application/json',
-                    'X-CSRF-TOKEN': studentIdForm.querySelector('input[name="_token"]').value,
-                },
-                body: new FormData(studentIdForm),
-            });
-            const payload = await response.json();
-            loginMessage.textContent = payload.message || 'Student verification is unavailable. No account was changed.';
-            loginMessage.hidden = false;
-        } catch {
-            loginMessage.textContent = 'Student verification is unavailable. No account was changed.';
-            loginMessage.hidden = false;
-        } finally {
-            submitButton.disabled = !studentNumberInput.value;
-        }
+        submitButton.disabled = !studentNumber;
     });
 }
 
@@ -650,7 +701,7 @@ if (loginForm) {
                 credentials: 'same-origin',
                 cache: 'no-store',
             });
-            const payload = await response.json().catch(() => ({}));
+            const payload = await parseJsonResponse(response, { allowAuthenticationErrors: true });
             const validationMessage = Object.values(payload?.errors || {}).flat().join(' ');
 
             if (!response.ok) {
@@ -706,7 +757,7 @@ if (reservationForm) {
                 headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': reservationForm.querySelector('input[name="_token"]').value },
                 body: JSON.stringify(Object.fromEntries(new FormData(reservationForm))),
             });
-            const payload = await response.json();
+            const payload = await parseJsonResponse(response);
             if (!response.ok) {
                 const errors = payload.errors ? Object.values(payload.errors).flat().join(' ') : (payload.message || 'Reservation could not be submitted.');
                 throw new Error(errors);
@@ -818,7 +869,7 @@ if (reservationList) {
 
         try {
             const response = await fetch(url, { headers: { Accept: 'application/json' } });
-            const payload = await response.json();
+            const payload = await parseJsonResponse(response);
             if (!response.ok) throw new Error(payload.message || 'Could not load reservations.');
             if (requestId !== activeListRequest) return;
             renderReservations(payload.data || [], payload.next_page_url, append);
@@ -851,7 +902,7 @@ if (reservationList) {
 
         if (action === 'edit') {
             const response = await fetch(recordEndpoint, { headers: { Accept: 'application/json' } });
-            const payload = await response.json();
+            const payload = await parseJsonResponse(response);
             if (!response.ok) {
                 reservationListMessage.textContent = payload.message || 'Could not open this reservation.';
                 reservationListMessage.hidden = false;
@@ -918,7 +969,7 @@ if (reservationList) {
                 },
                 body: JSON.stringify(body),
             });
-            const payload = await response.json();
+            const payload = await parseJsonResponse(response);
             if (!response.ok) throw new Error(payload.errors ? Object.values(payload.errors).flat().join(' ') : payload.message || 'Reservation action failed.');
             reservationListMessage.textContent = 'Reservation updated.';
             await loadReservations();
@@ -1027,7 +1078,7 @@ if (inventoryForm && inventoryList) {
         inventoryListMessage.setAttribute('aria-busy', 'true');
         try {
             const response = await fetch(inventoryList.dataset.endpoint, { headers: { Accept: 'application/json' } });
-            const payload = await response.json();
+            const payload = await parseJsonResponse(response);
             if (!response.ok) throw new Error(payload.message || 'Could not load inventory.');
             const items = payload.data || [];
             renderInventory(items);
@@ -1058,7 +1109,7 @@ if (inventoryForm && inventoryList) {
                 },
                 body: JSON.stringify(Object.fromEntries(new FormData(inventoryForm))),
             });
-            const payload = await response.json();
+            const payload = await parseJsonResponse(response);
             if (!response.ok) throw new Error(payload.errors ? Object.values(payload.errors).flat().join(' ') : payload.message || 'Inventory could not be saved.');
             resetInventoryForm();
             inventoryFormMessage.textContent = equipmentId ? 'Equipment changes saved.' : 'Equipment added.';
@@ -1080,7 +1131,7 @@ if (inventoryForm && inventoryList) {
 
         fetch(routeWithRecordId(inventoryList.dataset.showEndpoint, equipmentId), { headers: { Accept: 'application/json' } })
             .then(async (response) => {
-                const payload = await response.json();
+                const payload = await parseJsonResponse(response);
                 if (!response.ok) throw new Error(payload.message || 'Could not open inventory item.');
                 const equipment = payload.data;
                 inventoryForm.elements.name.value = equipment.name;
@@ -1128,7 +1179,7 @@ if (assistantActivityList && assistantActivityMoreButton) {
 
             endpoint.searchParams.set('before', assistantActivityList.dataset.before);
             const response = await fetch(endpoint, { headers: { Accept: 'application/json' } });
-            const payload = await response.json();
+            const payload = await parseJsonResponse(response);
             if (!response.ok) {
                 throw new Error(payload.message || 'Could not load more Help Desk activity.');
             }
@@ -1148,29 +1199,10 @@ if (assistantActivityList && assistantActivityMoreButton) {
                 metadata.append(time, actor);
                 const conversation = document.createElement('div');
                 conversation.className = 'assistant-activity-conversation';
-                if (activity.question) {
-                    const question = document.createElement('p');
-                    const questionLabel = document.createElement('span');
-                    questionLabel.textContent = 'Question';
-                    question.append(questionLabel, document.createTextNode(activity.question));
-                    conversation.append(question);
-
-                    if (activity.answer) {
-                        const answerDetails = document.createElement('details');
-                        const answerSummary = document.createElement('summary');
-                        answerSummary.textContent = 'Show assistant response';
-                        const answer = document.createElement('p');
-                        answer.textContent = activity.answer;
-                        answerDetails.append(answerSummary, answer);
-                        conversation.append(answerDetails);
-                    }
-                } else {
-                    const legacyMessage = document.createElement('p');
-                    legacyMessage.className = 'assistant-activity-legacy';
-                    const topic = activity.intent ? ` Topic: ${activity.intent.replaceAll('_', ' ')}.` : '';
-                    legacyMessage.textContent = `Conversation text wasn’t stored for this earlier request.${topic}`;
-                    conversation.append(legacyMessage);
-                }
+                const legacyMessage = document.createElement('p');
+                legacyMessage.className = 'assistant-activity-legacy';
+                legacyMessage.textContent = 'Question and answer text isn’t displayed.';
+                conversation.append(legacyMessage);
                 row.append(metadata, action, conversation);
                 assistantActivityList.append(row);
             });
@@ -1304,7 +1336,7 @@ if (equipmentRequestList) {
             }
 
             const response = await fetch(requestUrl, { headers: { Accept: 'application/json' } });
-            const payload = await response.json();
+            const payload = await parseJsonResponse(response);
             if (!response.ok) throw new Error(payload.message || 'Could not load equipment requests.');
             if (requestId !== activeEquipmentRequestListId) return;
             renderEquipmentRequests(payload.data || [], payload.next_page_url, append, activeEquipmentRequestStatus);
@@ -1361,7 +1393,7 @@ if (equipmentRequestList) {
                     },
                     body: JSON.stringify(Object.fromEntries(new FormData(equipmentRequestForm))),
                 });
-                const payload = await response.json();
+                const payload = await parseJsonResponse(response);
                 if (!response.ok) throw new Error(payload.errors ? Object.values(payload.errors).flat().join(' ') : payload.message || 'Equipment request could not be saved.');
                 resetEquipmentRequestForm();
                 formMessage.textContent = requestId ? 'Equipment request updated.' : 'Equipment request submitted.';
@@ -1392,7 +1424,7 @@ if (equipmentRequestList) {
         if (action === 'edit') {
             if (!equipmentRequestForm) return;
             const response = await fetch(recordEndpoint, { headers: { Accept: 'application/json' } });
-            const payload = await response.json();
+            const payload = await parseJsonResponse(response);
             if (!response.ok) {
                 requestListMessage.textContent = payload.message || 'Could not open equipment request.';
                 return;
@@ -1457,7 +1489,7 @@ if (equipmentRequestList) {
                 },
                 body: JSON.stringify(body),
             });
-            const payload = await response.json();
+            const payload = await parseJsonResponse(response);
             if (!response.ok) throw new Error(payload.errors ? Object.values(payload.errors).flat().join(' ') : payload.message || 'Equipment request action failed.');
             await loadEquipmentRequests();
         } catch (error) {
@@ -1754,7 +1786,7 @@ async function loadFloorPlanData(filters, onSuccess, messageElement) {
     try {
         const response = await fetch(url, { headers: { Accept: 'application/json' } });
         if (!response.ok) throw new Error('Request failed');
-        const payload = await response.json();
+        const payload = await parseJsonResponse(response);
         onSuccess(payload);
         if (messageElement) messageElement.textContent = `Updated ${new Date(payload.meta.generated_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.`;
     } catch {
@@ -1899,7 +1931,7 @@ if (directoryMessage && directoryGrid) {
                 throw new Error(`Room directory request failed with status ${response.status}.`);
             }
 
-            const payload = await response.json();
+            const payload = await parseJsonResponse(response);
             if (!Array.isArray(payload.data) || activeRequestId !== requestId) {
                 return;
             }
@@ -1996,7 +2028,7 @@ if (directoryMessage && directoryGrid) {
             const response = await fetch(userEditForm.dataset.editUrl, {
                 headers: { Accept: 'application/json' },
             });
-            const result = await response.json();
+            const result = await parseJsonResponse(response);
             if (!response.ok) throw new Error(result.message || 'The account details could not be loaded.');
 
             const user = result.user;
@@ -2139,7 +2171,7 @@ if (directoryMessage && directoryGrid) {
                 },
                 body: JSON.stringify(payload),
             });
-            const result = await response.json();
+            const result = await parseJsonResponse(response);
 
             if (!response.ok) {
                 const validationMessages = Object.values(result.errors ?? {}).flat();

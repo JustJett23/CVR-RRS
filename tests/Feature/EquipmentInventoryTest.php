@@ -104,8 +104,8 @@ class EquipmentInventoryTest extends TestCase
             ->get(route('equipment'))
             ->assertOk()
             ->assertSee('Manage inventory')
-            ->assertSee(route('api.equipment.index'))
-            ->assertSee(route('api.equipment.store'));
+            ->assertSee(route('api.equipment.index', absolute: false))
+            ->assertSee(route('api.equipment.store', absolute: false));
 
     }
 }

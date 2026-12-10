@@ -7,18 +7,19 @@ use App\Models\Reservation;
 use App\Models\Room;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Carbon;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
-    public function index(): View
+    public function index(): Response
     {
         $now = now();
         $todayStart = $now->copy()->startOfDay();
         $todayEnd = $todayStart->copy()->addDay();
 
-        return view('welcome', [
+        return response()->view('welcome', [
             'roomsByFloor' => $this->roomsByFloor(),
             'metrics' => [
                 'totalRooms' => Room::query()->count(),
@@ -27,7 +28,8 @@ class DashboardController extends Controller
                 'pendingRequests' => Reservation::query()->where('status', 'pending')->count(),
                 'activeIssues' => MaintenancePeriod::query()->whereIn('status', ['scheduled', 'active'])->where('ends_at', '>', now())->count(),
             ],
-        ]);
+        ])->header('Cache-Control', 'private, max-age=30, stale-while-revalidate=120')
+            ->header('Vary', 'Cookie');
     }
 
     public function floorPlan(Request $request): View

@@ -5,22 +5,15 @@
             <div class="content-panel-heading"><div><p class="eyebrow">SYSTEM HISTORY</p><h2 id="activity-feed-title">Recent activity</h2></div><span class="live-indicator"><i></i> Live database</span></div>
             <section class="assistant-activity-group" aria-labelledby="assistant-activity-title">
                 <div class="assistant-activity-heading"><div><p class="eyebrow">HELP DESK</p><h3 id="assistant-activity-title">AI Assistant &amp; Help Desk</h3></div><span class="live-indicator">{{ number_format($assistantActivityCount) }} request{{ $assistantActivityCount === 1 ? '' : 's' }}</span></div>
-                <p class="assistant-activity-privacy">Questions and answers are encrypted in the activity log and visible to authorized staff accounts. Earlier entries may only contain the request topic.</p>
+                <p class="assistant-activity-privacy">New assistant questions and answers are not stored. Earlier Help Desk events show only the requester and timestamp here.</p>
                 @if ($assistantActivityCount > 0)
-                    <div class="assistant-activity-list" id="assistant-activity-list" data-assistant-activity-list data-endpoint="{{ route('api.activity-logs.help-assistant') }}" data-before="{{ $assistantActivities->last()?->id }}" data-has-more="{{ $assistantActivityCount > $assistantActivities->count() ? 'true' : 'false' }}">
+                    <div class="assistant-activity-list" id="assistant-activity-list" data-assistant-activity-list data-endpoint="{{ route('api.activity-logs.help-assistant', absolute: false) }}" data-before="{{ $assistantActivities->last()?->id }}" data-has-more="{{ $assistantActivityCount > $assistantActivities->count() ? 'true' : 'false' }}">
                         @foreach ($assistantActivities as $activity)
                             <article class="assistant-activity-row">
                                 <div class="assistant-activity-meta"><time datetime="{{ $activity->created_at->toIso8601String() }}">{{ $activity->created_at->format('M j, Y g:i A') }}</time><span>{{ $activity->user?->name ?? 'System' }}</span></div>
                                 <strong>{{ str($activity->action)->replace('.', ' · ')->headline() }}</strong>
                                 <div class="assistant-activity-conversation">
-                                    @if (filled(data_get($activity->metadata, 'question')))
-                                        <p><span>Question</span>{{ data_get($activity->metadata, 'question') }}</p>
-                                        @if (filled(data_get($activity->metadata, 'answer')))
-                                            <details><summary>Show assistant response</summary><p>{{ data_get($activity->metadata, 'answer') }}</p></details>
-                                        @endif
-                                    @else
-                                        <p class="assistant-activity-legacy">Conversation text wasn’t stored for this earlier request.@if (filled(data_get($activity->metadata, 'intent'))) Topic: {{ str((string) data_get($activity->metadata, 'intent'))->replace('_', ' ')->headline() }}.@endif</p>
-                                    @endif
+                                    <p class="assistant-activity-legacy">Question and answer text isn’t displayed.</p>
                                 </div>
                             </article>
                         @endforeach

@@ -15,7 +15,7 @@
             </div>
             @if ($canSubmitEquipmentRequests)
                 @if ($reservations->isNotEmpty() && $equipment->isNotEmpty())
-                    <form class="stack-form equipment-request-form" data-equipment-request-form data-endpoint="{{ route('api.equipment-requests.store') }}" data-update-endpoint="{{ route('api.equipment-requests.update', ['equipmentRequest' => '__record__']) }}">
+                    <form class="stack-form equipment-request-form" data-equipment-request-form data-endpoint="{{ route('api.equipment-requests.store', absolute: false) }}" data-update-endpoint="{{ route('api.equipment-requests.update', ['equipmentRequest' => '__record__'], absolute: false) }}">
                         @csrf
                         <div class="form-grid-two">
                             <label class="filter-field"><span>Approved reservation</span><select name="reservation_id" required><option value="">Choose a reservation</option>@foreach ($reservations as $reservation)<option value="{{ $reservation->id }}">{{ $reservation->room->code }} · {{ $reservation->purpose }} · {{ $reservation->starts_at->format('M j, g:i A') }}</option>@endforeach</select></label>
@@ -31,7 +31,7 @@
                 @endif
             @endif
             <p class="directory-message" data-equipment-request-list-message role="status" aria-live="polite">Loading equipment requests…</p>
-            <div class="request-list equipment-request-list" data-equipment-request-list data-endpoint="{{ route('api.equipment-requests.index') }}" data-show-endpoint="{{ route('api.equipment-requests.show', ['equipmentRequest' => '__record__']) }}" data-cancel-endpoint="{{ route('api.equipment-requests.cancel', ['equipmentRequest' => '__record__']) }}" data-review-endpoint="{{ route('api.equipment-requests.review', ['equipmentRequest' => '__record__']) }}" data-release-endpoint="{{ route('api.equipment-requests.release', ['equipmentRequest' => '__record__']) }}" data-return-endpoint="{{ route('api.equipment-requests.return', ['equipmentRequest' => '__record__']) }}" data-reviewer="{{ $isEquipmentReviewer ? 'true' : 'false' }}">
+            <div class="request-list equipment-request-list" data-equipment-request-list data-endpoint="{{ route('api.equipment-requests.index', absolute: false) }}" data-show-endpoint="{{ route('api.equipment-requests.show', ['equipmentRequest' => '__record__'], absolute: false) }}" data-cancel-endpoint="{{ route('api.equipment-requests.cancel', ['equipmentRequest' => '__record__'], absolute: false) }}" data-review-endpoint="{{ route('api.equipment-requests.review', ['equipmentRequest' => '__record__'], absolute: false) }}" data-release-endpoint="{{ route('api.equipment-requests.release', ['equipmentRequest' => '__record__'], absolute: false) }}" data-return-endpoint="{{ route('api.equipment-requests.return', ['equipmentRequest' => '__record__'], absolute: false) }}" data-reviewer="{{ $isEquipmentReviewer ? 'true' : 'false' }}">
                 @foreach ($requests as $request)
                     <article class="request-row"><strong>{{ $request->equipment->name }}</strong><span>{{ $request->quantity }} requested · {{ ucfirst($request->status) }}</span></article>
                 @endforeach

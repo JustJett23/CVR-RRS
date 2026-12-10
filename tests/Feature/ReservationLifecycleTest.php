@@ -95,8 +95,8 @@ class ReservationLifecycleTest extends TestCase
         $this->actingAs($student)
             ->get(route('reservations'))
             ->assertOk()
-            ->assertSee(route('api.reservations.store'))
-            ->assertSee(route('api.reservations.index'))
+            ->assertSee(route('api.reservations.store', absolute: false))
+            ->assertSee(route('api.reservations.index', absolute: false))
             ->assertSee('Your reservations');
     }
 

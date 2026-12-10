@@ -20,6 +20,9 @@ class SettingsController extends Controller
         $user = $request->user();
         $data = $request->validated();
         $preferences = array_replace($user->preferences ?? [], $data['preferences'] ?? []);
+        if (! in_array($user->role, ['admin', 'creator'], true)) {
+            unset($preferences['default_duration_minutes']);
+        }
         foreach (['in_app_notifications', 'reservation_updates', 'equipment_updates'] as $booleanPreference) {
             if (array_key_exists($booleanPreference, $preferences)) {
                 $preferences[$booleanPreference] = filter_var($preferences[$booleanPreference], FILTER_VALIDATE_BOOL);

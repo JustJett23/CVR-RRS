@@ -8,13 +8,14 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Str;
 use LogicException;
 
-#[Fillable(['name', 'student_number', 'course', 'contact_number', 'emergency_contact', 'organization_id', 'email', 'password', 'role', 'is_active', 'preferences'])]
-#[Hidden(['password', 'remember_token', 'email', 'email_lookup', 'student_number', 'student_number_lookup', 'contact_number', 'emergency_contact', 'course', 'organization_id', 'admin_mfa_secret', 'admin_mfa_recovery_codes'])]
+#[Fillable(['name', 'student_number', 'course', 'contact_number', 'emergency_contact', 'organization_id', 'email', 'password', 'role', 'is_active', 'preferences', 'sign_in_identifier'])]
+#[Hidden(['password', 'remember_token', 'email', 'email_lookup', 'student_number', 'student_number_lookup', 'contact_number', 'emergency_contact', 'course', 'organization_id', 'sign_in_identifier', 'admin_mfa_secret', 'admin_mfa_recovery_codes'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
@@ -50,6 +51,12 @@ class User extends Authenticatable
 
     protected static function booted(): void
     {
+        static::creating(static function (User $user): void {
+            if (! filled($user->sign_in_identifier)) {
+                $user->sign_in_identifier = Str::upper(Str::random(12));
+            }
+        });
+
         static::saving(static function (User $user): void {
             if ($user->isDirty('email')) {
                 $email = Str::lower(trim((string) $user->email));
@@ -89,6 +96,11 @@ class User extends Authenticatable
     public function userNotifications(): HasMany
     {
         return $this->hasMany(UserNotification::class);
+    }
+
+    public function profilePhoto(): HasOne
+    {
+        return $this->hasOne(UserProfilePhoto::class);
     }
 
     private static function lookupHash(string $value): string
