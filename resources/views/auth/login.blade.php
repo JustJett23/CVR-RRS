@@ -44,7 +44,7 @@
                             <label class="check-field"><input type="checkbox" name="remember" value="1"><span>Remember me</span></label>
                             <button class="primary-button" type="submit">Sign in <span aria-hidden="true">↗</span></button>
                         </form>
-                        <a class="auth-forgot-password" href="{{ route('password.request', absolute: false) }}">Forgot password?</a>
+                        <a class="auth-forgot-password" href="{{ route('password.request', ['change-email' => 1], absolute: false) }}">Forgot password?</a>
                         <p class="auth-footnote">Need an account? Contact campus support while ID and face verification are being connected.</p>
                     </div>
                 </aside>
