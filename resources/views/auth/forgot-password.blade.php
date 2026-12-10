@@ -20,13 +20,13 @@
                 <div class="auth-reset-heading">
                     <p class="eyebrow">Account recovery</p>
                     <h1 id="password-reset-title">Forgot your password?</h1>
-                    <p>Enter the institutional email connected to your campus account. We’ll send a one-time code to confirm it’s yours.</p>
+                    <p>Enter the institutional email connected to your campus account. We only send a one-time code when the address matches an active account. For privacy, the confirmation is the same either way; unmatched addresses do not send an email.</p>
                 </div>
             @elseif ($stage === 'code')
                 <div class="auth-reset-heading">
                     <p class="eyebrow">Verify your identity</p>
                     <h1 id="password-reset-title">Check your campus inbox</h1>
-                    <p>Enter the six-digit code sent to <strong>{{ $maskedResetEmail }}</strong>. It expires after 10 minutes.</p>
+                    <p>If an active account matches <strong>{{ $maskedResetEmail }}</strong>, its inbox may receive a six-digit code that expires after 10 minutes. If there is no match, no email was sent. We show this same screen either way to protect account privacy.</p>
                 </div>
             @else
                 <div class="auth-reset-heading">
