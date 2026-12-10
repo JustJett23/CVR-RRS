@@ -82,6 +82,7 @@ const chatbotGreeting = () => {
 };
 
 const chatbotIntroduction = () => `${chatbotGreeting()}, ${chatbotMessages?.dataset.greetingName || 'there'}! I can answer general questions about room reservations, availability, equipment requests, profiles, settings, and notifications. I can also take you to the right page. I can’t access private account records.`;
+const chatbotGreetingReply = () => `${chatbotGreeting()}, ${chatbotMessages?.dataset.greetingName || 'there'}! What can I help you with?`;
 
 if (chatbotWelcome) chatbotWelcome.textContent = chatbotIntroduction();
 
@@ -102,7 +103,7 @@ chatbotForm?.addEventListener('submit', async (event) => {
     submitButton.disabled = true;
 
     if (/^(hello|hi|hey|good morning|good afternoon|good evening)[!.?\s]*$/i.test(question)) {
-        answer.textContent = chatbotIntroduction();
+        answer.textContent = chatbotGreetingReply();
         submitButton.disabled = false;
         input.focus();
         return;

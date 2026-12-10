@@ -77,6 +77,14 @@ class HelpAssistantController extends Controller
             );
         }
 
+        if (preg_match('/\b(?:are you\s+(?:the\s+)?(?:(?:google\s+)?gemini|an?\s+(?:ai|assistant))|who are you|what are you|what (?:ai|model) are you)\b/i', $question) === 1) {
+            $answer = $assistant->isConfigured()
+                ? 'I’m the CVR campus help assistant, powered by Google Gemini for general campus system questions when it’s available. I can guide you to pages and explain how to use the system, but I can’t access private account records.'
+                : 'I’m the CVR campus help assistant. Gemini is not configured right now, but I can still guide you to pages and explain how to use the system. I can’t access private account records.';
+
+            return $this->reply($answer, [], $destinations);
+        }
+
         if (! $assistant->isConfigured()) {
             return $this->reply(
                 'The AI service is not configured yet. You can still browse the campus help pages and follow their step-by-step instructions.',
