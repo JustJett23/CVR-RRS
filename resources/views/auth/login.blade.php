@@ -11,7 +11,7 @@
 <body class="auth-body">
     <main class="auth-screen">
         <div class="auth-topbar">
-            <a class="auth-back" href="{{ route('landing') }}">← Back to CVR</a>
+            <a class="auth-back auth-back-original" href="{{ route('landing') }}">← Back to CVR</a>
             <div class="landing-brand"><img src="{{ asset('images/campus-venue-engine-logo.svg') }}" alt="" width="27" height="27"><span>Campus Venue Engine</span></div>
         </div>
         @if (session('status'))
