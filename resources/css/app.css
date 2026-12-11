@@ -1762,6 +1762,17 @@ body:has(.user-management-page) .popover-kicker { font-size: 11px; letter-spacin
 .org-scanner .scanner-status[data-state="success"]::before { background: var(--color-success); content: '✓'; }
 .org-scanner .scanner-status[data-state="error"] { border-color: color-mix(in srgb, var(--color-danger) 30%, white); border-left-color: var(--color-danger); background: var(--color-danger-soft); color: var(--color-danger); }
 .org-scanner .scanner-status[data-state="error"]::before { background: var(--color-danger); content: '!'; }
+.scanner-passwordless-panel { margin-top: 14px; padding: 10px 11px; border: 1px solid var(--color-border); border-radius: 7px; background: var(--color-surface); }
+.scanner-passwordless-panel summary { display: flex; min-height: 38px; align-items: center; gap: 9px; list-style: none; color: var(--color-primary); cursor: pointer; font-size: 12px; font-weight: 700; }
+.scanner-passwordless-panel summary::-webkit-details-marker { display: none; }
+.scanner-passwordless-panel summary .icon { width: 17px; height: 17px; flex: 0 0 17px; color: var(--color-secondary); }
+.scanner-passwordless-panel summary::after { margin-left: auto; color: var(--color-secondary); content: '+'; font-size: 16px; font-weight: 500; }
+.scanner-passwordless-panel[open] summary::after { content: '−'; }
+.scanner-passwordless-panel summary:focus-visible { border-radius: 4px; outline: 2px solid var(--color-secondary); outline-offset: 3px; }
+.scanner-passwordless-panel > p { margin: 7px 0 12px; color: var(--color-text-muted); font-size: 11px; line-height: 1.5; }
+.scanner-passwordless-panel .stack-form { gap: 12px; margin-top: 12px; }
+.scanner-passwordless-panel .primary-button,
+.scanner-passwordless-panel .secondary-button { width: 100%; }
 .scanner-placeholder small,
 .student-id-guide-copy small { font-size: clamp(11px, 1.7vw, 12px); line-height: 1.4; }
 .student-id-guide-copy strong { font-size: clamp(12px, 2vw, 14px); }

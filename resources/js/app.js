@@ -692,16 +692,11 @@ if (studentIdScanner) {
         studentNumberInput.value = studentNumber;
         studentNumberDisplay.textContent = studentNumber || 'Not scanned';
         if (studentNumber.startsWith('CVRLOGIN:')) {
-            const loginToggle = document.querySelector('[data-email-login-toggle]');
-            const loginPanel = document.querySelector('#email-login-panel');
-            const passwordlessPanel = document.querySelector('.auth-passwordless-panel');
-            const passwordlessIdentifier = passwordlessPanel?.querySelector('[name="identifier"]');
+            const passwordlessPanel = studentIdScanner.querySelector('[data-scanner-passwordless-panel]');
+            const passwordlessIdentifier = passwordlessPanel?.querySelector('[data-scanner-passwordless-identifier]');
 
-            if (passwordlessIdentifier && loginPanel) {
+            if (passwordlessIdentifier) {
                 passwordlessIdentifier.value = studentNumber;
-                loginPanel.hidden = false;
-                loginToggle?.setAttribute('aria-expanded', 'true');
-                loginToggle?.querySelector('span')?.replaceChildren('Hide email sign-in');
                 if (passwordlessPanel) {
                     passwordlessPanel.open = true;
                     passwordlessPanel.scrollIntoView({ block: 'center', behavior: 'smooth' });
