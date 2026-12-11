@@ -1220,6 +1220,8 @@ body { background: var(--color-app-frame); color: var(--color-text); }
 .settings-group legend { padding: 0 6px; color: var(--color-primary); font-size: 13px; font-weight: 600; }
 .settings-group label:not(.filter-field) { display: flex; align-items: center; gap: 9px; color: var(--color-text); font-size: 13px; line-height: 1.4; }
 .settings-group input[type="checkbox"] { accent-color: var(--color-secondary); }
+.browser-push-settings { display: grid; justify-items: start; gap: 8px; }
+.browser-push-settings p { max-width: 70ch; margin: 0; color: var(--color-text-muted); font-size: 12px; line-height: 1.5; }
 .settings-duration-field { max-width: 360px; }
 .settings-roster-card { display: grid; gap: 10px; }
 .settings-roster-card h2 { font-size: 16px; }

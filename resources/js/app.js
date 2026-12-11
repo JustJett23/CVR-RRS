@@ -2302,3 +2302,141 @@ if (directoryMessage && directoryGrid) {
     updatePasswordFeedback();
 })();
 
+(() => {
+    const settings = document.querySelector('[data-browser-push]');
+
+    if (!settings || settings.dataset.configured !== 'true') {
+        return;
+    }
+
+    const toggle = settings.querySelector('[data-browser-push-toggle]');
+    const status = settings.querySelector('[data-browser-push-status]');
+    const preference = settings.querySelector('[data-browser-push-preference]');
+    let subscription = null;
+    let pushEnabled = settings.dataset.enabled === 'true';
+    let registration = null;
+
+    if (!toggle || !status || !preference) {
+        return;
+    }
+
+    const setStatus = (message) => {
+        status.textContent = message;
+    };
+
+    const decodeApplicationServerKey = (encodedKey) => {
+        const paddedKey = encodedKey.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(encodedKey.length / 4) * 4, '=');
+        const rawKey = atob(paddedKey);
+
+        return Uint8Array.from(rawKey, (character) => character.charCodeAt(0));
+    };
+
+    const sendSubscription = async (method, url, payload) => {
+        const response = await fetch(url, {
+            method,
+            headers: {
+                Accept: 'application/json',
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content ?? '',
+            },
+            body: JSON.stringify(payload),
+        });
+        const result = await response.json().catch(() => ({}));
+
+        if (!response.ok) {
+            throw new Error(result.message || 'Browser notification settings could not be saved.');
+        }
+
+        return result;
+    };
+
+    const updateButton = () => {
+        toggle.textContent = subscription && pushEnabled
+            ? 'Disable on this device'
+            : 'Enable on this device';
+    };
+
+    const loadExistingSubscription = async () => {
+        if (!('Notification' in window) || !('serviceWorker' in navigator) || !('PushManager' in window)) {
+            toggle.disabled = true;
+            setStatus('This browser does not support push notifications.');
+            return;
+        }
+
+        if (Notification.permission === 'denied') {
+            setStatus('Notifications are blocked for this site. Allow them in your browser settings to enable alerts.');
+            return;
+        }
+
+        if (Notification.permission !== 'granted') {
+            return;
+        }
+
+        try {
+            registration = await navigator.serviceWorker.register(settings.dataset.serviceWorkerUrl, { scope: '/' });
+            subscription = await registration.pushManager.getSubscription();
+
+            if (subscription && pushEnabled) {
+                await sendSubscription('POST', settings.dataset.storeUrl, subscription.toJSON());
+                setStatus('Browser notifications are enabled on this device.');
+            } else if (subscription) {
+                setStatus('This browser has a saved subscription, but alerts are turned off for your account.');
+            }
+
+            updateButton();
+        } catch (error) {
+            setStatus(error instanceof Error ? error.message : 'Browser notification status could not be loaded.');
+        }
+    };
+
+    toggle.addEventListener('click', async () => {
+        toggle.disabled = true;
+
+        try {
+            registration ??= await navigator.serviceWorker.register(settings.dataset.serviceWorkerUrl, { scope: '/' });
+            subscription ??= await registration.pushManager.getSubscription();
+
+            if (subscription && pushEnabled) {
+                const result = await sendSubscription('DELETE', settings.dataset.destroyUrl, { endpoint: subscription.endpoint });
+                await subscription.unsubscribe();
+                subscription = null;
+                preference.checked = result.enabled;
+                pushEnabled = result.enabled;
+                setStatus(result.enabled
+                    ? 'Browser notifications are off on this device. Other registered devices can still receive alerts.'
+                    : 'Browser notifications are turned off.');
+                updateButton();
+                return;
+            }
+
+            const permission = Notification.permission === 'granted'
+                ? 'granted'
+                : await Notification.requestPermission();
+
+            if (permission !== 'granted') {
+                setStatus(permission === 'denied'
+                    ? 'Notifications are blocked for this site. Allow them in your browser settings to enable alerts.'
+                    : 'Allow notifications in the browser prompt to enable alerts.');
+                return;
+            }
+
+            subscription ??= await registration.pushManager.subscribe({
+                    userVisibleOnly: true,
+                    applicationServerKey: decodeApplicationServerKey(settings.dataset.publicKey),
+                });
+
+            await sendSubscription('POST', settings.dataset.storeUrl, subscription.toJSON());
+            preference.checked = true;
+            pushEnabled = true;
+            setStatus('Browser notifications are enabled on this device.');
+            updateButton();
+        } catch (error) {
+            setStatus(error instanceof Error ? error.message : 'Browser notifications could not be updated.');
+        } finally {
+            toggle.disabled = false;
+        }
+    });
+
+    loadExistingSubscription();
+})();
+

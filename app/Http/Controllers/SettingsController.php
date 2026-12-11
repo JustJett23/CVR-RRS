@@ -4,15 +4,19 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\UpdateAccountSettingsRequest;
 use App\Services\ActivityLogger;
+use App\Services\WebPushService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class SettingsController extends Controller
 {
-    public function edit(): View
+    public function edit(WebPushService $webPush): View
     {
-        return view('pages.settings');
+        return view('pages.settings', [
+            'browserPushConfigured' => $webPush->isConfigured(),
+            'browserPushPublicKey' => $webPush->publicKey(),
+        ]);
     }
 
     public function update(UpdateAccountSettingsRequest $request, ActivityLogger $activityLogger): RedirectResponse
@@ -23,7 +27,7 @@ class SettingsController extends Controller
         if (! in_array($user->role, ['admin', 'creator'], true)) {
             unset($preferences['default_duration_minutes']);
         }
-        foreach (['in_app_notifications', 'reservation_updates', 'equipment_updates'] as $booleanPreference) {
+        foreach (['in_app_notifications', 'reservation_updates', 'equipment_updates', 'push_notifications'] as $booleanPreference) {
             if (array_key_exists($booleanPreference, $preferences)) {
                 $preferences[$booleanPreference] = filter_var($preferences[$booleanPreference], FILTER_VALIDATE_BOOL);
             }

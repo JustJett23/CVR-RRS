@@ -31,6 +31,7 @@ class UpdateAccountSettingsRequest extends FormRequest
             'preferences.in_app_notifications' => ['sometimes', 'boolean'],
             'preferences.reservation_updates' => ['sometimes', 'boolean'],
             'preferences.equipment_updates' => ['sometimes', 'boolean'],
+            'preferences.push_notifications' => ['sometimes', 'boolean'],
             'preferences.default_duration_minutes' => ['sometimes', 'integer', 'min:30', 'max:480'],
             'current_password' => ['nullable', 'required_with:new_password', 'current_password'],
             'new_password' => ['nullable', 'required_with:new_password_confirmation', 'string', Password::defaults(), 'confirmed'],

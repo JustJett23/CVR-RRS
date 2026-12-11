@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\EquipmentRequestController;
 use App\Http\Controllers\Api\HelpAssistantController;
 use App\Http\Controllers\Api\ReservationController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\BrowserPushSubscriptionController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\InsightsController;
 use App\Http\Controllers\PasswordResetController;
@@ -169,6 +170,12 @@ Route::middleware(['auth', 'active', 'security.version'])->group(function (): vo
     Route::get('/activity-logs', [InsightsController::class, 'activityLogs'])->name('activity-logs');
     Route::get('/settings', [SettingsController::class, 'edit'])->name('settings');
     Route::put('/settings', [SettingsController::class, 'update'])->name('settings.update');
+    Route::post('/browser-push-subscriptions', [BrowserPushSubscriptionController::class, 'store'])
+        ->middleware('throttle:10,1')
+        ->name('browser-push-subscriptions.store');
+    Route::delete('/browser-push-subscriptions', [BrowserPushSubscriptionController::class, 'destroy'])
+        ->middleware('throttle:10,1')
+        ->name('browser-push-subscriptions.destroy');
     Route::get('/admin/student-roster', [StudentRosterController::class, 'index'])->name('student-roster.index');
     Route::post('/admin/student-roster', [StudentRosterController::class, 'import'])
         ->middleware('throttle:5,1')

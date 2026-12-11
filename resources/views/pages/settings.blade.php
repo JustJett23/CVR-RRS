@@ -29,6 +29,22 @@
                 @foreach(['in_app_notifications' => 'In-app alerts', 'reservation_updates' => 'Reservation status updates', 'equipment_updates' => 'Equipment request updates'] as $key => $label)
                     <label><input type="hidden" name="preferences[{{ $key }}]" value="0"><input type="checkbox" name="preferences[{{ $key }}]" value="1" @checked(old('preferences.'.$key, auth()->user()->preferences[$key] ?? true))>{{ $label }}</label>
                 @endforeach
+                <div class="browser-push-settings" data-browser-push
+                    data-configured="{{ $browserPushConfigured ? 'true' : 'false' }}"
+                    data-enabled="{{ old('preferences.push_notifications', auth()->user()->preferences['push_notifications'] ?? false) ? 'true' : 'false' }}"
+                    data-public-key="{{ $browserPushPublicKey }}"
+                    data-store-url="{{ route('browser-push-subscriptions.store') }}"
+                    data-destroy-url="{{ route('browser-push-subscriptions.destroy') }}"
+                    data-service-worker-url="{{ url('/service-worker.js') }}">
+                    <label><input type="hidden" name="preferences[push_notifications]" value="0"><input type="checkbox" name="preferences[push_notifications]" value="1" data-browser-push-preference @checked(old('preferences.push_notifications', auth()->user()->preferences['push_notifications'] ?? false)) @disabled(!$browserPushConfigured)>Browser push notifications</label>
+                    <p>Allow this browser to show reservation and equipment updates when CVR is closed. This permission is separate from Remember me.</p>
+                    @if ($browserPushConfigured)
+                        <button class="secondary-button" type="button" data-browser-push-toggle>Enable on this device</button>
+                        <p role="status" aria-live="polite" data-browser-push-status>Use the button to allow browser notifications.</p>
+                    @else
+                        <p role="status">Browser notifications need VAPID keys configured by the site administrator.</p>
+                    @endif
+                </div>
             </fieldset>
             @if (in_array(auth()->user()->role, ['admin', 'creator'], true))
                 <label class="filter-field settings-duration-field" for="default-duration"><span>Default reservation duration</span><select id="default-duration" name="preferences[default_duration_minutes]"><option value="60" @selected((int) old('preferences.default_duration_minutes', auth()->user()->preferences['default_duration_minutes'] ?? 120) === 60)>1 hour</option><option value="120" @selected((int) old('preferences.default_duration_minutes', auth()->user()->preferences['default_duration_minutes'] ?? 120) === 120)>2 hours</option><option value="240" @selected((int) old('preferences.default_duration_minutes', auth()->user()->preferences['default_duration_minutes'] ?? 120) === 240)>4 hours</option></select></label>

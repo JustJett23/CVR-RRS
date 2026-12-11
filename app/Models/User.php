@@ -98,6 +98,11 @@ class User extends Authenticatable
         return $this->hasMany(UserNotification::class);
     }
 
+    public function browserPushSubscriptions(): HasMany
+    {
+        return $this->hasMany(BrowserPushSubscription::class);
+    }
+
     public function profilePhoto(): HasOne
     {
         return $this->hasOne(UserProfilePhoto::class);
