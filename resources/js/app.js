@@ -656,8 +656,16 @@ if (studentIdScanner) {
     const studentNumberDisplay = studentIdScanner.querySelector('[data-student-id-number-display]');
     const studentIdStatus = studentIdScanner.querySelector('[data-student-id-status]');
     const studentNumberReadout = studentIdScanner.querySelector('[data-student-id-number-readout]');
-    const submitButton = document.querySelector('#student-id-form button[type="submit"]');
+    const continueButton = studentIdScanner.querySelector('[data-student-id-continue]');
     const studentIdForm = document.querySelector('#student-id-form');
+    const accountResolveForm = studentIdScanner.querySelector('[data-scanner-account-resolve]');
+    const accountLoginPanel = studentIdScanner.querySelector('[data-scanner-account-login]');
+    const accountLoginStatus = studentIdScanner.querySelector('[data-scanner-account-login-status]');
+    const passwordlessSendForm = studentIdScanner.querySelector('[data-scanner-passwordless-send]');
+    let isResolvingAccount = false;
+    let accountResolutionComplete = false;
+    let accountResolveFailed = false;
+    let registrationNavigationAllowed = false;
     const registrationPrefill = {
         fullName: '',
         course: '',
@@ -683,31 +691,145 @@ if (studentIdScanner) {
             }
         });
 
-        if (submitButton) {
-            submitButton.disabled = !(studentNumberInput?.value && registrationPrefill.frontScanned && registrationPrefill.backScanned);
+        if (continueButton) {
+            continueButton.disabled = !(
+                studentNumberInput?.value
+                && registrationPrefill.fullName
+                && registrationPrefill.frontScanned
+                && registrationPrefill.backScanned
+                && !isResolvingAccount
+                && !accountResolutionComplete
+            );
+            continueButton.firstChild.textContent = isResolvingAccount
+                ? 'Checking account… '
+                : accountResolveFailed
+                    ? 'Try account check again '
+                    : 'Continue securely ';
         }
     };
 
-    studentIdScannerController = initStudentIdScanner(studentIdScanner, (studentNumber) => {
+    const sendAccountQrCode = async (accountQrId) => {
+        const identifierInput = passwordlessSendForm?.querySelector('[data-scanner-passwordless-identifier]');
+        if (!passwordlessSendForm || !identifierInput) {
+            setStudentIdScannerStatus(studentIdStatus, 'Account sign-in is unavailable. Use Quick sign-in instead.', 'error');
+            return;
+        }
+
+        identifierInput.value = accountQrId;
+        setStudentIdScannerStatus(studentIdStatus, 'Checking the account QR and sending a one-time code…');
+
+        try {
+            const response = await fetch(passwordlessSendForm.action, {
+                method: 'POST',
+                headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                body: new FormData(passwordlessSendForm),
+                credentials: 'same-origin',
+            });
+            const result = await response.json();
+
+            if (response.ok && result.action === 'verify') {
+                accountLoginPanel.hidden = false;
+                accountLoginStatus.textContent = result.message;
+                accountResolutionComplete = true;
+                setStudentIdScannerStatus(studentIdStatus, 'Account QR matched. Check the institutional inbox, then enter the one-time code below.', 'success');
+            } else {
+                setStudentIdScannerStatus(studentIdStatus, result.message || 'The account QR could not start sign-in. Use Quick sign-in or try another QR.', 'error');
+            }
+        } catch {
+            setStudentIdScannerStatus(studentIdStatus, 'Account sign-in could not reach the server. Use Quick sign-in or try again.', 'error');
+        }
+
+        updateContinueButton();
+    };
+
+    const resolveScannedAccount = async () => {
+        if (isResolvingAccount || accountResolutionComplete || !accountResolveForm) {
+            return;
+        }
+
+        const scannedStudentNumber = studentNumberInput?.value ?? '';
+        const scannedName = registrationPrefill.fullName.trim();
+        if (!scannedStudentNumber || !scannedName) {
+            setStudentIdScannerStatus(studentIdStatus, 'The front scan must include a readable name and student number. Scan the front again.', 'error');
+            registrationPrefill.backScanned = false;
+            updateContinueButton();
+            studentIdScannerController?.setSide('front');
+            return;
+        }
+
+        const studentNumberField = accountResolveForm.querySelector('[data-scanned-student-number]');
+        const studentNameField = accountResolveForm.querySelector('[data-scanned-student-name]');
+        if (!studentNumberField || !studentNameField) {
+            setStudentIdScannerStatus(studentIdStatus, 'Account verification is unavailable. Please try again later.', 'error');
+            return;
+        }
+
+        isResolvingAccount = true;
+        accountResolveFailed = false;
+        updateContinueButton();
+        setStudentIdScannerStatus(studentIdStatus, 'Checking the scanned name and student number against existing accounts…');
+        studentNumberField.value = scannedStudentNumber;
+        studentNameField.value = scannedName;
+
+        try {
+            const response = await fetch(accountResolveForm.action, {
+                method: 'POST',
+                headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                body: new FormData(accountResolveForm),
+                credentials: 'same-origin',
+            });
+            const result = await response.json();
+
+            if (result.action === 'register' && response.ok) {
+                accountResolutionComplete = true;
+                registrationNavigationAllowed = true;
+                setStudentIdScannerStatus(studentIdStatus, 'No existing account matched. Opening the verification form for a new account.', 'success');
+                studentIdForm?.requestSubmit();
+                return;
+            }
+
+            if (result.action === 'verify' && response.ok) {
+                accountResolutionComplete = true;
+                accountLoginPanel.hidden = false;
+                accountLoginStatus.textContent = result.message;
+                setStudentIdScannerStatus(studentIdStatus, 'Existing account found. Check the institutional inbox and enter the one-time code below.', 'success');
+                return;
+            }
+
+            if (result.action === 'rescan') {
+                registrationPrefill.frontScanned = false;
+                registrationPrefill.backScanned = false;
+                updateContinueButton();
+                studentIdScannerController?.setSide('front');
+                setStudentIdScannerStatus(studentIdStatus, result.message, 'error');
+                return;
+            }
+
+            if (result.action === 'quick_sign_in' || result.action === 'support') {
+                accountResolutionComplete = true;
+                setStudentIdScannerStatus(studentIdStatus, result.message, result.action === 'support' ? 'error' : 'info');
+                return;
+            }
+
+            accountResolveFailed = true;
+            setStudentIdScannerStatus(studentIdStatus, result.message || 'Account verification could not finish. Scan the back again to retry.', 'error');
+        } catch {
+            accountResolveFailed = true;
+            setStudentIdScannerStatus(studentIdStatus, 'Account verification could not reach the server. Scan the back again to retry.', 'error');
+        } finally {
+            isResolvingAccount = false;
+            updateContinueButton();
+        }
+    };
+
+    continueButton?.addEventListener('click', () => { void resolveScannedAccount(); });
+
+    studentIdScannerController = initStudentIdScanner(studentIdScanner, async (studentNumber) => {
         studentNumberInput.value = studentNumber;
         studentNumberDisplay.textContent = studentNumber || 'Not scanned';
         if (studentNumber.startsWith('CVRLOGIN:')) {
-            const passwordlessPanel = studentIdScanner.querySelector('[data-scanner-passwordless-panel]');
-            const passwordlessIdentifier = passwordlessPanel?.querySelector('[data-scanner-passwordless-identifier]');
-
-            if (passwordlessIdentifier) {
-                passwordlessIdentifier.value = studentNumber;
-                if (passwordlessPanel) {
-                    passwordlessPanel.open = true;
-                    passwordlessPanel.scrollIntoView({ block: 'center', behavior: 'smooth' });
-                }
-                passwordlessIdentifier.focus({ preventScroll: true });
-            }
-
-            if (submitButton) {
-                submitButton.disabled = true;
-            }
-            setStudentIdScannerStatus(studentIdStatus, 'Account QR read. Request a one-time code from your campus inbox to sign in without a password.', 'success');
+            accountResolutionComplete = false;
+            await sendAccountQrCode(studentNumber);
             return;
         }
 
@@ -719,6 +841,11 @@ if (studentIdScanner) {
         }
 
         if (side === 'front') {
+            accountResolutionComplete = false;
+            accountResolveFailed = false;
+            if (accountLoginPanel) {
+                accountLoginPanel.hidden = true;
+            }
             const details = extractStudentCardFrontDetails(text);
             registrationPrefill.fullName = details.fullName || registrationPrefill.fullName;
             registrationPrefill.course = details.course || registrationPrefill.course;
@@ -767,10 +894,17 @@ if (studentIdScanner) {
         }
         registrationPrefill.backScanned = true;
         updateContinueButton();
-        setStudentIdScannerStatus(studentIdStatus, 'Back scan complete. Both sides are ready; continue to verify your details.', 'success');
+        await resolveScannedAccount();
     });
 
     studentIdForm?.addEventListener('submit', (event) => {
+        if (!registrationNavigationAllowed) {
+            event.preventDefault();
+            return;
+        }
+
+        registrationNavigationAllowed = false;
+
         try {
             sessionStorage.setItem(registrationPrefillStorageKey, JSON.stringify({
                 studentNumber: studentNumberInput?.value ?? '',

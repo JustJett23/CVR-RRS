@@ -6,6 +6,7 @@ use App\Http\Requests\RegisterStudentRequest;
 use App\Http\Requests\VerifyStudentRegistrationRequest;
 use App\Models\User;
 use App\Notifications\RegistrationVerificationCodeNotification;
+use App\Services\CampusEmailService;
 use App\Services\UserNotificationService;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
@@ -30,10 +31,10 @@ class RegistrationController extends Controller
         ]);
     }
 
-    public function store(RegisterStudentRequest $request): RedirectResponse
+    public function store(RegisterStudentRequest $request, CampusEmailService $campusEmail): RedirectResponse
     {
         $validated = $request->validated();
-        $expectedEmail = $this->buildCampusEmail($validated['full_name'], $validated['student_number']);
+        $expectedEmail = $campusEmail->build($validated['full_name'], $validated['student_number']);
         if ($expectedEmail === '' || ! hash_equals($expectedEmail, Str::lower($validated['email']))) {
             return back()
                 ->withErrors(['email' => 'Use the institutional email generated from your name and student number.'])
@@ -236,25 +237,6 @@ class RegistrationController extends Controller
             'contact_number',
             'emergency_contact',
         ]);
-    }
-
-    private function buildCampusEmail(string $fullName, string $studentNumber): string
-    {
-        $nameParts = preg_match_all('/[a-z0-9]+/i', Str::ascii(Str::lower($fullName)), $matches) === false
-            ? []
-            : $matches[0];
-        $suffixes = ['jr', 'sr', 'ii', 'iii', 'iv'];
-        $nameParts = array_values(array_filter($nameParts, static fn (string $part): bool => ! in_array(Str::lower($part), $suffixes, true)));
-        $studentId = preg_replace('/[^a-z0-9]/i', '', $studentNumber) ?? '';
-
-        if (count($nameParts) < 2 || $studentId === '') {
-            return '';
-        }
-
-        $initials = Str::lower(substr($nameParts[0], 0, 1).substr($nameParts[1], 0, 1));
-        $surname = Str::lower($nameParts[array_key_last($nameParts)]);
-
-        return "{$initials}{$surname}".Str::lower($studentId).'@navotaspolytechniccollege.edu.ph';
     }
 
     private function newSignInIdentifier(): string

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\LoginRequest;
+use App\Http\Requests\ResolveScannedStudentIdRequest;
 use App\Http\Requests\SendPasswordlessLoginCodeRequest;
 use App\Http\Requests\StudentIdVerificationRequest;
 use App\Http\Requests\VerifyPasswordlessLoginCodeRequest;
@@ -11,7 +12,9 @@ use App\Models\User;
 use App\Notifications\PasswordlessLoginCodeNotification;
 use App\Services\ActivityLogger;
 use App\Services\AdminMfaService;
+use App\Services\CampusEmailService;
 use Carbon\Carbon;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -104,15 +107,18 @@ class AuthController extends Controller
             ->header('Cache-Control', 'no-store, private');
     }
 
-    public function sendPasswordlessCode(SendPasswordlessLoginCodeRequest $request): RedirectResponse
+    public function sendPasswordlessCode(SendPasswordlessLoginCodeRequest $request): JsonResponse|RedirectResponse
     {
         $identifier = trim($request->validated('identifier'));
         $identifierLookup = hash('sha256', Str::lower($identifier));
         $sendRateKey = 'passwordless-login-send:'.$identifierLookup;
-        $request->session()->put('passwordless_login.ready', true);
-        $request->session()->forget('passwordless_login.user_id');
+        $request->session()->forget(['passwordless_login.ready', 'passwordless_login.user_id']);
 
         if (RateLimiter::tooManyAttempts($sendRateKey, 3)) {
+            if ($request->expectsJson()) {
+                return $this->passwordlessScanResponse('unavailable');
+            }
+
             return $this->passwordlessCodeSentResponse();
         }
 
@@ -127,55 +133,105 @@ class AuthController extends Controller
                 ->first();
         }
 
-        if (! $user instanceof User || ! $user->is_active) {
-            return $this->passwordlessCodeSentResponse();
-        }
-
-        $accountRateKey = 'passwordless-login-user:'.$user->getKey();
-
-        if (RateLimiter::tooManyAttempts($accountRateKey, 3)) {
-            return $this->passwordlessCodeSentResponse();
-        }
-
-        RateLimiter::hit($accountRateKey, 3600);
-        $existingChallenge = DB::table('passwordless_login_challenges')
-            ->where('user_id', $user->getKey())
-            ->first();
-        $codeCanBeResent = ! is_string($existingChallenge?->sent_at)
-            || Carbon::parse($existingChallenge->sent_at)->addMinute()->isPast();
-
-        if (! $codeCanBeResent) {
-            return $this->passwordlessCodeSentResponse();
-        }
-
-        if (config('app.env') === 'production' && in_array(config('mail.default'), ['log', 'array'], true)) {
-            return $this->passwordlessCodeSentResponse();
-        }
-
-        $code = (string) random_int(100000, 999999);
-        DB::table('passwordless_login_challenges')->updateOrInsert(
-            ['user_id' => $user->getKey()],
-            [
-                'code_hash' => Hash::make($code),
-                'attempts' => 0,
-                'sent_at' => now(),
-                'expires_at' => now()->addMinutes(10),
-                'created_at' => now(),
-                'updated_at' => now(),
-            ],
-        );
+        $status = 'unavailable';
 
         try {
-            Notification::route('mail', $user->email)->notify(new PasswordlessLoginCodeNotification($code));
-            $request->session()->put('passwordless_login.user_id', $user->getKey());
-        } catch (\Throwable $exception) {
-            DB::table('passwordless_login_challenges')->where('user_id', $user->getKey())->delete();
-            Log::channel('stderr')->warning('Passwordless sign-in code delivery failed.', [
-                'exception_type' => $exception::class,
-            ]);
+            if ($user instanceof User && $user->is_active) {
+                $status = $this->issuePasswordlessCode($request, $user);
+            }
+        } catch (QueryException $exception) {
+            report($exception);
+        }
+
+        if ($request->expectsJson()) {
+            return $this->passwordlessScanResponse($status);
         }
 
         return $this->passwordlessCodeSentResponse();
+    }
+
+    public function resolveScannedStudentId(ResolveScannedStudentIdRequest $request, CampusEmailService $campusEmail): JsonResponse
+    {
+        $request->session()->forget(['passwordless_login.ready', 'passwordless_login.user_id']);
+        $studentNumber = trim($request->validated('student_number'));
+        $studentNumberLookup = User::studentNumberLookup($studentNumber);
+        $campusAddress = $campusEmail->build($request->validated('full_name'), $studentNumber);
+
+        try {
+            $userQuery = User::query()->where('student_number_lookup', $studentNumberLookup);
+
+            if ($campusAddress !== '') {
+                $userQuery->orWhere('email_lookup', User::emailLookup($campusAddress));
+            }
+
+            $user = $userQuery->first();
+        } catch (QueryException $exception) {
+            report($exception);
+
+            return response()->json([
+                'action' => 'retry',
+                'message' => 'Account lookup is temporarily unavailable. Please scan the back again in a moment.',
+            ], 503)->header('Cache-Control', 'no-store, private');
+        }
+
+        if (! $user instanceof User) {
+            return response()->json([
+                'action' => 'register',
+                'message' => 'No existing student account matched. Opening account verification.',
+            ])->header('Cache-Control', 'no-store, private');
+        }
+
+        $savedStudentNumberLookup = filled($user->student_number)
+            ? User::studentNumberLookup((string) $user->student_number)
+            : '';
+
+        if ($savedStudentNumberLookup !== $studentNumberLookup || $this->normalizeScannedName((string) $user->name) !== $this->normalizeScannedName($request->validated('full_name'))) {
+            return response()->json([
+                'action' => 'rescan',
+                'message' => 'The scanned name and student number did not match. Check the front of the ID and scan it again.',
+            ], 409)->header('Cache-Control', 'no-store, private');
+        }
+
+        if (! $user->is_active) {
+            return response()->json([
+                'action' => 'support',
+                'message' => 'This account is inactive. Please contact campus support.',
+            ], 403)->header('Cache-Control', 'no-store, private');
+        }
+
+        if ($user->role !== 'student') {
+            return response()->json([
+                'action' => 'quick_sign_in',
+                'message' => 'This account uses Quick sign-in. Enter its institutional email or account QR ID and password.',
+            ])->header('Cache-Control', 'no-store, private');
+        }
+
+        try {
+            $status = $this->issuePasswordlessCode($request, $user);
+        } catch (QueryException $exception) {
+            report($exception);
+
+            return response()->json([
+                'action' => 'retry',
+                'message' => 'Sign-in is temporarily unavailable. Please try the scan again.',
+            ], 503)->header('Cache-Control', 'no-store, private');
+        }
+
+        if (in_array($status, ['sent', 'recent'], true)) {
+            return response()->json([
+                'action' => 'verify',
+                'message' => $status === 'sent'
+                    ? 'Existing account found. A one-time code was sent to its institutional email.'
+                    : 'A recent sign-in code is still valid. Check the institutional email and enter it below.',
+            ])->header('Cache-Control', 'no-store, private');
+        }
+
+        return response()->json([
+            'action' => 'retry',
+            'message' => $status === 'limited'
+                ? 'Too many sign-in codes were requested. Wait before scanning again.'
+                : 'A sign-in code could not be sent. Use Quick sign-in or try again later.',
+        ], $status === 'limited' ? 429 : 503)->header('Cache-Control', 'no-store, private');
     }
 
     public function verifyPasswordlessCode(VerifyPasswordlessLoginCodeRequest $request): RedirectResponse
@@ -422,6 +478,90 @@ class AuthController extends Controller
         Auth::login($user, $remember);
         $request->session()->regenerate();
         $request->session()->put('auth.security_version', (int) $user->security_version);
+    }
+
+    private function issuePasswordlessCode(Request $request, User $user): string
+    {
+        $accountRateKey = 'passwordless-login-user:'.$user->getKey();
+        $existingChallenge = DB::table('passwordless_login_challenges')
+            ->where('user_id', $user->getKey())
+            ->first();
+        $hasRecentChallenge = is_string($existingChallenge?->sent_at)
+            && Carbon::parse($existingChallenge->sent_at)->addMinute()->isFuture()
+            && is_string($existingChallenge?->expires_at)
+            && Carbon::parse($existingChallenge->expires_at)->isFuture();
+
+        if ($hasRecentChallenge) {
+            $request->session()->put([
+                'passwordless_login.ready' => true,
+                'passwordless_login.user_id' => $user->getKey(),
+            ]);
+
+            return 'recent';
+        }
+
+        if (RateLimiter::tooManyAttempts($accountRateKey, 3)) {
+            return 'limited';
+        }
+
+        RateLimiter::hit($accountRateKey, 3600);
+
+        if (config('app.env') === 'production' && in_array(config('mail.default'), ['log', 'array'], true)) {
+            return 'unavailable';
+        }
+
+        $code = (string) random_int(100000, 999999);
+        DB::table('passwordless_login_challenges')->updateOrInsert(
+            ['user_id' => $user->getKey()],
+            [
+                'code_hash' => Hash::make($code),
+                'attempts' => 0,
+                'sent_at' => now(),
+                'expires_at' => now()->addMinutes(10),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+        );
+
+        try {
+            Notification::route('mail', $user->email)->notify(new PasswordlessLoginCodeNotification($code));
+            $request->session()->put([
+                'passwordless_login.ready' => true,
+                'passwordless_login.user_id' => $user->getKey(),
+            ]);
+
+            return 'sent';
+        } catch (\Throwable $exception) {
+            DB::table('passwordless_login_challenges')->where('user_id', $user->getKey())->delete();
+            Log::channel('stderr')->warning('Passwordless sign-in code delivery failed.', [
+                'exception_type' => $exception::class,
+            ]);
+
+            return 'unavailable';
+        }
+    }
+
+    private function normalizeScannedName(string $name): string
+    {
+        $normalizedName = Str::ascii(Str::lower($name));
+        $normalizedName = preg_replace('/[^a-z0-9]+/', ' ', $normalizedName) ?? '';
+
+        return trim(preg_replace('/\s+/', ' ', $normalizedName) ?? '');
+    }
+
+    private function passwordlessScanResponse(string $status): JsonResponse
+    {
+        if (in_array($status, ['sent', 'recent'], true)) {
+            return response()->json([
+                'action' => 'verify',
+                'message' => 'A one-time sign-in code is ready in the institutional inbox. Enter it below to continue.',
+            ])->header('Cache-Control', 'no-store, private');
+        }
+
+        return response()->json([
+            'action' => 'retry',
+            'message' => 'This account QR could not start sign-in. Use Quick sign-in or scan a valid account QR.',
+        ], $status === 'limited' ? 429 : 503)->header('Cache-Control', 'no-store, private');
     }
 
     private function passwordlessCodeSentResponse(): RedirectResponse

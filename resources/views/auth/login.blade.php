@@ -97,29 +97,33 @@
                                     <span>Detected student number</span>
                                     <output data-student-id-number-display>Not scanned</output>
                                 </div>
-                                <input type="hidden" data-student-id-number>
-                                <button class="primary-button scanner-continue" type="submit" aria-describedby="student-id-scan-requirement" disabled>Continue to verification <span aria-hidden="true">↗</span></button>
+                                <input type="hidden" name="student_number" data-student-id-number>
+                                <button class="primary-button scanner-continue" type="button" data-student-id-continue aria-describedby="student-id-scan-requirement" disabled>Continue securely <span aria-hidden="true">↗</span></button>
                                 <p class="student-id-scan-note">Faculty and admins can use Quick sign-in. Their ID scanner will be added when a staff ID template is available. Scan images stay on this device.</p>
                             </div>
                         </form>
-                        <details class="scanner-passwordless-panel" data-scanner-passwordless-panel @if ($passwordlessLoginReady || $errors->has('passwordless_code') || $errors->has('identifier')) open @endif>
-                            <summary><x-icon name="scan" /> <span>Sign in with an account QR or email code</span></summary>
-                            <p>Scan your account QR above or enter your campus email. A one-time code goes to your institutional inbox; the QR itself cannot sign you in.</p>
-                            @error('identifier')<p class="form-error" role="alert">{{ $message }}</p>@enderror
-                            <form class="stack-form" method="POST" action="{{ route('login.code.send', absolute: false) }}">
-                                @csrf
-                                <label class="filter-field"><span>Institutional email or account QR ID</span><input type="text" name="identifier" data-scanner-passwordless-identifier value="{{ old('identifier') }}" autocomplete="username" maxlength="255" required></label>
-                                <button class="secondary-button" type="submit">Email me a sign-in code</button>
-                            </form>
+                        <form class="scanner-mechanism" method="POST" action="{{ route('login.code.send', absolute: false) }}" data-scanner-passwordless-send hidden>
+                            @csrf
+                            <input type="hidden" name="identifier" data-scanner-passwordless-identifier>
+                        </form>
+                        <form class="scanner-mechanism" method="POST" action="{{ route('login.scan.resolve', absolute: false) }}" data-scanner-account-resolve hidden>
+                            @csrf
+                            <input type="hidden" name="student_number" data-scanned-student-number>
+                            <input type="hidden" name="full_name" data-scanned-student-name>
+                        </form>
+                        <section class="scanner-account-login" data-scanner-account-login @if (! $passwordlessLoginReady && ! $errors->has('passwordless_code')) hidden @endif aria-label="Verify existing account sign-in">
+                            <p class="scanner-account-login-status" data-scanner-account-login-status role="status" aria-live="polite">
+                                @if ($passwordlessLoginReady)
+                                    A one-time sign-in code is ready in the institutional inbox. Enter it below to continue.
+                                @endif
+                            </p>
                             @error('passwordless_code')<p class="form-error" role="alert">{{ $message }}</p>@enderror
-                            @if ($passwordlessLoginReady)
-                                <form class="stack-form" method="POST" action="{{ route('login.code.verify', absolute: false) }}">
-                                    @csrf
-                                    <label class="filter-field"><span>Six-digit sign-in code</span><input type="text" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></label>
-                                    <button class="primary-button" type="submit">Verify code and sign in</button>
-                                </form>
-                            @endif
-                        </details>
+                            <form class="stack-form" method="POST" action="{{ route('login.code.verify', absolute: false) }}">
+                                @csrf
+                                <label class="filter-field"><span>Six-digit sign-in code</span><input type="text" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></label>
+                                <button class="primary-button" type="submit">Verify code and sign in</button>
+                            </form>
+                        </section>
                     </div>
                 </div>
 

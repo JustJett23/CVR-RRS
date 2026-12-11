@@ -594,9 +594,7 @@ export function initStudentIdScanner(root, onExtracted = () => {}, onRecognized 
             const wasRead = scannedSide === 'front'
                 && (barcodeStudentNumberRead || await reportStudentNumber(recognizedText, 'ocr'));
             await onRecognized({ text: recognizedText, image: cardImage, side: scannedSide, source: 'ocr' });
-            if (scannedSide === 'back') {
-                setStatus('Back scan complete. Review your contact details before continuing.', 'success');
-            } else if (!wasRead && !studentNumberInput?.value) {
+            if (scannedSide === 'front' && !wasRead && !studentNumberInput?.value) {
                 setStatus('Student number not found on the front. Try a clearer front scan.', 'error');
             }
         } catch {

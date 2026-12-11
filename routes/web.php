@@ -54,6 +54,9 @@ Route::get('/admin/mfa/challenge', [AuthController::class, 'adminMfaChallenge'])
 Route::post('/admin/mfa/challenge', [AuthController::class, 'verifyAdminMfaChallenge'])->middleware('throttle:6,1')->name('admin.mfa.challenge.verify');
 
 Route::middleware('guest')->group(function (): void {
+    Route::post('/login/scan/resolve', [AuthController::class, 'resolveScannedStudentId'])
+        ->middleware('throttle:8,1')
+        ->name('login.scan.resolve');
     Route::post('/login/code', [AuthController::class, 'sendPasswordlessCode'])
         ->middleware('throttle:5,1')
         ->name('login.code.send');
