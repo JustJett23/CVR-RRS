@@ -154,33 +154,45 @@ class RegistrationController extends Controller
             return redirect()->route('register')->withErrors(['registration' => 'An account already exists for this student number or institutional email.']);
         }
 
-        $user = DB::transaction(function () use ($pending, $notifications): User {
-            $user = User::query()->create([
-                'name' => $pending['full_name'],
-                'email' => $pending['email'],
-                'student_number' => $pending['student_number'],
-                'course' => $pending['course'],
-                'organization_id' => null,
-                'contact_number' => $pending['contact_number'] ?? null,
-                'emergency_contact' => $pending['emergency_contact'] ?? null,
-                'password' => $pending['password_hash'],
-                'role' => 'student',
-                'is_active' => true,
-                'preferences' => [
-                    'in_app_notifications' => true,
-                    'reservation_updates' => true,
-                    'equipment_updates' => true,
-                    'default_duration_minutes' => 120,
-                ],
-                'sign_in_identifier' => $this->newSignInIdentifier(),
-            ]);
-            $user->forceFill(['email_verified_at' => now()])->save();
+        try {
+            $user = DB::transaction(function () use ($pending): User {
+                $user = User::query()->create([
+                    'name' => $pending['full_name'],
+                    'email' => $pending['email'],
+                    'student_number' => $pending['student_number'],
+                    'course' => $pending['course'],
+                    'organization_id' => null,
+                    'contact_number' => $pending['contact_number'] ?? null,
+                    'emergency_contact' => $pending['emergency_contact'] ?? null,
+                    'password' => $pending['password_hash'],
+                    'role' => 'student',
+                    'is_active' => true,
+                    'preferences' => [
+                        'in_app_notifications' => true,
+                        'reservation_updates' => true,
+                        'equipment_updates' => true,
+                        'default_duration_minutes' => 120,
+                    ],
+                    'sign_in_identifier' => $this->newSignInIdentifier(),
+                ]);
+                $user->forceFill(['email_verified_at' => now()])->save();
 
-            $user->profilePhoto()->create([
-                'mime_type' => $pending['photo_mime_type'],
-                'photo_data' => $pending['photo_data'],
-            ]);
+                $user->profilePhoto()->create([
+                    'mime_type' => $pending['photo_mime_type'],
+                    'photo_data' => $pending['photo_data'],
+                ]);
 
+                return $user;
+            });
+        } catch (QueryException $exception) {
+            report($exception);
+
+            return back()->withErrors([
+                'registration' => 'We could not finish creating your account. Your verification code is still available; please try again shortly.',
+            ]);
+        }
+
+        try {
             $notifications->send(
                 $user,
                 'account.onboarding',
@@ -188,9 +200,9 @@ class RegistrationController extends Controller
                 'Your profile photo is set from registration. Download your sign-in QR from Profile to start passwordless sign-in; a one-time code is sent to your campus inbox. Review your details and optional contact information under Profile. Change your password in Settings if campus support gave you a temporary one.',
                 ['profile_url' => route('profile', absolute: false)],
             );
-
-            return $user;
-        });
+        } catch (Throwable $exception) {
+            report($exception);
+        }
 
         $request->session()->forget(self::PENDING_REGISTRATION_KEY);
         Auth::login($user);
