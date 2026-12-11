@@ -55,6 +55,13 @@ class HelpAssistantController extends Controller
             );
         }
 
+        $localGuidance = $this->localGuidance($question);
+        if ($localGuidance !== null) {
+            $destinationIds = filled($localGuidance['destination_id']) ? [$localGuidance['destination_id']] : [];
+
+            return $this->reply($localGuidance['answer'], $destinationIds, $destinations);
+        }
+
         $privateDestination = $assistant->privateRecordDestination($question);
         if ($privateDestination !== null) {
             $label = $destinations[$privateDestination]['label'];
@@ -85,11 +92,9 @@ class HelpAssistantController extends Controller
             return $this->reply($answer, [], $destinations);
         }
 
-        $localGuidance = $this->localGuidance($question);
-        if ($localGuidance !== null) {
-            $destinationIds = filled($localGuidance['destination_id']) ? [$localGuidance['destination_id']] : [];
-
-            return $this->reply($localGuidance['answer'], $destinationIds, $destinations);
+        $localGreeting = $this->localGreeting($question, (string) $request->user()->name);
+        if ($localGreeting !== null) {
+            return $this->reply($localGreeting, [], $destinations);
         }
 
         if (! $assistant->isConfigured()) {
@@ -136,8 +141,11 @@ class HelpAssistantController extends Controller
             ];
         }
 
-        if (preg_match('/\b(?:reserve|reservations?|bookings?|book(?: a)? room|request a room|room request)\b/i', $question) === 1) {
-            $wantsReservationSteps = preg_match('/\b(?:how|steps?|process|instructions?)\b/i', $question) === 1;
+        $wantsReservationSteps = preg_match('/\b(?:how do i|how can i|steps?|instructions?)\b.{0,50}\b(?:reserve|book|request|make a reservation)\b/i', $question) === 1;
+        $wantsReservation = preg_match('/\b(?:reserve|book)\b.{0,40}\broom\b|\brequest a room\b|\bmake a reservation\b/i', $question) === 1;
+        $wantsReservationPage = $wantsNavigation && preg_match('/\b(?:reservations?|bookings?|room)\b/i', $question) === 1;
+
+        if ($wantsReservationSteps || $wantsReservation || $wantsReservationPage) {
             $destination = $wantsReservationSteps && ! $wantsNavigation ? 'reservation_help' : 'reservations';
 
             return [
@@ -218,6 +226,23 @@ class HelpAssistantController extends Controller
         }
 
         return null;
+    }
+
+    private function localGreeting(string $question, string $name): ?string
+    {
+        if (preg_match('/^\s*(?:hello|hi|hey|good morning|good afternoon|good evening)\s*(?:[,!]\s*(?:there|how are you|how(?:\x27s| is) it going|what can you do|what can you help me with))?\s*[!.?]*$/i', $question) !== 1) {
+            return null;
+        }
+
+        $hour = now()->hour;
+        $greeting = match (true) {
+            $hour >= 5 && $hour < 12 => 'Good morning',
+            $hour >= 12 && $hour < 17 => 'Good afternoon',
+            default => 'Good evening',
+        };
+        $firstName = collect(preg_split('/\s+/', trim($name)))->filter()->first() ?? 'there';
+
+        return "{$greeting}, {$firstName}! I’m the CVR campus help assistant. I can answer general campus system questions and guide you to the right page. I can’t access private account records.";
     }
 
     /**
