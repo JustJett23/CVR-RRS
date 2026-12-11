@@ -659,8 +659,6 @@ if (studentIdScanner) {
     const continueButton = studentIdScanner.querySelector('[data-student-id-continue]');
     const studentIdForm = document.querySelector('#student-id-form');
     const accountResolveForm = studentIdScanner.querySelector('[data-scanner-account-resolve]');
-    const accountLoginPanel = studentIdScanner.querySelector('[data-scanner-account-login]');
-    const accountLoginStatus = studentIdScanner.querySelector('[data-scanner-account-login-status]');
     const passwordlessSendForm = studentIdScanner.querySelector('[data-scanner-passwordless-send]');
     let isResolvingAccount = false;
     let accountResolutionComplete = false;
@@ -725,6 +723,20 @@ if (studentIdScanner) {
         return response.json();
     };
 
+    const openSignInVerificationPage = (next) => {
+        if (typeof next !== 'string') {
+            return false;
+        }
+
+        const verificationUrl = new URL(next, window.location.href);
+        if (verificationUrl.origin !== window.location.origin) {
+            return false;
+        }
+
+        window.location.assign(verificationUrl.href);
+        return true;
+    };
+
     const scannerResponseErrorMessage = (error, networkMessage) => {
         const statusCode = error instanceof Error
             ? error.message.match(/^unexpected-response:(\d{3})$/)?.[1]
@@ -766,10 +778,12 @@ if (studentIdScanner) {
             }
 
             if (response.ok && result.action === 'verify') {
-                accountLoginPanel.hidden = false;
-                accountLoginStatus.textContent = result.message;
+                if (!openSignInVerificationPage(result.next)) {
+                    setStudentIdScannerStatus(studentIdStatus, 'The secure verification page could not be opened. Try scanning again.', 'error');
+                    return;
+                }
+
                 accountResolutionComplete = true;
-                setStudentIdScannerStatus(studentIdStatus, 'Account QR matched. Check the institutional inbox, then enter the one-time code below.', 'success');
             } else {
                 setStudentIdScannerStatus(studentIdStatus, result.message || 'The account QR could not start sign-in. Use Quick sign-in or try another QR.', 'error');
             }
@@ -834,10 +848,13 @@ if (studentIdScanner) {
             }
 
             if (result.action === 'verify' && response.ok) {
+                if (!openSignInVerificationPage(result.next)) {
+                    accountResolveFailed = true;
+                    setStudentIdScannerStatus(studentIdStatus, 'The secure verification page could not be opened. Scan the back again to retry.', 'error');
+                    return;
+                }
+
                 accountResolutionComplete = true;
-                accountLoginPanel.hidden = false;
-                accountLoginStatus.textContent = result.message;
-                setStudentIdScannerStatus(studentIdStatus, 'Existing account found. Check the institutional inbox and enter the one-time code below.', 'success');
                 return;
             }
 

@@ -31,11 +31,52 @@ use Illuminate\View\View;
 
 class AuthController extends Controller
 {
-    public function create(Request $request): View
+    public function create(): View
     {
-        return view('auth.login', [
-            'passwordlessLoginReady' => (bool) $request->session()->get('passwordless_login.ready', false),
-        ]);
+        return view('auth.login');
+    }
+
+    public function passwordlessCodeForm(Request $request): Response|RedirectResponse
+    {
+        $userId = $request->session()->get('passwordless_login.user_id');
+
+        if ($request->session()->get('passwordless_login.ready') !== true || ! is_numeric($userId)) {
+            return redirect()->route('login')->with(
+                'status',
+                'No sign-in verification is pending. Scan your ID or use Quick sign-in.',
+            );
+        }
+
+        try {
+            $challenge = DB::table('passwordless_login_challenges')
+                ->where('user_id', $userId)
+                ->first();
+        } catch (QueryException $exception) {
+            report($exception);
+
+            return redirect()->route('login')->with(
+                'status',
+                'Sign-in verification is temporarily unavailable. Scan your ID again in a moment.',
+            );
+        }
+
+        if (
+            $challenge === null
+            || ! is_string($challenge->expires_at)
+            || Carbon::parse($challenge->expires_at)->isPast()
+            || (int) $challenge->attempts >= 5
+        ) {
+            $request->session()->forget(['passwordless_login.ready', 'passwordless_login.user_id']);
+
+            return redirect()->route('login')->with(
+                'status',
+                'The sign-in code expired or is no longer valid. Scan the account ID again to request a new one.',
+            );
+        }
+
+        return response()
+            ->view('auth.login-code')
+            ->header('Cache-Control', 'no-store, private');
     }
 
     public function store(LoginRequest $request): JsonResponse
@@ -222,7 +263,8 @@ class AuthController extends Controller
                 'action' => 'verify',
                 'message' => $status === 'sent'
                     ? 'Existing account found. A one-time code was sent to its institutional email.'
-                    : 'A recent sign-in code is still valid. Check the institutional email and enter it below.',
+                    : 'A recent sign-in code is still valid. Check the institutional email to continue.',
+                'next' => route('login.code', absolute: false),
             ])->header('Cache-Control', 'no-store, private');
         }
 
@@ -554,7 +596,8 @@ class AuthController extends Controller
         if (in_array($status, ['sent', 'recent'], true)) {
             return response()->json([
                 'action' => 'verify',
-                'message' => 'A one-time sign-in code is ready in the institutional inbox. Enter it below to continue.',
+                'message' => 'A one-time sign-in code is ready in the institutional inbox.',
+                'next' => route('login.code', absolute: false),
             ])->header('Cache-Control', 'no-store, private');
         }
 
@@ -571,8 +614,18 @@ class AuthController extends Controller
 
     private function invalidPasswordlessCodeResponse(Request $request): RedirectResponse
     {
-        return redirect()->route('login')->withErrors([
-            'passwordless_code' => 'That code is invalid or expired. Request a new sign-in code and try again.',
-        ]);
+        if (
+            $request->session()->get('passwordless_login.ready') === true
+            && is_numeric($request->session()->get('passwordless_login.user_id'))
+        ) {
+            return redirect()->route('login.code')->withErrors([
+                'code' => 'That code is invalid or expired. Check the code and try again, or scan the ID again to request a new one.',
+            ]);
+        }
+
+        return redirect()->route('login')->with(
+            'status',
+            'Sign-in verification ended. Scan the account ID again to request a new code.',
+        );
     }
 }

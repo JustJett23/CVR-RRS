@@ -58,6 +58,7 @@ Route::post('/forgot-password/sign-out', [PasswordResetController::class, 'signO
     ->name('password.recovery.sign-out');
 
 Route::middleware('guest')->group(function (): void {
+    Route::get('/login/code', [AuthController::class, 'passwordlessCodeForm'])->name('login.code');
     Route::post('/login/scan/resolve', [AuthController::class, 'resolveScannedStudentId'])
         ->middleware('throttle:8,1')
         ->name('login.scan.resolve');

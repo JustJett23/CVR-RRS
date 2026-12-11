@@ -11,6 +11,7 @@ use Carbon\Carbon;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -18,19 +19,18 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
-use Illuminate\View\View;
 use Throwable;
 
 class PasswordResetController extends Controller
 {
-    public function create(Request $request): View
+    public function create(Request $request): Response
     {
         if (Auth::check()) {
-            return view('auth.forgot-password', [
+            return response()->view('auth.forgot-password', [
                 'stage' => 'signed-in',
                 'resetEmail' => null,
                 'maskedResetEmail' => null,
-            ]);
+            ])->header('Cache-Control', 'no-store, private');
         }
 
         if ($request->boolean('change-email')) {
@@ -70,11 +70,11 @@ class PasswordResetController extends Controller
             }
         }
 
-        return view('auth.forgot-password', [
+        return response()->view('auth.forgot-password', [
             'stage' => $stage,
             'resetEmail' => $resetEmail,
             'maskedResetEmail' => $maskedResetEmail,
-        ]);
+        ])->header('Cache-Control', 'no-store, private');
     }
 
     public function signOutForRecovery(Request $request): RedirectResponse

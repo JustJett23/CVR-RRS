@@ -1775,11 +1775,6 @@ body:has(.user-management-page) .popover-kicker { font-size: 11px; letter-spacin
 .org-scanner .scanner-status[data-state="success"]::before { background: var(--color-success); content: '✓'; }
 .org-scanner .scanner-status[data-state="error"] { border-color: color-mix(in srgb, var(--color-danger) 30%, white); border-left-color: var(--color-danger); background: var(--color-danger-soft); color: var(--color-danger); }
 .org-scanner .scanner-status[data-state="error"]::before { background: var(--color-danger); content: '!'; }
-.scanner-account-login { display: grid; gap: 10px; margin-top: 12px; padding: 11px; border: 1px solid var(--color-border); border-radius: 6px; background: var(--color-surface); }
-.scanner-account-login[hidden] { display: none; }
-.scanner-account-login-status { margin: 0; color: var(--color-text-muted); font-size: 11px; line-height: 1.45; }
-.scanner-account-login .stack-form { gap: 11px; }
-.scanner-account-login .primary-button { width: 100%; }
 .scanner-placeholder small,
 .student-id-guide-copy small { font-size: clamp(11px, 1.7vw, 12px); line-height: 1.4; }
 .student-id-guide-copy strong { font-size: clamp(12px, 2vw, 14px); }

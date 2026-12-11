@@ -11,6 +11,7 @@ use App\Services\UserNotificationService;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
@@ -102,13 +103,15 @@ class RegistrationController extends Controller
             ->with('status', 'A verification code was sent to your institutional email.');
     }
 
-    public function verifyForm(Request $request): View|RedirectResponse
+    public function verifyForm(Request $request): Response|RedirectResponse
     {
         if (! $this->pendingRegistration($request)) {
             return redirect()->route('register')->withErrors(['registration' => 'Start registration again to request a new verification code.']);
         }
 
-        return view('auth.register-verify');
+        return response()
+            ->view('auth.register-verify')
+            ->header('Cache-Control', 'no-store, private');
     }
 
     public function verify(

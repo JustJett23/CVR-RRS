@@ -11,7 +11,7 @@
 <body class="auth-body">
     <main class="auth-screen">
         <div class="auth-topbar">
-            <a class="auth-back auth-back-original" href="{{ route('login', absolute: false) }}">← Back to sign in</a>
+            <x-auth.back-link :href="route('login', absolute: false)" label="Back to sign in" />
             <div class="landing-brand"><img src="{{ asset('images/campus-venue-engine-logo.svg') }}" alt="" width="27" height="27"><span>Campus Venue Engine</span></div>
         </div>
         <section class="auth-layout register-layout" aria-labelledby="register-title">

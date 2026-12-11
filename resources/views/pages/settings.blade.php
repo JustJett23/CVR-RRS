@@ -65,7 +65,7 @@
                         <form class="stack-form settings-password-form" action="{{ route('settings.mfa.disable') }}" method="post">
                             @csrf @method('DELETE')
                             <label class="filter-field"><span>Current password</span><input name="current_password" type="password" autocomplete="current-password" required></label>
-                            <label class="filter-field"><span>Authenticator or recovery code</span><input name="code" type="text" autocomplete="one-time-code" required></label>
+                            <x-auth.verification-code-field id="settings-mfa-disable-code" label="Authenticator or recovery code" help="Enter a current authenticator code or an unused recovery code." :six-digits="false" input-mode="text" maxlength="32" autocapitalize="characters" />
                             @error('code')<p class="form-error" role="alert">{{ $message }}</p>@enderror
                             <button class="secondary-button" type="submit">Turn off authenticator</button>
                         </form>
@@ -97,7 +97,7 @@
                         <details class="settings-disclosure auth-mfa-manual-setup"><summary>Can’t scan? Show manual setup key</summary><p>Choose time-based setup with six digits and a 30-second interval.</p><code data-mfa-secret>{{ $mfaSetupSecret }}</code></details>
                         <form class="stack-form settings-password-form" action="{{ route('settings.mfa.confirm') }}" method="post">
                             @csrf
-                            <label class="filter-field" for="settings-mfa-code"><span>Authenticator code</span><input id="settings-mfa-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" minlength="6" maxlength="6" required></label>
+                            <x-auth.verification-code-field id="settings-mfa-code" label="Authenticator code" help="Enter the current six-digit code from your app." />
                             @error('code')<p class="form-error" role="alert">{{ $message }}</p>@enderror
                             <div class="settings-modal-actions"><button class="secondary-button" type="button" data-mfa-close-setup>Cancel</button><button class="primary-button" type="submit">Enable authenticator</button></div>
                         </form>

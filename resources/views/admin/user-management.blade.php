@@ -139,7 +139,7 @@
                         <legend>Confirm sensitive account change</legend>
                         <p>Changing an email, password, or role revokes the target account’s existing sessions. Confirm with your own password and a fresh authenticator or unused recovery code.</p>
                         <label class="filter-field" for="managed-admin-password"><span>Your admin password</span><input id="managed-admin-password" name="admin_password" type="password" autocomplete="current-password"></label>
-                        <label class="filter-field" for="managed-admin-mfa-code"><span>Your authenticator or recovery code</span><input id="managed-admin-mfa-code" name="admin_mfa_code" type="text" autocomplete="one-time-code" autocapitalize="characters"></label>
+                        <x-auth.verification-code-field id="managed-admin-mfa-code" name="admin_mfa_code" label="Your authenticator or recovery code" help="Enter a current code from your authenticator or an unused recovery code." :six-digits="false" input-mode="text" maxlength="32" autocapitalize="characters" />
                     </fieldset>
 
                     <div class="user-email-verification">

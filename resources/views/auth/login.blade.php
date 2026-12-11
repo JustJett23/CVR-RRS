@@ -11,7 +11,7 @@
 <body class="auth-body">
     <main class="auth-screen">
         <div class="auth-topbar">
-            <a class="auth-back auth-back-original" href="{{ route('landing') }}">← Back to CVR</a>
+            <x-auth.back-link :href="route('landing')" label="Back to CVR" />
             <div class="landing-brand"><img src="{{ asset('images/campus-venue-engine-logo.svg') }}" alt="" width="27" height="27"><span>Campus Venue Engine</span></div>
         </div>
         @if (session('status'))
@@ -111,19 +111,6 @@
                             <input type="hidden" name="student_number" data-scanned-student-number>
                             <input type="hidden" name="full_name" data-scanned-student-name>
                         </form>
-                        <section class="scanner-account-login" data-scanner-account-login @if (! $passwordlessLoginReady && ! $errors->has('passwordless_code')) hidden @endif aria-label="Verify existing account sign-in">
-                            <p class="scanner-account-login-status" data-scanner-account-login-status role="status" aria-live="polite">
-                                @if ($passwordlessLoginReady)
-                                    A one-time sign-in code is ready in the institutional inbox. Enter it below to continue.
-                                @endif
-                            </p>
-                            @error('passwordless_code')<p class="form-error" role="alert">{{ $message }}</p>@enderror
-                            <form class="stack-form" method="POST" action="{{ route('login.code.verify', absolute: false) }}">
-                                @csrf
-                                <label class="filter-field"><span>Six-digit sign-in code</span><input type="text" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></label>
-                                <button class="primary-button" type="submit">Verify code and sign in</button>
-                            </form>
-                        </section>
                     </div>
                 </div>
 
