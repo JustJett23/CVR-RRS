@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Services\ActivityLogger;
 use App\Services\AdminMfaService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -12,7 +13,7 @@ use Illuminate\Validation\ValidationException;
 
 class AccountMfaController extends Controller
 {
-    public function begin(Request $request, AdminMfaService $adminMfa): RedirectResponse
+    public function begin(Request $request, AdminMfaService $adminMfa): JsonResponse|RedirectResponse
     {
         $request->validate(['current_password' => ['required', 'current_password']]);
         $user = $request->user();
@@ -21,11 +22,19 @@ class AccountMfaController extends Controller
             return redirect()->route('settings')->with('status', 'Multi-factor authentication is already enabled.');
         }
 
+        $secret = $adminMfa->generateSecret();
         $request->session()->put([
             'account_mfa.setup_user_id' => $user->getKey(),
             'account_mfa.setup_security_version' => (int) $user->security_version,
-            'account_mfa.setup_secret' => $adminMfa->generateSecret(),
+            'account_mfa.setup_secret' => $secret,
         ]);
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'provisioning_uri' => $adminMfa->provisioningUri($user, $secret),
+                'secret' => $secret,
+            ])->header('Cache-Control', 'no-store, private');
+        }
 
         return redirect()->route('settings.mfa.setup');
     }

@@ -1261,6 +1261,7 @@ body { background: var(--color-app-frame); color: var(--color-text); }
 .reservation-list-panel, .settings-form, .roster-import-panel { min-width: 0; }
 .settings-form { display: grid; gap: 18px; max-width: none; }
 .settings-profile-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.settings-name-fields { display: grid; grid-column: 1 / -1; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
 .settings-security-card { display: grid; gap: 12px; }
 .settings-security-card > p { max-width: 70ch; margin: 0; color: var(--color-text-muted); font-size: 13px; line-height: 1.5; }
 .settings-security-card .content-panel-heading { margin-bottom: 0; }
@@ -1272,6 +1273,17 @@ body { background: var(--color-app-frame); color: var(--color-text); }
 .settings-password-form { max-width: 620px; margin: 0; }
 .settings-password-form .password-requirements { margin-top: -5px; }
 .settings-password-form .secondary-button { width: fit-content; }
+.settings-modal { width: min(560px, calc(100vw - 32px)); max-width: 560px; max-height: min(88dvh, 820px); margin: auto; padding: 0; overflow: auto; border: 1px solid var(--color-border); border-radius: 12px; background: var(--color-surface); color: var(--color-text); box-shadow: 0 24px 72px rgba(15, 23, 30, .28); }
+.settings-modal::backdrop { background: rgba(17, 26, 33, .58); }
+.settings-modal-content { display: grid; gap: 16px; padding: 22px; }
+.settings-modal-content > p { margin: 0; color: var(--color-text-muted); font-size: 13px; line-height: 1.5; }
+.settings-modal-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.settings-modal-heading h3 { margin: 3px 0 0; color: var(--color-primary); font-size: 18px; }
+.settings-modal-close { display: grid; width: 36px; height: 36px; flex: 0 0 auto; place-items: center; border: 1px solid var(--color-border); border-radius: 7px; background: var(--color-surface); color: var(--color-text); font-size: 20px; cursor: pointer; }
+.settings-modal-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
+.settings-modal-actions .primary-button, .settings-modal-actions .secondary-button { width: fit-content; }
+.settings-modal .auth-mfa-qr { width: min(240px, 100%); height: auto; place-self: center; border: 1px solid var(--color-border); border-radius: 8px; background: #fff; }
+.settings-modal .auth-mfa-manual-setup code { display: inline-block; overflow-wrap: anywhere; padding: 6px 8px; border-radius: 5px; background: var(--color-background); }
 .settings-group {
     display: grid;
     gap: 12px;
@@ -1368,6 +1380,7 @@ body { background: var(--color-app-frame); color: var(--color-text); }
     .report-range { display: grid; grid-template-columns: minmax(0, 1fr); }
     .report-range .filter-field { flex-basis: auto; }
     .settings-profile-grid { grid-template-columns: 1fr; }
+    .settings-name-fields { grid-template-columns: 1fr; }
     .roster-summary { gap: 8px; }
     .roster-import-form { grid-template-columns: 1fr; }
     .roster-import-form .primary-button { justify-self: start; }

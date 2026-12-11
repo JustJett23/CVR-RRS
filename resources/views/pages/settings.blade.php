@@ -16,7 +16,11 @@
             @csrf @method('PUT')
             <div class="content-panel-heading"><div><p class="eyebrow">ACCOUNT</p><h2>Profile and preferences</h2></div></div>
             <div class="settings-profile-grid">
-                <label class="filter-field" for="settings-name"><span>Display name</span><input id="settings-name" name="name" value="{{ old('name', auth()->user()->name) }}" required autocomplete="name"></label>
+                <div class="settings-name-fields">
+                    <label class="filter-field" for="settings-first-name"><span>First name</span><input id="settings-first-name" name="first_name" value="{{ old('first_name', $nameParts['first']) }}" required maxlength="100" autocomplete="given-name"></label>
+                    <label class="filter-field" for="settings-middle-name"><span>Middle name <small>(optional)</small></span><input id="settings-middle-name" name="middle_name" value="{{ old('middle_name', $nameParts['middle']) }}" maxlength="100" autocomplete="additional-name"></label>
+                    <label class="filter-field" for="settings-last-name"><span>Last name</span><input id="settings-last-name" name="last_name" value="{{ old('last_name', $nameParts['last']) }}" required maxlength="100" autocomplete="family-name"></label>
+                </div>
                 <label class="filter-field" for="settings-email"><span>Institutional email</span><input id="settings-email" type="email" value="{{ auth()->user()->email }}" readonly autocomplete="email"><small>Email changes require campus support verification.</small></label>
                 <label class="filter-field" for="settings-course"><span>Course</span><input id="settings-course" name="course" value="{{ old('course', auth()->user()->course) }}" autocomplete="organization-title"></label>
                 <label class="filter-field" for="settings-contact"><span>Contact number</span><input id="settings-contact" name="contact_number" value="{{ old('contact_number', auth()->user()->contact_number) }}" autocomplete="tel"></label>
@@ -70,12 +74,35 @@
             @elseif ($mfaRequired)
                 <p class="availability-note">Multi-factor authentication is required for administrator accounts and will be set up at sign-in.</p>
             @else
-                <form class="stack-form settings-password-form" action="{{ route('settings.mfa.begin') }}" method="post">
-                    @csrf
-                    <label class="filter-field"><span>Confirm your current password</span><input name="current_password" type="password" autocomplete="current-password" required></label>
-                    @error('current_password')<p class="form-error" role="alert">{{ $message }}</p>@enderror
-                    <button class="secondary-button" type="submit">Set up an authenticator</button>
-                </form>
+                <button class="secondary-button" type="button" data-mfa-open-password>Set up an authenticator</button>
+                <dialog class="settings-modal" data-mfa-password-dialog aria-labelledby="settings-mfa-password-title">
+                    <div class="settings-modal-content">
+                        <div class="settings-modal-heading"><div><p class="eyebrow">ACCOUNT SECURITY</p><h3 id="settings-mfa-password-title">Confirm your password</h3></div><button class="settings-modal-close" type="button" data-mfa-close-password aria-label="Close">×</button></div>
+                        <p>Enter your current password to start setting up an authenticator app.</p>
+                        <form class="stack-form settings-password-form" data-mfa-password-form action="{{ route('settings.mfa.begin') }}" method="post">
+                            @csrf
+                            <label class="filter-field" for="settings-mfa-password"><span>Current password</span><input id="settings-mfa-password" name="current_password" type="password" autocomplete="current-password" required></label>
+                            <p class="form-error" data-mfa-password-error role="alert" hidden></p>
+                            <div class="settings-modal-actions"><button class="secondary-button" type="button" data-mfa-close-password>Cancel</button><button class="primary-button" type="submit" data-mfa-password-submit>Continue</button></div>
+                        </form>
+                    </div>
+                </dialog>
+                <dialog class="settings-modal" data-mfa-setup-dialog data-open="{{ $mfaSetupPending ? 'true' : 'false' }}" aria-labelledby="settings-mfa-setup-title">
+                    <div class="settings-modal-content">
+                        <div class="settings-modal-heading"><div><p class="eyebrow">AUTHENTICATOR SETUP</p><h3 id="settings-mfa-setup-title">Scan this QR code</h3></div><button class="settings-modal-close" type="button" data-mfa-close-setup aria-label="Close">×</button></div>
+                        <p>Scan with an authenticator app, then enter the six-digit code it gives you.</p>
+                        <p class="notice-panel" data-mfa-qr-status role="status">Preparing your private setup QR code…</p>
+                        <canvas class="auth-mfa-qr" data-mfa-qr-canvas data-provisioning-uri="{{ $mfaSetupUri }}" data-campus-mark-url="{{ asset('images/campus-venue-engine-logo.svg') }}" width="240" height="240" role="img" aria-label="Private authenticator setup QR code" hidden></canvas>
+                        <p class="form-error" data-mfa-qr-error role="alert" hidden>The QR code could not be generated. Use the manual setup key below.</p>
+                        <details class="settings-disclosure auth-mfa-manual-setup"><summary>Can’t scan? Show manual setup key</summary><p>Choose time-based setup with six digits and a 30-second interval.</p><code data-mfa-secret>{{ $mfaSetupSecret }}</code></details>
+                        <form class="stack-form settings-password-form" action="{{ route('settings.mfa.confirm') }}" method="post">
+                            @csrf
+                            <label class="filter-field" for="settings-mfa-code"><span>Authenticator code</span><input id="settings-mfa-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" minlength="6" maxlength="6" required></label>
+                            @error('code')<p class="form-error" role="alert">{{ $message }}</p>@enderror
+                            <div class="settings-modal-actions"><button class="secondary-button" type="button" data-mfa-close-setup>Cancel</button><button class="primary-button" type="submit">Enable authenticator</button></div>
+                        </form>
+                    </div>
+                </dialog>
             @endif
         </section>
 
@@ -100,4 +127,5 @@
             </form>
         </details>
     </main>
+    @vite('resources/js/settings-mfa.js')
 </x-layouts.app>
