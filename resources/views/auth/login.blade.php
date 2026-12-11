@@ -52,7 +52,7 @@
 
             <section class="auth-scanner-section" aria-label="ID scanning options">
                 <div class="auth-audience-switcher" role="group" aria-label="Choose account type">
-                    <button class="auth-audience-option" type="button" data-auth-audience="student" aria-controls="student-id-access" aria-pressed="true">Student / Org Leader</button>
+                    <button class="auth-audience-option" type="button" data-auth-audience="student" aria-controls="student-id-access" aria-pressed="true">Student</button>
                     <button class="auth-audience-option" type="button" data-auth-audience="staff" aria-controls="staff-id-access" aria-pressed="false">Professor / Admin</button>
                 </div>
 

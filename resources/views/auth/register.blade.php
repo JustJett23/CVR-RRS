@@ -16,7 +16,7 @@
         </div>
         <section class="auth-layout register-layout" aria-labelledby="register-title">
             <div class="auth-welcome">
-                <p class="landing-kicker"><span></span> NPC STUDENT / ORG LEADER ACCESS</p>
+                <p class="landing-kicker"><span></span> NPC STUDENT ACCESS</p>
                 <h1 id="register-title">Create your<br><em>account.</em></h1>
                 <p>After scanning your ID on the sign-in page, review the details here. The campus email is generated from your name and student number, then verified before the account is created.</p>
                 <div class="auth-trust"><span><x-icon name="shield" /></span><small>Your password and registration photo are protected with your account data.</small></div>
@@ -32,7 +32,7 @@
                 @if ($errors->has('registration'))<p class="notice-panel" role="alert">{{ $errors->first('registration') }}</p>@endif
 
                 <div class="registration-access-note" role="status" data-registration-verification-status>
-                    <strong>Student / Org Leader registration</strong>
+                    <strong>Student registration</strong>
                     <span>Your campus email is generated from your name and student number.</span>
                 </div>
 
