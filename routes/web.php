@@ -52,6 +52,10 @@ Route::get('/admin/mfa/setup', [AuthController::class, 'adminMfaSetup'])->middle
 Route::post('/admin/mfa/setup', [AuthController::class, 'confirmAdminMfaSetup'])->middleware(['guest', 'throttle:6,1'])->name('admin.mfa.setup.confirm');
 Route::get('/admin/mfa/challenge', [AuthController::class, 'adminMfaChallenge'])->middleware('guest')->name('admin.mfa.challenge');
 Route::post('/admin/mfa/challenge', [AuthController::class, 'verifyAdminMfaChallenge'])->middleware(['guest', 'throttle:6,1'])->name('admin.mfa.challenge.verify');
+Route::get('/forgot-password', [PasswordResetController::class, 'create'])->name('password.request');
+Route::post('/forgot-password/sign-out', [PasswordResetController::class, 'signOutForRecovery'])
+    ->middleware('auth')
+    ->name('password.recovery.sign-out');
 
 Route::middleware('guest')->group(function (): void {
     Route::post('/login/scan/resolve', [AuthController::class, 'resolveScannedStudentId'])
@@ -67,7 +71,6 @@ Route::middleware('guest')->group(function (): void {
     Route::post('/register', [RegistrationController::class, 'store'])->middleware('throttle:5,1')->name('register.store');
     Route::get('/register/verify', [RegistrationController::class, 'verifyForm'])->name('register.verify');
     Route::post('/register/verify', [RegistrationController::class, 'verify'])->middleware('throttle:10,1')->name('register.verify.store');
-    Route::get('/forgot-password', [PasswordResetController::class, 'create'])->name('password.request');
     Route::post('/forgot-password/code', [PasswordResetController::class, 'sendCode'])
         ->middleware('throttle:5,1')
         ->name('password.email');

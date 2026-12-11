@@ -11,6 +11,7 @@ use Carbon\Carbon;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
@@ -24,6 +25,14 @@ class PasswordResetController extends Controller
 {
     public function create(Request $request): View
     {
+        if (Auth::check()) {
+            return view('auth.forgot-password', [
+                'stage' => 'signed-in',
+                'resetEmail' => null,
+                'maskedResetEmail' => null,
+            ]);
+        }
+
         if ($request->boolean('change-email')) {
             $request->session()->forget([
                 'password_reset_email',
@@ -66,6 +75,18 @@ class PasswordResetController extends Controller
             'resetEmail' => $resetEmail,
             'maskedResetEmail' => $maskedResetEmail,
         ]);
+    }
+
+    public function signOutForRecovery(Request $request): RedirectResponse
+    {
+        Auth::logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return redirect()->route('password.request')->with(
+            'status',
+            'You are signed out. Enter the campus email for the account you want to recover.',
+        );
     }
 
     public function sendCode(SendPasswordResetCodeRequest $request): RedirectResponse

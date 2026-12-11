@@ -11,7 +11,11 @@
 <body class="auth-body">
     <main class="auth-screen">
         <div class="auth-topbar">
-            <a class="auth-back" href="{{ route('login', absolute: false) }}">← Back to quick sign-in</a>
+            @if ($stage === 'signed-in')
+                <a class="auth-back" href="{{ route('dashboard', absolute: false) }}">← Back to your account</a>
+            @else
+                <a class="auth-back" href="{{ route('login', absolute: false) }}">← Back to quick sign-in</a>
+            @endif
             <div class="landing-brand"><img src="{{ asset('images/campus-venue-engine-logo.svg') }}" alt="" width="27" height="27"><span>Campus Venue Engine</span></div>
         </div>
 
@@ -25,12 +29,16 @@
                     <p class="landing-kicker"><span></span> VERIFY YOUR IDENTITY</p>
                     <h1 id="password-reset-title">Continue account recovery</h1>
                     <p>If an active account matches <strong>{{ $maskedResetEmail }}</strong>, its inbox may receive a six-digit code. The code expires after 10 minutes.</p>
+                @elseif ($stage === 'signed-in')
+                    <p class="landing-kicker"><span></span> ACCOUNT ALREADY SIGNED IN</p>
+                    <h1 id="password-reset-title">This browser is signed in.</h1>
+                    <p>To change this account’s password, use Settings. To recover another account, sign out first so recovery stays separate from this session.</p>
                 @else
                     <p class="landing-kicker"><span></span> IDENTITY CONFIRMED</p>
                     <h1 id="password-reset-title">Create a new password</h1>
                     <p>Set a new password for <strong>{{ $maskedResetEmail }}</strong>.</p>
                 @endif
-                <div class="auth-trust"><span><x-icon name="shield" /></span><small>Verification codes expire after 10 minutes and can only be used once.</small></div>
+                <div class="auth-trust"><span><x-icon name="shield" /></span><small>@if ($stage === 'signed-in') Recovery codes will only be sent after you sign out. @else Verification codes expire after 10 minutes and can only be used once. @endif</small></div>
             </div>
 
             <div class="content-panel auth-reset-panel">
@@ -45,7 +53,16 @@
                     </div>
                 @endif
 
-                @if ($stage === 'email')
+                @if ($stage === 'signed-in')
+                    <p class="notice-panel auth-reset-status" role="status">You are signed in. No password recovery has been started.</p>
+                    <nav class="auth-reset-links" aria-label="Account settings">
+                        <a href="{{ route('settings', absolute: false) }}">Open Settings to change this account’s password</a>
+                    </nav>
+                    <form method="POST" action="{{ route('password.recovery.sign-out', absolute: false) }}" class="stack-form auth-reset-form">
+                        @csrf
+                        <button class="primary-button" type="submit">Sign out and continue recovery <span aria-hidden="true">↗</span></button>
+                    </form>
+                @elseif ($stage === 'email')
                     <form method="POST" action="{{ route('password.email', absolute: false) }}" class="stack-form auth-reset-form">
                         @csrf
                         <label class="filter-field" for="reset-email">
