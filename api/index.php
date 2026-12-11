@@ -51,6 +51,13 @@ $app = require __DIR__.'/../bootstrap/app.php';
 
 $app->useStoragePath($storagePath);
 
+if (getenv('VERCEL') === '1' || isset($_SERVER['VERCEL_URL'])) {
+    // Vercel executes this file from /api, but the incoming URL is app-rooted.
+    $_SERVER['SCRIPT_NAME'] = '/index.php';
+    $_SERVER['PHP_SELF'] = '/index.php';
+    $_SERVER['ORIG_SCRIPT_NAME'] = '/index.php';
+}
+
 $app->handleRequest(
     Request::capture()
 );

@@ -16,6 +16,28 @@ class PasswordResetWorkflowTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_password_recovery_does_not_issue_a_code_for_unknown_or_inactive_accounts(): void
+    {
+        config(['mail.default' => 'smtp']);
+        Notification::fake();
+        User::factory()->create([
+            'email' => 'inactive@example.test',
+            'is_active' => false,
+        ]);
+
+        foreach (['unknown@example.test', 'inactive@example.test'] as $email) {
+            $this->post(route('password.email'), ['email' => $email])
+                ->assertRedirect(route('password.request'))
+                ->assertSessionHas(
+                    'status',
+                    'If an active account matches this email, check its institutional inbox for a verification code.',
+                );
+        }
+
+        Notification::assertNothingSent();
+        $this->assertDatabaseCount('password_reset_tokens', 0);
+    }
+
     public function test_mail_recovery_code_is_hashed_verified_and_consumed_once(): void
     {
         config(['mail.default' => 'smtp']);

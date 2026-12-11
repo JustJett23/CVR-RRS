@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
@@ -49,7 +50,10 @@ class RegistrationController extends Controller
                 ->orWhere('email_lookup', $emailLookup)
                 ->exists();
         } catch (QueryException $exception) {
-            report($exception);
+            Log::channel('stderr')->warning('Student registration account lookup failed.', [
+                'exception_type' => $exception::class,
+                'sql_state' => $exception->getCode(),
+            ]);
 
             return back()
                 ->withErrors(['registration' => 'Registration is temporarily unavailable. Please try again later.'])
@@ -143,7 +147,10 @@ class RegistrationController extends Controller
                 ->orWhere('email_lookup', $pending['email_lookup'] ?? '')
                 ->exists();
         } catch (QueryException $exception) {
-            report($exception);
+            Log::channel('stderr')->warning('Student registration duplicate check failed.', [
+                'exception_type' => $exception::class,
+                'sql_state' => $exception->getCode(),
+            ]);
 
             return back()->withErrors(['registration' => 'Registration is temporarily unavailable. Please try again later.']);
         }
@@ -185,7 +192,10 @@ class RegistrationController extends Controller
                 return $user;
             });
         } catch (QueryException $exception) {
-            report($exception);
+            Log::channel('stderr')->error('Student account registration transaction failed.', [
+                'exception_type' => $exception::class,
+                'sql_state' => $exception->getCode(),
+            ]);
 
             return back()->withErrors([
                 'registration' => 'We could not finish creating your account. Your verification code is still available; please try again shortly.',

@@ -25,6 +25,7 @@ class NotificationAndActivityWorkflowTest extends TestCase
         $response = $this->actingAs($student)->postJson(route('api.reservations.store'), [
             'room_id' => $room->id,
             'purpose' => 'Student event',
+            'faculty_name' => 'Professor Jane Doe',
             'starts_at' => now()->addDays(5)->toDateTimeString(),
             'ends_at' => now()->addDays(5)->addHours(2)->toDateTimeString(),
         ])->assertCreated();
@@ -55,13 +56,11 @@ class NotificationAndActivityWorkflowTest extends TestCase
         $user = User::factory()->create(['role' => 'student', 'is_active' => true]);
 
         $this->actingAs($user)->put(route('settings.update'), [
-            'name' => 'Updated Name',
-            'email' => 'updated@example.test',
+            'first_name' => 'Updated',
+            'middle_name' => null,
+            'last_name' => 'Name',
             'course' => 'Computer Science',
             'contact_number' => '09170000000',
-            'current_password' => 'password',
-            'new_password' => 'new-secure-password-123',
-            'new_password_confirmation' => 'new-secure-password-123',
             'preferences' => [
                 'in_app_notifications' => '0',
                 'reservation_updates' => '1',
@@ -75,7 +74,7 @@ class NotificationAndActivityWorkflowTest extends TestCase
         $this->assertSame($user->email, $updatedUser->email);
         $this->assertNotSame('Updated Name', DB::table('users')->where('id', $user->id)->value('name'));
         $this->assertSame(false, $user->fresh()->preferences['in_app_notifications']);
-        $this->assertTrue(Hash::check('new-secure-password-123', $user->fresh()->password));
+        $this->assertTrue(Hash::check('password', $user->fresh()->password));
         $this->assertDatabaseHas('activity_logs', ['user_id' => $user->id, 'action' => 'account.settings_updated']);
     }
 
@@ -83,9 +82,7 @@ class NotificationAndActivityWorkflowTest extends TestCase
     {
         $user = User::factory()->create(['role' => 'student', 'is_active' => true]);
 
-        $this->actingAs($user)->from(route('settings'))->put(route('settings.update'), [
-            'name' => $user->name,
-            'email' => $user->email,
+        $this->actingAs($user)->from(route('settings'))->put(route('settings.password.update'), [
             'current_password' => 'incorrect-password',
             'new_password' => 'new-secure-password-123',
             'new_password_confirmation' => 'new-secure-password-123',

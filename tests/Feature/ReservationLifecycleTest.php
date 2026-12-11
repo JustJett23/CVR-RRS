@@ -28,6 +28,7 @@ class ReservationLifecycleTest extends TestCase
                 'room_id' => $room->id,
                 'purpose' => 'Updated student event',
                 'organization_name' => 'Campus club',
+                'faculty_name' => 'Professor Jane Doe',
                 'starts_at' => $startsAt->toDateTimeString(),
                 'ends_at' => $endsAt->toDateTimeString(),
                 'notes' => 'Updated notes',
@@ -60,6 +61,7 @@ class ReservationLifecycleTest extends TestCase
             'room_id' => $room->id,
             'purpose' => 'Student assembly',
             'organization_name' => 'Student council',
+            'faculty_name' => 'Professor Jane Doe',
             'starts_at' => $startsAt->toDateTimeString(),
             'ends_at' => $endsAt->toDateTimeString(),
             'notes' => 'Accessibility seating needed',
@@ -231,6 +233,7 @@ class ReservationLifecycleTest extends TestCase
         return $room->reservations()->create([
             'user_id' => $user->id,
             'purpose' => 'Student event',
+            'faculty_name' => $user->role === 'student' ? 'Professor Jane Doe' : null,
             'starts_at' => $startsAt,
             'ends_at' => $endsAt,
             'status' => 'pending',

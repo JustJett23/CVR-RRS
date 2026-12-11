@@ -151,10 +151,14 @@ class EquipmentRequestLifecycleTest extends TestCase
         $reviewer = User::factory()->create(['role' => 'admin', 'is_active' => true]);
 
         $this->actingAs($student)
-            ->get(route('equipment-requests'))
+            ->get(route('equipment'))
             ->assertOk()
             ->assertSee(route('api.equipment-requests.store', absolute: false))
-            ->assertSee('Approved reservation');
+            ->assertSee('Approved reservation for faculty');
+
+        $this->actingAs($student)
+            ->get(route('equipment-requests'))
+            ->assertNotFound();
 
         $this->actingAs($reviewer)
             ->get(route('equipment-requests'))
@@ -181,6 +185,7 @@ class EquipmentRequestLifecycleTest extends TestCase
         return $room->reservations()->create([
             'user_id' => $user->id,
             'purpose' => 'Campus event',
+            'faculty_name' => $user->role === 'student' ? 'Professor Jane Doe' : null,
             'starts_at' => $startsAt,
             'ends_at' => $startsAt->copy()->addHours(2),
             'status' => 'approved',

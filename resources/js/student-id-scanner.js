@@ -1,4 +1,5 @@
 let ocrWorkerPromise;
+let jsQrDecoderPromise;
 
 const supportedBarcodeFormats = [
     'qr_code',
@@ -131,6 +132,42 @@ function extractPhoneNumbers(value) {
     return [...String(value ?? '').matchAll(/(?:\+?\d[\d\s().-]{6,}\d)/g)]
         .map((match) => match[0].replace(/[Oo]/g, '0').replace(/[^\d+]/g, ''))
         .filter((number) => number.replace(/\D/g, '').length >= 8 && number.replace(/\D/g, '').length <= 15);
+}
+
+function loadQrDecoder() {
+    if (!jsQrDecoderPromise) {
+        jsQrDecoderPromise = import('jsqr').then(({ default: jsQr }) => jsQr);
+    }
+
+    return jsQrDecoderPromise;
+}
+
+async function decodeQrValue(source) {
+    const jsQr = await loadQrDecoder();
+    const width = source.videoWidth || source.naturalWidth || source.width;
+    const height = source.videoHeight || source.naturalHeight || source.height;
+
+    if (!Number.isFinite(width) || !Number.isFinite(height) || width < 1 || height < 1) {
+        return '';
+    }
+
+    const scale = Math.min(1, 1400 / Math.max(width, height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(width * scale));
+    canvas.height = Math.max(1, Math.round(height * scale));
+
+    const context = canvas.getContext('2d', { willReadFrequently: true });
+    if (!context) {
+        return '';
+    }
+
+    context.drawImage(source, 0, 0, canvas.width, canvas.height);
+    const imageData = context.getImageData(0, 0, canvas.width, canvas.height);
+    const result = jsQr(imageData.data, canvas.width, canvas.height, {
+        inversionAttempts: 'attemptBoth',
+    });
+
+    return typeof result?.data === 'string' ? result.data.trim() : '';
 }
 
 export function cropStudentCardPortrait(source) {
@@ -323,6 +360,7 @@ export function initStudentIdScanner(root, onExtracted = () => {}, onRecognized 
     let currentSide = 'front';
     let stream = null;
     let barcodeDetector = null;
+    let qrDecoder = null;
     let qrCodeBarcodeSupported = false;
     let scanTimer = null;
     let isDetectingBarcode = false;
@@ -412,15 +450,15 @@ export function initStudentIdScanner(root, onExtracted = () => {}, onRecognized 
 
     function scheduleBarcodeScan() {
         window.clearTimeout(scanTimer);
-        if (!stream || !barcodeDetector || isDestroyed) {
+        if (!stream || (!barcodeDetector && !qrDecoder) || isDestroyed) {
             return;
         }
 
-        scanTimer = window.setTimeout(scanBarcodeFrame, 140);
+        scanTimer = window.setTimeout(scanBarcodeFrame, 350);
     }
 
     async function scanBarcodeFrame() {
-        if (!stream || !barcodeDetector || isDestroyed || isDetectingBarcode) {
+        if (!stream || (!barcodeDetector && !qrDecoder) || isDestroyed || isDetectingBarcode) {
             scheduleBarcodeScan();
             return;
         }
@@ -432,12 +470,31 @@ export function initStudentIdScanner(root, onExtracted = () => {}, onRecognized 
 
         isDetectingBarcode = true;
         try {
-            const codes = await barcodeDetector.detect(video);
+            let codes = [];
+            if (barcodeDetector) {
+                try {
+                    codes = await barcodeDetector.detect(video);
+                } catch {
+                    setStatus('Keep the ID inside the frame, or capture it for OCR.');
+                }
+            }
+
             const accountQr = currentSide === 'front'
                 ? codes.find((code) => extractStudentNumber(code.rawValue).startsWith('CVRLOGIN:'))?.rawValue
                 : undefined;
             if (accountQr && await reportStudentNumber(accountQr, 'barcode')) {
                 return;
+            }
+
+            if (currentSide === 'front' && qrDecoder) {
+                try {
+                    const qrValue = await decodeQrValue(video);
+                    if (qrValue && await reportStudentNumber(qrValue, 'qr')) {
+                        return;
+                    }
+                } catch {
+                    // Keep the live scan running if this frame cannot be decoded.
+                }
             }
 
             const studentIdBarcode = currentSide === 'front' && codes.find((code) => {
@@ -500,11 +557,14 @@ export function initStudentIdScanner(root, onExtracted = () => {}, onRecognized 
         }
 
         try {
-            const [, detector] = await Promise.all([
+            const [, detector, decoder] = await Promise.all([
                 getOcrWorker(setStatus).catch(() => null),
                 createBarcodeDetector(),
+                loadQrDecoder().catch(() => null),
             ]);
             barcodeDetector = detector;
+            qrDecoder = decoder;
+            qrCodeBarcodeSupported ||= Boolean(qrDecoder);
             stream = await navigator.mediaDevices.getUserMedia({
                 video: {
                     facingMode: { ideal: 'environment' },
@@ -523,7 +583,7 @@ export function initStudentIdScanner(root, onExtracted = () => {}, onRecognized 
             if (captureButton) {
                 captureButton.disabled = false;
             }
-            setStatus(barcodeDetector && qrCodeBarcodeSupported
+            setStatus(qrCodeBarcodeSupported
                 ? `Scanning the ${currentSide} for ID barcodes and account QR codes. For printed details, tap Capture & read this side.`
                 : barcodeDetector
                     ? `Camera ready. This browser can read ID barcodes but not account QR codes. Capture the ${currentSide} to read its details.`
@@ -558,7 +618,20 @@ export function initStudentIdScanner(root, onExtracted = () => {}, onRecognized 
             const scannedSide = currentSide;
             const sourceImage = await createSourceCanvas(source);
             const detector = barcodeDetector ?? await createBarcodeDetector();
+            qrDecoder ??= await loadQrDecoder().catch(() => null);
+            qrCodeBarcodeSupported ||= Boolean(qrDecoder);
             let barcodeStudentNumberRead = false;
+
+            if (scannedSide === 'front') {
+                try {
+                    const qrValue = await decodeQrValue(sourceImage);
+                    if (qrValue && await reportStudentNumber(qrValue, 'qr')) {
+                        return;
+                    }
+                } catch {
+                    // Continue with barcode detection and local OCR when QR decoding fails.
+                }
+            }
 
             if (detector && scannedSide === 'front') {
                 try {
