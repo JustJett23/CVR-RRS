@@ -45,13 +45,13 @@ Route::get('/landing', function (): Response {
         ->header('Cache-Control', 'public, max-age=300, must-revalidate')
         ->header('Vercel-CDN-Cache-Control', 'public, s-maxage=3600, stale-while-revalidate=86400');
 })->name('landing');
-Route::get('/login', [AuthController::class, 'create'])->name('login');
-Route::post('/login', [AuthController::class, 'store'])->middleware('throttle:login')->name('login.store');
-Route::post('/login/verify-id', [AuthController::class, 'verifyId'])->middleware('throttle:id-verification')->name('login.verify-id');
-Route::get('/admin/mfa/setup', [AuthController::class, 'adminMfaSetup'])->name('admin.mfa.setup');
-Route::post('/admin/mfa/setup', [AuthController::class, 'confirmAdminMfaSetup'])->middleware('throttle:6,1')->name('admin.mfa.setup.confirm');
-Route::get('/admin/mfa/challenge', [AuthController::class, 'adminMfaChallenge'])->name('admin.mfa.challenge');
-Route::post('/admin/mfa/challenge', [AuthController::class, 'verifyAdminMfaChallenge'])->middleware('throttle:6,1')->name('admin.mfa.challenge.verify');
+Route::get('/login', [AuthController::class, 'create'])->middleware('guest')->name('login');
+Route::post('/login', [AuthController::class, 'store'])->middleware(['guest', 'throttle:login'])->name('login.store');
+Route::post('/login/verify-id', [AuthController::class, 'verifyId'])->middleware(['guest', 'throttle:id-verification'])->name('login.verify-id');
+Route::get('/admin/mfa/setup', [AuthController::class, 'adminMfaSetup'])->middleware('guest')->name('admin.mfa.setup');
+Route::post('/admin/mfa/setup', [AuthController::class, 'confirmAdminMfaSetup'])->middleware(['guest', 'throttle:6,1'])->name('admin.mfa.setup.confirm');
+Route::get('/admin/mfa/challenge', [AuthController::class, 'adminMfaChallenge'])->middleware('guest')->name('admin.mfa.challenge');
+Route::post('/admin/mfa/challenge', [AuthController::class, 'verifyAdminMfaChallenge'])->middleware(['guest', 'throttle:6,1'])->name('admin.mfa.challenge.verify');
 
 Route::middleware('guest')->group(function (): void {
     Route::post('/login/scan/resolve', [AuthController::class, 'resolveScannedStudentId'])

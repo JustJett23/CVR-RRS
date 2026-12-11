@@ -708,6 +708,41 @@ if (studentIdScanner) {
         }
     };
 
+    const readScannerResponse = async (response) => {
+        if (response.redirected) {
+            const redirectUrl = new URL(response.url, window.location.href);
+            if (redirectUrl.origin === window.location.origin) {
+                window.location.assign(redirectUrl.href);
+                return null;
+            }
+        }
+
+        const contentType = response.headers.get('content-type')?.toLowerCase() ?? '';
+        if (!contentType.includes('json')) {
+            throw new Error(`unexpected-response:${response.status}`);
+        }
+
+        return response.json();
+    };
+
+    const scannerResponseErrorMessage = (error, networkMessage) => {
+        const statusCode = error instanceof Error
+            ? error.message.match(/^unexpected-response:(\d{3})$/)?.[1]
+            : null;
+
+        if (!statusCode) {
+            return networkMessage;
+        }
+        if (statusCode === '419') {
+            return 'Your session expired. Refresh this page and scan again.';
+        }
+        if (Number(statusCode) >= 500) {
+            return `The server returned an error (${statusCode}). Your scans are still here; try again in a moment.`;
+        }
+
+        return `The server returned an unexpected response (${statusCode}). Refresh the page and try again.`;
+    };
+
     const sendAccountQrCode = async (accountQrId) => {
         const identifierInput = passwordlessSendForm?.querySelector('[data-scanner-passwordless-identifier]');
         if (!passwordlessSendForm || !identifierInput) {
@@ -725,7 +760,10 @@ if (studentIdScanner) {
                 body: new FormData(passwordlessSendForm),
                 credentials: 'same-origin',
             });
-            const result = await response.json();
+            const result = await readScannerResponse(response);
+            if (!result) {
+                return;
+            }
 
             if (response.ok && result.action === 'verify') {
                 accountLoginPanel.hidden = false;
@@ -735,8 +773,12 @@ if (studentIdScanner) {
             } else {
                 setStudentIdScannerStatus(studentIdStatus, result.message || 'The account QR could not start sign-in. Use Quick sign-in or try another QR.', 'error');
             }
-        } catch {
-            setStudentIdScannerStatus(studentIdStatus, 'Account sign-in could not reach the server. Use Quick sign-in or try again.', 'error');
+        } catch (error) {
+            setStudentIdScannerStatus(
+                studentIdStatus,
+                scannerResponseErrorMessage(error, 'Account sign-in could not reach the server. Use Quick sign-in or try again.'),
+                'error',
+            );
         }
 
         updateContinueButton();
@@ -778,7 +820,10 @@ if (studentIdScanner) {
                 body: new FormData(accountResolveForm),
                 credentials: 'same-origin',
             });
-            const result = await response.json();
+            const result = await readScannerResponse(response);
+            if (!result) {
+                return;
+            }
 
             if (result.action === 'register' && response.ok) {
                 accountResolutionComplete = true;
@@ -813,9 +858,13 @@ if (studentIdScanner) {
 
             accountResolveFailed = true;
             setStudentIdScannerStatus(studentIdStatus, result.message || 'Account verification could not finish. Scan the back again to retry.', 'error');
-        } catch {
+        } catch (error) {
             accountResolveFailed = true;
-            setStudentIdScannerStatus(studentIdStatus, 'Account verification could not reach the server. Scan the back again to retry.', 'error');
+            setStudentIdScannerStatus(
+                studentIdStatus,
+                scannerResponseErrorMessage(error, 'Account verification could not reach the server. Scan the back again to retry.'),
+                'error',
+            );
         } finally {
             isResolvingAccount = false;
             updateContinueButton();
@@ -1203,6 +1252,16 @@ if (loginForm) {
                 credentials: 'same-origin',
                 cache: 'no-store',
             });
+
+            if (response.redirected) {
+                const destination = new URL(response.url, window.location.href);
+                if (destination.origin === window.location.origin) {
+                    window.location.assign(`${destination.pathname}${destination.search}${destination.hash}`);
+                    return;
+                }
+                throw new Error('The sign-in response contained an invalid destination.');
+            }
+
             const payload = await parseJsonResponse(response, { allowAuthenticationErrors: true });
             const validationMessage = Object.values(payload?.errors || {}).flat().join(' ');
 
@@ -1211,7 +1270,11 @@ if (loginForm) {
             }
 
             if (payload?.mfa_setup_required === true || payload?.mfa_required === true) {
-                window.location.assign(payload.next);
+                const destination = new URL(payload.next, window.location.origin);
+                if (destination.origin !== window.location.origin) {
+                    throw new Error('The sign-in response contained an invalid destination.');
+                }
+                window.location.assign(`${destination.pathname}${destination.search}${destination.hash}`);
                 return;
             }
 
