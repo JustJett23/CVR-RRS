@@ -16,7 +16,7 @@ export function extractStudentNumber(value) {
         return `CVRLOGIN:${signInQrMatch[1].toUpperCase()}`;
     }
 
-    const labeledMatch = text.match(/(?:student\s*(?:id|no\.?|number)|stud\.?\s*no\.?|id\s*(?:no\.?|number))\s*[:#-]?\s*([a-z0-9][a-z0-9-]{3,31})/i);
+    const labeledMatch = text.match(/(?:student\s*(?:id|n[o0]\.?|number)|stud\.?\s*n[o0]\.?|id\s*(?:n[o0]\.?|number))[\s.:#-]*([a-z0-9][a-z0-9-]{3,31})/i);
     if (labeledMatch) {
         return normalizeStudentNumber(labeledMatch[1]);
     }
@@ -42,6 +42,131 @@ function normalizeStudentNumber(value) {
         : '';
 }
 
+export function buildCampusEmail(fullName, studentNumber) {
+    const suffixes = new Set(['jr', 'sr', 'ii', 'iii', 'iv']);
+    const nameParts = String(fullName ?? '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .match(/[a-z0-9]+/g) ?? [];
+    const usableNameParts = nameParts.filter((part) => !suffixes.has(part));
+    const studentId = String(studentNumber ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
+
+    if (usableNameParts.length < 2 || !studentId) {
+        return '';
+    }
+
+    const initials = usableNameParts.slice(0, 2).map((part) => part[0]).join('');
+    const surname = usableNameParts.at(-1);
+
+    return `${initials}${surname}${studentId}@navotaspolytechniccollege.edu.ph`;
+}
+
+export function extractStudentCardFrontDetails(value) {
+    const text = String(value ?? '').replace(/\u00a0/g, ' ');
+    const lines = normalizedCardLines(text);
+    const detailLines = lines.filter((line) => (
+        /\p{L}{2}/u.test(line)
+        && !isStudentCardLabel(line)
+        && !/(?:stud\.?\s*n[o0]|student\s*(?:id|n[o0]|number))/i.test(line)
+        && !extractStudentNumber(line)
+    ));
+    const courseIndex = detailLines.findIndex(isStudentCardCourseLine);
+    const course = courseIndex >= 0 ? detailLines[courseIndex] : '';
+    const nameLines = detailLines.filter((line, index) => index !== courseIndex);
+    const fullName = nameLines.at(-1) ?? '';
+    const studentNumber = extractStudentNumber(text);
+
+    return {
+        studentNumber,
+        fullName,
+        course,
+        email: buildCampusEmail(fullName, studentNumber),
+    };
+}
+
+export function extractStudentCardBackDetails(value) {
+    const text = String(value ?? '').replace(/\u00a0/g, ' ');
+    const lines = normalizedCardLines(text);
+    const emergencyLine = lines.findIndex((line) => /in\s+case.*emergency|emergency/i.test(line));
+    const emergencyText = emergencyLine >= 0 ? lines.slice(emergencyLine + 1).join('\n') : '';
+    const emergencyContactName = emergencyText
+        .split(/\r?\n/)
+        .find((line) => /\p{L}{2}/u.test(line) && !isStudentCardLabel(line) && !/contact\s*person/i.test(line) && !/\d/.test(line)) ?? '';
+    const emergencyPhone = extractPhoneNumbers(emergencyText)[0] ?? '';
+    const personalContactText = emergencyLine >= 0 ? lines.slice(0, emergencyLine).join('\n') : text;
+    const contactNumber = extractPhoneNumbers(personalContactText)[0] ?? '';
+
+    return {
+        contactNumber,
+        emergencyContact: [emergencyContactName, emergencyPhone].filter(Boolean).join(' · '),
+    };
+}
+
+function normalizedCardLines(value) {
+    return String(value ?? '')
+        .split(/\r?\n/)
+        .map((line) => line.replace(/[|{}\[\]]/g, ' ').replace(/\s+/g, ' ').trim())
+        .filter(Boolean);
+}
+
+function isStudentCardLabel(value) {
+    return /(?:NAVOTAS|POLYTECHNIC|INTEGRATED\s+COMPUTER|COMPUTER\s+SOCIETY|SIGNATURE|VALIDATION|STUD(?:ENT)?\s*(?:ID|N[O0]|NUMBER)|CONTACT|EMERGENCY|NOTIFY|COLLEGE)/i.test(value);
+}
+
+function isStudentCardCourseLine(value) {
+    return /\b(?:associate|bachelor|master|diploma|certificate|information\s+systems?|computer\s+science|engineering|technology|education|business|accountancy|hospitality|tourism|automotive|electronics)\b/i.test(value);
+}
+
+function extractPhoneNumbers(value) {
+    return [...String(value ?? '').matchAll(/(?:\+?\d[\d\s().-]{6,}\d)/g)]
+        .map((match) => match[0].replace(/[Oo]/g, '0').replace(/[^\d+]/g, ''))
+        .filter((number) => number.replace(/\D/g, '').length >= 8 && number.replace(/\D/g, '').length <= 15);
+}
+
+export function cropStudentCardPortrait(source) {
+    if (!(source instanceof HTMLCanvasElement)) {
+        return null;
+    }
+
+    const cardAspectRatio = source.width / source.height;
+    if (source.width < 1 || source.height < 1) {
+        return null;
+    }
+
+    const isPortraitCardFrame = cardAspectRatio >= 0.54 && cardAspectRatio <= 0.67;
+    const cropSize = isPortraitCardFrame
+        ? Math.min(source.width * 0.5, source.height * 0.3)
+        : Math.min(source.width * 0.34, source.height * 0.3);
+    const cropX = (source.width - cropSize) / 2;
+    const portraitCenterY = source.height * (isPortraitCardFrame ? 0.39 : 0.54);
+    const cropY = Math.max(0, Math.min(source.height - cropSize, portraitCenterY - cropSize / 2));
+
+    const portrait = document.createElement('canvas');
+    portrait.width = 512;
+    portrait.height = 512;
+    const context = portrait.getContext('2d');
+    if (!context) {
+        return null;
+    }
+
+    context.imageSmoothingEnabled = true;
+    context.imageSmoothingQuality = 'high';
+    context.drawImage(
+        source,
+        Math.round(cropX),
+        Math.round(cropY),
+        Math.round(cropSize),
+        Math.round(cropSize),
+        0,
+        0,
+        portrait.width,
+        portrait.height,
+    );
+
+    return portrait;
+}
+
 async function getOcrWorker(setStatus) {
     if (!ocrWorkerPromise) {
         ocrWorkerPromise = import('tesseract.js').then(({ createWorker }) => createWorker('eng', 1, {
@@ -55,7 +180,7 @@ async function getOcrWorker(setStatus) {
                 }
 
                 if (status === 'recognizing text' && Number.isFinite(progress)) {
-                    setStatus(`Reading ID number on this device… ${Math.round(progress * 100)}%`);
+                    setStatus(`Reading ID details on this device… ${Math.round(progress * 100)}%`);
                 }
             },
         }));
@@ -64,7 +189,7 @@ async function getOcrWorker(setStatus) {
     return ocrWorkerPromise;
 }
 
-async function prepareImage(source) {
+async function createSourceCanvas(source) {
     let drawable = source;
     let objectUrl;
 
@@ -87,16 +212,14 @@ async function prepareImage(source) {
         canvas.width = Math.max(1, Math.round(width * scale));
         canvas.height = Math.max(1, Math.round(height * scale));
 
-        const context = canvas.getContext('2d', { willReadFrequently: true });
+        const context = canvas.getContext('2d');
         if (!context) {
             throw new Error('Image processing is unavailable in this browser.');
         }
 
         context.imageSmoothingEnabled = true;
         context.imageSmoothingQuality = 'high';
-        context.filter = 'grayscale(1) contrast(1.25)';
         context.drawImage(drawable, 0, 0, canvas.width, canvas.height);
-        context.filter = 'none';
 
         return canvas;
     } finally {
@@ -106,7 +229,71 @@ async function prepareImage(source) {
     }
 }
 
-export function initStudentIdScanner(root, onExtracted = () => {}) {
+function cropStudentCardFrame(sourceCanvas) {
+    const aspectRatio = sourceCanvas.width / sourceCanvas.height;
+    if (aspectRatio >= 0.54 && aspectRatio <= 0.67) {
+        return sourceCanvas;
+    }
+
+    const cropWidth = sourceCanvas.width * 0.52;
+    const cropHeight = Math.min(sourceCanvas.height * 0.66, cropWidth / 0.6);
+    const cropX = (sourceCanvas.width - cropWidth) / 2;
+    const cropY = Math.max(0, Math.min(sourceCanvas.height - cropHeight, sourceCanvas.height * 0.29));
+    const frame = document.createElement('canvas');
+    frame.width = Math.round(cropWidth);
+    frame.height = Math.round(cropHeight);
+    const context = frame.getContext('2d');
+    if (!context) {
+        return sourceCanvas;
+    }
+
+    context.imageSmoothingEnabled = true;
+    context.imageSmoothingQuality = 'high';
+    context.drawImage(sourceCanvas, cropX, cropY, cropWidth, cropHeight, 0, 0, frame.width, frame.height);
+
+    return frame;
+}
+
+function cropStudentCardCourseBand(cardCanvas) {
+    const band = document.createElement('canvas');
+    const bandY = Math.round(cardCanvas.height * 0.59);
+    const bandHeight = Math.round(cardCanvas.height * 0.08);
+    const scale = 2;
+    band.width = Math.round(cardCanvas.width * scale);
+    band.height = Math.round(bandHeight * scale);
+
+    const context = band.getContext('2d');
+    if (!context) {
+        return cardCanvas;
+    }
+
+    context.imageSmoothingEnabled = true;
+    context.imageSmoothingQuality = 'high';
+    context.drawImage(cardCanvas, 0, bandY, cardCanvas.width, bandHeight, 0, 0, band.width, band.height);
+
+    return band;
+}
+
+function prepareOcrImage(sourceCanvas) {
+    const image = document.createElement('canvas');
+    image.width = sourceCanvas.width;
+    image.height = sourceCanvas.height;
+
+    const context = image.getContext('2d', { willReadFrequently: true });
+    if (!context) {
+        throw new Error('Image processing is unavailable in this browser.');
+    }
+
+    context.imageSmoothingEnabled = true;
+    context.imageSmoothingQuality = 'high';
+    context.filter = 'grayscale(1) contrast(1.25)';
+    context.drawImage(sourceCanvas, 0, 0, image.width, image.height);
+    context.filter = 'none';
+
+    return image;
+}
+
+export function initStudentIdScanner(root, onExtracted = () => {}, onRecognized = () => {}) {
     if (!(root instanceof HTMLElement)) {
         return { start: async () => {}, stop: () => {}, destroy: () => {} };
     }
@@ -119,6 +306,12 @@ export function initStudentIdScanner(root, onExtracted = () => {}) {
     const studentNumberInput = root.querySelector('[data-student-id-number]');
     const studentNumberDisplay = root.querySelector('[data-student-id-number-display]');
     const frame = root.querySelector('[data-student-id-frame]');
+    const progressSteps = root.querySelectorAll('[data-student-id-step]');
+    const guideTitle = root.querySelector('[data-student-id-guide-title]');
+    const guideHint = root.querySelector('[data-student-id-guide-hint]');
+    const uploadLabel = root.querySelector('[data-student-id-upload-label]');
+    const frameVideo = root.querySelector('[data-student-id-video]');
+    let currentSide = 'front';
     let stream = null;
     let barcodeDetector = null;
     let scanTimer = null;
@@ -132,9 +325,44 @@ export function initStudentIdScanner(root, onExtracted = () => {}) {
         }
     }
 
+    function updateSide(side, updateStatus = true) {
+        currentSide = side;
+        progressSteps.forEach((step) => {
+            if (step.dataset.studentIdStep === side) {
+                step.setAttribute('aria-current', 'step');
+            } else {
+                step.removeAttribute('aria-current');
+            }
+            step.classList.toggle('is-current', step.dataset.studentIdStep === side);
+        });
+
+        if (guideTitle) {
+            guideTitle.textContent = side === 'front' ? 'Front of Organizational ID' : 'Back of Organizational ID';
+        }
+        if (guideHint) {
+            guideHint.textContent = side === 'front'
+                ? 'Keep your name, course, and student number readable'
+                : 'Keep contact numbers and emergency details readable';
+        }
+        if (uploadLabel) {
+            uploadLabel.textContent = `Choose ${side} ID photo`;
+        }
+        if (captureButton) {
+            captureButton.textContent = `Capture & read ${side} ID`;
+        }
+        if (frameVideo) {
+            frameVideo.setAttribute('aria-label', `${side === 'front' ? 'Front' : 'Back'} of Organizational ID camera preview`);
+        }
+        if (updateStatus) {
+            setStatus(side === 'front'
+                ? 'Scan the front for your name, course, student number, and portrait.'
+                : 'Scan the back for your contact and emergency contact details.');
+        }
+    }
+
     async function reportStudentNumber(value, source) {
         const studentNumber = extractStudentNumber(value);
-        if (!studentNumber) {
+        if (!studentNumber || (currentSide === 'back' && !studentNumber.startsWith('CVRLOGIN:'))) {
             return false;
         }
 
@@ -146,8 +374,8 @@ export function initStudentIdScanner(root, onExtracted = () => {}) {
         }
 
         setStatus(studentNumber.startsWith('CVRLOGIN:')
-            ? 'Account QR read. Enter your password in email sign-in to continue.'
-            : 'Student ID number read. Continue to fill it into registration.');
+            ? 'Account QR read. Request a one-time code from your campus inbox to continue without a password.'
+            : 'Student ID number read. Capture the front to read your name, course, and portrait.');
         await stop();
         await onExtracted(studentNumber, source);
 
@@ -194,8 +422,27 @@ export function initStudentIdScanner(root, onExtracted = () => {}) {
         isDetectingBarcode = true;
         try {
             const codes = await barcodeDetector.detect(video);
-            const value = codes.find((code) => code.rawValue)?.rawValue;
-            if (value && await reportStudentNumber(value, 'barcode')) {
+            const accountQr = currentSide === 'front'
+                ? codes.find((code) => /^CVRLOGIN:/i.test(String(code.rawValue ?? '')))?.rawValue
+                : undefined;
+            if (accountQr && await reportStudentNumber(accountQr, 'barcode')) {
+                return;
+            }
+
+            const studentIdBarcode = currentSide === 'front' && codes.find((code) => {
+                const value = String(code.rawValue ?? '');
+                return value && !/^CVRLOGIN:/i.test(value) && extractStudentNumber(value);
+            });
+            if (studentIdBarcode) {
+                const studentNumber = extractStudentNumber(studentIdBarcode.rawValue);
+                if (studentNumberInput) {
+                    studentNumberInput.value = studentNumber;
+                }
+                if (studentNumberDisplay) {
+                    studentNumberDisplay.textContent = studentNumber;
+                }
+                barcodeDetector = null;
+                setStatus('Student number found. Capture the front to read your name, course, and portrait.');
                 return;
             }
         } catch {
@@ -266,8 +513,8 @@ export function initStudentIdScanner(root, onExtracted = () => {}) {
                 captureButton.disabled = false;
             }
             setStatus(barcodeDetector
-                ? 'Scanning the front for a barcode. For printed text, tap Capture & read ID.'
-                : 'Camera ready. Capture the front of the ID to read its number.');
+                ? `Scanning the ${currentSide} for a barcode. For printed details, tap Capture & read this side.`
+                : `Camera ready. Capture the ${currentSide} of the ID to read its details.`);
             scheduleBarcodeScan();
         } catch (error) {
             await stop();
@@ -292,19 +539,26 @@ export function initStudentIdScanner(root, onExtracted = () => {}) {
         if (uploadInput) {
             uploadInput.disabled = true;
         }
-        setStatus('Checking for a sign-in QR, then reading the ID on this device…');
+        setStatus(`Reading the ${currentSide} of the ID on this device…`);
 
         try {
-            const image = await prepareImage(source);
+            const scannedSide = currentSide;
+            const sourceImage = await createSourceCanvas(source);
+            const cardImage = cropStudentCardFrame(sourceImage);
+            const image = prepareOcrImage(cardImage);
             const detector = barcodeDetector ?? await createBarcodeDetector();
+            let barcodeStudentNumberRead = false;
 
-            if (detector) {
+            if (detector && scannedSide === 'front') {
                 try {
                     const codes = await detector.detect(image);
                     const match = codes.find((code) => extractStudentNumber(code.rawValue));
 
                     if (match && await reportStudentNumber(match.rawValue, 'barcode')) {
-                        return;
+                        barcodeStudentNumberRead = true;
+                        if (/^CVRLOGIN:/i.test(String(match.rawValue ?? '').trim())) {
+                            return;
+                        }
                     }
                 } catch {
                     // Continue with local OCR when this image cannot be decoded as a barcode.
@@ -312,14 +566,31 @@ export function initStudentIdScanner(root, onExtracted = () => {}) {
             }
 
             const worker = await getOcrWorker(setStatus);
-            await worker.setParameters({
-                tessedit_char_whitelist: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789- ',
-                tessedit_pageseg_mode: '11',
-            });
+            await worker.setParameters({ tessedit_pageseg_mode: '11' });
             const result = await worker.recognize(image);
-            const wasRead = await reportStudentNumber(result.data.text, 'ocr');
-            if (!wasRead) {
-                setStatus('Student ID number not found. Try a clearer photo of the front.');
+            let recognizedText = result.data.text;
+            if (scannedSide === 'front' && !extractStudentCardFrontDetails(recognizedText).course) {
+                const courseImage = prepareOcrImage(cropStudentCardCourseBand(cardImage));
+                await worker.setParameters({ tessedit_pageseg_mode: '6' });
+                const courseResult = await worker.recognize(courseImage);
+                let courseLine = normalizedCardLines(courseResult.data.text).find(isStudentCardCourseLine);
+                if (!courseLine) {
+                    const fullImageResult = await worker.recognize(prepareOcrImage(sourceImage));
+                    courseLine = normalizedCardLines(fullImageResult.data.text).find(isStudentCardCourseLine);
+                }
+                if (courseLine) {
+                    recognizedText = `${recognizedText}\n${courseLine}`;
+                }
+                await worker.setParameters({ tessedit_pageseg_mode: '11' });
+            }
+
+            const wasRead = scannedSide === 'front'
+                && (barcodeStudentNumberRead || await reportStudentNumber(recognizedText, 'ocr'));
+            await onRecognized({ text: recognizedText, image: cardImage, side: scannedSide, source: 'ocr' });
+            if (scannedSide === 'back') {
+                setStatus('Back scan complete. Review your contact details before continuing.');
+            } else if (!wasRead && !studentNumberInput?.value) {
+                setStatus('Student number not found on the front. Try a clearer front scan.');
             }
         } catch {
             if (ocrWorkerPromise) {
@@ -339,6 +610,7 @@ export function initStudentIdScanner(root, onExtracted = () => {}) {
             if (uploadInput) {
                 uploadInput.disabled = false;
             }
+            updateSide(currentSide, false);
         }
     }
 
@@ -348,17 +620,39 @@ export function initStudentIdScanner(root, onExtracted = () => {}) {
             return;
         }
 
+        const guide = frame?.querySelector('.scanner-corner');
+        const videoRect = video.getBoundingClientRect();
+        const guideRect = guide?.getBoundingClientRect();
+        const sourceWidth = video.videoWidth;
+        const sourceHeight = video.videoHeight;
+        const fitScale = Math.max(videoRect.width / sourceWidth, videoRect.height / sourceHeight);
+        const displayedWidth = sourceWidth * fitScale;
+        const displayedHeight = sourceHeight * fitScale;
+        const cropOffsetX = (displayedWidth - videoRect.width) / 2;
+        const cropOffsetY = (displayedHeight - videoRect.height) / 2;
+        const cropX = guideRect
+            ? Math.max(0, (guideRect.left - videoRect.left + cropOffsetX) / fitScale)
+            : 0;
+        const cropY = guideRect
+            ? Math.max(0, (guideRect.top - videoRect.top + cropOffsetY) / fitScale)
+            : 0;
+        const cropWidth = guideRect
+            ? Math.min(sourceWidth - cropX, guideRect.width / fitScale)
+            : sourceWidth;
+        const cropHeight = guideRect
+            ? Math.min(sourceHeight - cropY, guideRect.height / fitScale)
+            : sourceHeight;
+        const scale = Math.min(1, 1800 / Math.max(cropWidth, cropHeight));
         const canvas = document.createElement('canvas');
-        const scale = Math.min(1, 1800 / Math.max(video.videoWidth, video.videoHeight));
-        canvas.width = Math.max(1, Math.round(video.videoWidth * scale));
-        canvas.height = Math.max(1, Math.round(video.videoHeight * scale));
+        canvas.width = Math.max(1, Math.round(cropWidth * scale));
+        canvas.height = Math.max(1, Math.round(cropHeight * scale));
         const context = canvas.getContext('2d');
         if (!context) {
             setStatus('Image capture is unavailable. Choose a clear ID image instead.');
             return;
         }
 
-        context.drawImage(video, 0, 0, canvas.width, canvas.height);
+        context.drawImage(video, cropX, cropY, cropWidth, cropHeight, 0, 0, canvas.width, canvas.height);
         await stop();
         await recognizeImage(canvas);
     }
@@ -411,6 +705,14 @@ export function initStudentIdScanner(root, onExtracted = () => {}) {
     return {
         start,
         stop,
+        setSide(side) {
+            if (side !== 'front' && side !== 'back') {
+                return;
+            }
+
+            void stop();
+            updateSide(side);
+        },
         async destroy() {
             isDestroyed = true;
             await stop();

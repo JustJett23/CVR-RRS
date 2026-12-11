@@ -56,7 +56,12 @@ class AdminMfaService
 
     public function verifySetupCode(string $secret, string $code): bool
     {
-        return $this->matchingCounter($secret, $code, intdiv(now()->timestamp, self::PERIOD_SECONDS)) !== null;
+        return $this->setupCounter($secret, $code) !== null;
+    }
+
+    public function setupCounter(string $secret, string $code): ?int
+    {
+        return $this->matchingCounter($secret, $code, intdiv(now()->timestamp, self::PERIOD_SECONDS));
     }
 
     public function verifyAndConsumeCode(User $user, string $code): bool

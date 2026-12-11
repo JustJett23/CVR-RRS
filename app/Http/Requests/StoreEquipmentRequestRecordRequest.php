@@ -12,7 +12,15 @@ class StoreEquipmentRequestRecordRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return $this->user()?->is_active === true;
+        return $this->user()?->is_active === true
+            && in_array($this->user()?->role, [
+                'student',
+                'organization_leader',
+                'org_leader',
+                'professor',
+                'faculty',
+                'staff',
+            ], true);
     }
 
     /**

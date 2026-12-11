@@ -5,6 +5,7 @@ namespace App\Http\Requests;
 use App\Models\Reservation;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class UpdateReservationRequest extends FormRequest
 {
@@ -33,6 +34,7 @@ class UpdateReservationRequest extends FormRequest
             'room_id' => ['required', 'integer', 'exists:rooms,id'],
             'purpose' => ['required', 'string', 'max:255'],
             'organization_name' => ['nullable', 'string', 'max:255'],
+            'faculty_name' => [Rule::requiredIf($this->user()?->role === 'student'), 'nullable', 'string', 'max:255'],
             'starts_at' => ['required', 'date', 'after:now'],
             'ends_at' => ['required', 'date', 'after:starts_at'],
             'notes' => ['nullable', 'string', 'max:2000'],

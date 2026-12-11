@@ -11,6 +11,7 @@
         @endif
         @if(session('status'))<div class="notice-panel" role="status">{{ session('status') }}</div>@endif
         @if($errors->any())<div class="notice-panel" role="alert">Please review the highlighted account details.</div>@endif
+
         <form class="content-panel settings-form" action="{{ route('settings.update') }}" method="post">
             @csrf @method('PUT')
             <div class="content-panel-heading"><div><p class="eyebrow">ACCOUNT</p><h2>Profile and preferences</h2></div></div>
@@ -20,11 +21,6 @@
                 <label class="filter-field" for="settings-course"><span>Course</span><input id="settings-course" name="course" value="{{ old('course', auth()->user()->course) }}" autocomplete="organization-title"></label>
                 <label class="filter-field" for="settings-contact"><span>Contact number</span><input id="settings-contact" name="contact_number" value="{{ old('contact_number', auth()->user()->contact_number) }}" autocomplete="tel"></label>
             </div>
-            <fieldset class="settings-group"><legend>Change password</legend>
-                <label class="filter-field" for="current-password"><span>Current password</span><input id="current-password" name="current_password" type="password" autocomplete="current-password"></label>
-                <label class="filter-field" for="new-password"><span>New password (15 characters minimum)</span><input id="new-password" name="new_password" type="password" minlength="15" maxlength="128" autocomplete="new-password"><small>Use a long, unique passphrase. Common or breached passwords are rejected.</small></label>
-                <label class="filter-field" for="new-password-confirmation"><span>Confirm new password</span><input id="new-password-confirmation" name="new_password_confirmation" type="password" minlength="15" maxlength="128" autocomplete="new-password"></label>
-            </fieldset>
             <fieldset class="settings-group"><legend>Notifications</legend>
                 @foreach(['in_app_notifications' => 'In-app alerts', 'reservation_updates' => 'Reservation status updates', 'equipment_updates' => 'Equipment request updates'] as $key => $label)
                     <label><input type="hidden" name="preferences[{{ $key }}]" value="0"><input type="checkbox" name="preferences[{{ $key }}]" value="1" @checked(old('preferences.'.$key, auth()->user()->preferences[$key] ?? true))>{{ $label }}</label>
@@ -36,13 +32,13 @@
                     data-store-url="{{ route('browser-push-subscriptions.store') }}"
                     data-destroy-url="{{ route('browser-push-subscriptions.destroy') }}"
                     data-service-worker-url="{{ url('/service-worker.js') }}">
-                    <label><input type="hidden" name="preferences[push_notifications]" value="0"><input type="checkbox" name="preferences[push_notifications]" value="1" data-browser-push-preference @checked(old('preferences.push_notifications', auth()->user()->preferences['push_notifications'] ?? false)) @disabled(!$browserPushConfigured)>Browser push notifications</label>
-                    <p>Allow this browser to show reservation and equipment updates when CVR is closed. This permission is separate from Remember me.</p>
                     @if ($browserPushConfigured)
+                        <label><input type="hidden" name="preferences[push_notifications]" value="0"><input type="checkbox" name="preferences[push_notifications]" value="1" data-browser-push-preference @checked(old('preferences.push_notifications', auth()->user()->preferences['push_notifications'] ?? false))>Browser push notifications</label>
+                        <p>Turn this on to let this browser show reservation and equipment updates when CVR is closed.</p>
                         <button class="secondary-button" type="button" data-browser-push-toggle>Enable on this device</button>
-                        <p role="status" aria-live="polite" data-browser-push-status>Use the button to allow browser notifications.</p>
+                        <p role="status" aria-live="polite" data-browser-push-status>Choose the checkbox or button to allow browser notifications.</p>
                     @else
-                        <p role="status">Browser notifications need VAPID keys configured by the site administrator.</p>
+                        <p class="browser-push-unavailable" role="note">Browser notifications are not available on this site yet. Contact campus support to enable them.</p>
                     @endif
                 </div>
             </fieldset>
@@ -51,5 +47,57 @@
             @endif
             <button class="primary-button" type="submit">Save settings</button>
         </form>
+
+        <section class="content-panel settings-security-card" aria-labelledby="settings-security-title">
+            <div class="content-panel-heading"><div><p class="eyebrow">ACCOUNT SECURITY</p><h2 id="settings-security-title">Sign-in protection</h2></div></div>
+            <p>Use an authenticator app to require a time-based code after your password or emailed sign-in code.</p>
+            @if ($mfaEnabled)
+                <p class="security-state is-enabled" role="status">Authenticator verification is enabled for this account.</p>
+                @if ($mfaRequired)
+                    <p class="availability-note">Administrator accounts must keep multi-factor authentication enabled.</p>
+                @else
+                    <details class="settings-disclosure">
+                        <summary>Turn off multi-factor authentication</summary>
+                        <form class="stack-form settings-password-form" action="{{ route('settings.mfa.disable') }}" method="post">
+                            @csrf @method('DELETE')
+                            <label class="filter-field"><span>Current password</span><input name="current_password" type="password" autocomplete="current-password" required></label>
+                            <label class="filter-field"><span>Authenticator or recovery code</span><input name="code" type="text" autocomplete="one-time-code" required></label>
+                            @error('code')<p class="form-error" role="alert">{{ $message }}</p>@enderror
+                            <button class="secondary-button" type="submit">Turn off authenticator</button>
+                        </form>
+                    </details>
+                @endif
+            @elseif ($mfaRequired)
+                <p class="availability-note">Multi-factor authentication is required for administrator accounts and will be set up at sign-in.</p>
+            @else
+                <form class="stack-form settings-password-form" action="{{ route('settings.mfa.begin') }}" method="post">
+                    @csrf
+                    <label class="filter-field"><span>Confirm your current password</span><input name="current_password" type="password" autocomplete="current-password" required></label>
+                    @error('current_password')<p class="form-error" role="alert">{{ $message }}</p>@enderror
+                    <button class="secondary-button" type="submit">Set up an authenticator</button>
+                </form>
+            @endif
+        </section>
+
+        <details class="content-panel settings-disclosure settings-password-disclosure">
+            <summary>Change password</summary>
+            <p>Confirm your current password before choosing a new one.</p>
+            <form class="stack-form settings-password-form" action="{{ route('settings.password.update') }}" method="post">
+                @csrf @method('PUT')
+                <label class="filter-field" for="current-password"><span>Current password</span><input id="current-password" name="current_password" type="password" autocomplete="current-password" required></label>
+                <label class="filter-field" for="new-password"><span>New password</span><input id="new-password" name="new_password" type="password" minlength="15" maxlength="128" autocomplete="new-password" data-password-input required></label>
+                <ul class="password-requirements" data-password-requirements aria-label="Password requirements">
+                    <li data-password-rule="length"><span class="password-rule-icon" aria-hidden="true">×</span><span>At least 15 characters</span></li>
+                    <li data-password-rule="uppercase"><span class="password-rule-icon" aria-hidden="true">×</span><span>At least 1 uppercase letter</span></li>
+                    <li data-password-rule="number"><span class="password-rule-icon" aria-hidden="true">×</span><span>At least 1 number</span></li>
+                    <li data-password-rule="special"><span class="password-rule-icon" aria-hidden="true">×</span><span>At least 1 special character</span></li>
+                </ul>
+                <p class="sr-only" data-password-status aria-live="polite"></p>
+                <label class="filter-field" for="new-password-confirmation"><span>Confirm new password</span><input id="new-password-confirmation" name="new_password_confirmation" type="password" minlength="15" maxlength="128" autocomplete="new-password" data-password-confirmation required></label>
+                <p class="password-match" data-password-match role="status" aria-live="polite" hidden></p>
+                @error('new_password')<p class="form-error" role="alert">{{ $message }}</p>@enderror
+                <button class="secondary-button" type="submit">Change password</button>
+            </form>
+        </details>
     </main>
 </x-layouts.app>

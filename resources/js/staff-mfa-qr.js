@@ -23,12 +23,22 @@ if (qrCanvas) {
         QRCode.toCanvas(qrCanvas, provisioningUri, {
             width: 240,
             margin: 2,
-            errorCorrectionLevel: 'M',
+            errorCorrectionLevel: 'H',
             color: {
                 dark: '#27323B',
                 light: '#FFFFFF',
             },
         }).then(() => {
+            const context = qrCanvas.getContext('2d');
+            const campusMark = new Image();
+            campusMark.onload = () => {
+                const logoSize = 38;
+                const logoPosition = (qrCanvas.width - logoSize) / 2;
+                context.fillStyle = '#FFFFFF';
+                context.fillRect(logoPosition - 3, logoPosition - 3, logoSize + 6, logoSize + 6);
+                context.drawImage(campusMark, logoPosition, logoPosition, logoSize, logoSize);
+            };
+            campusMark.src = qrCanvas.dataset.campusMarkUrl;
             qrCanvas.hidden = false;
 
             if (statusMessage) {

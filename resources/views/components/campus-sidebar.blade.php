@@ -27,7 +27,9 @@
         <div class="nav-group">
             <p class="nav-heading">Operations</p>
             <a class="nav-link {{ $active === 'equipment' ? 'is-current' : '' }}" href="{{ route('equipment') }}" title="Equipment" @if ($active === 'equipment') aria-current="page" @endif><span class="nav-glyph" aria-hidden="true"><x-icon name="package" /></span><span class="nav-label">Equipment</span></a>
-            <a class="nav-link {{ $active === 'equipment-requests' ? 'is-current' : '' }}" href="{{ route('equipment-requests') }}" title="Equipment Requests" @if ($active === 'equipment-requests') aria-current="page" @endif><span class="nav-glyph" aria-hidden="true"><x-icon name="list-checks" /></span><span class="nav-label">Equipment Requests</span></a>
+            @if (in_array(auth()->user()->role, ['admin', 'creator'], true))
+                <a class="nav-link {{ $active === 'equipment-requests' ? 'is-current' : '' }}" href="{{ route('equipment-requests') }}" title="Equipment Requests" @if ($active === 'equipment-requests') aria-current="page" @endif><span class="nav-glyph" aria-hidden="true"><x-icon name="list-checks" /></span><span class="nav-label">Equipment Requests</span></a>
+            @endif
         </div>
 
         @if ($isStaff)

@@ -4,7 +4,6 @@ namespace App\Http\Requests;
 
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rules\Password;
 
 class UpdateAccountSettingsRequest extends FormRequest
 {
@@ -33,9 +32,6 @@ class UpdateAccountSettingsRequest extends FormRequest
             'preferences.equipment_updates' => ['sometimes', 'boolean'],
             'preferences.push_notifications' => ['sometimes', 'boolean'],
             'preferences.default_duration_minutes' => ['sometimes', 'integer', 'min:30', 'max:480'],
-            'current_password' => ['nullable', 'required_with:new_password', 'current_password'],
-            'new_password' => ['nullable', 'required_with:new_password_confirmation', 'string', Password::defaults(), 'confirmed'],
-            'new_password_confirmation' => ['nullable', 'required_with:new_password', 'same:new_password'],
         ];
     }
 }

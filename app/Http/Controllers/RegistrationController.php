@@ -4,10 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\RegisterStudentRequest;
 use App\Http\Requests\VerifyStudentRegistrationRequest;
-use App\Models\StudentRosterEntry;
 use App\Models\User;
 use App\Notifications\RegistrationVerificationCodeNotification;
 use App\Services\UserNotificationService;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -33,39 +33,54 @@ class RegistrationController extends Controller
     public function store(RegisterStudentRequest $request): RedirectResponse
     {
         $validated = $request->validated();
+        $expectedEmail = $this->buildCampusEmail($validated['full_name'], $validated['student_number']);
+        if ($expectedEmail === '' || ! hash_equals($expectedEmail, Str::lower($validated['email']))) {
+            return back()
+                ->withErrors(['email' => 'Use the institutional email generated from your name and student number.'])
+                ->withInput($this->registrationInput($request));
+        }
+
         $studentNumberLookup = User::studentNumberLookup($validated['student_number']);
         $emailLookup = User::emailLookup($validated['email']);
-        $entry = StudentRosterEntry::query()
-            ->active()
-            ->where('student_number_lookup', $studentNumberLookup)
-            ->where('campus_email_lookup', $emailLookup)
-            ->first();
+        try {
+            $accountExists = User::query()
+                ->where('student_number_lookup', $studentNumberLookup)
+                ->orWhere('email_lookup', $emailLookup)
+                ->exists();
+        } catch (QueryException $exception) {
+            report($exception);
 
-        $accountExists = User::query()
-            ->where('student_number_lookup', $studentNumberLookup)
-            ->orWhere('email_lookup', $emailLookup)
-            ->exists();
-
-        if (! $entry instanceof StudentRosterEntry || $accountExists) {
             return back()
-                ->withErrors(['student_number' => 'The details do not match an unused active campus roster record. Contact campus support if you need help.'])
-                ->withInput($request->only(['student_number', 'email', 'contact_number', 'emergency_contact']));
+                ->withErrors(['registration' => 'Registration is temporarily unavailable. Please try again later.'])
+                ->withInput($this->registrationInput($request));
+        }
+
+        if ($accountExists) {
+            return back()
+                ->withErrors(['student_number' => 'An account already exists for this student number or institutional email.'])
+                ->withInput($this->registrationInput($request));
         }
 
         $code = (string) random_int(100000, 999999);
         try {
-            Notification::route('mail', $entry->campus_email)
+            Notification::route('mail', $validated['email'])
                 ->notify(new RegistrationVerificationCodeNotification($code));
-        } catch (Throwable) {
+        } catch (Throwable $exception) {
+            report($exception);
+
             return back()
                 ->withErrors(['email' => 'The verification email could not be sent. Try again later or contact campus support.'])
-                ->withInput($request->only(['student_number', 'email', 'contact_number', 'emergency_contact']));
+                ->withInput($this->registrationInput($request));
         }
 
         $photo = $request->file('profile_photo');
         $pending = [
             'student_number_lookup' => $studentNumberLookup,
             'email_lookup' => $emailLookup,
+            'student_number' => $validated['student_number'],
+            'full_name' => $validated['full_name'],
+            'email' => $validated['email'],
+            'course' => $validated['course'],
             'password_hash' => Hash::make($validated['password']),
             'contact_number' => $validated['contact_number'] ?? null,
             'emergency_contact' => $validated['emergency_contact'] ?? null,
@@ -79,7 +94,7 @@ class RegistrationController extends Controller
         $request->session()->put(self::PENDING_REGISTRATION_KEY, $this->encryptPendingRegistration($pending));
 
         return redirect()->route('register.verify')
-            ->with('status', 'A verification code was sent to the campus email on your roster.');
+            ->with('status', 'A verification code was sent to your institutional email.');
     }
 
     public function verifyForm(Request $request): View|RedirectResponse
@@ -121,25 +136,30 @@ class RegistrationController extends Controller
             return back()->withErrors(['code' => 'That code is incorrect or expired. Check the email and try again.']);
         }
 
-        $entry = StudentRosterEntry::query()
-            ->active()
-            ->where('student_number_lookup', $pending['student_number_lookup'] ?? '')
-            ->where('campus_email_lookup', $pending['email_lookup'] ?? '')
-            ->first();
+        try {
+            $accountExists = User::query()
+                ->where('student_number_lookup', $pending['student_number_lookup'] ?? '')
+                ->orWhere('email_lookup', $pending['email_lookup'] ?? '')
+                ->exists();
+        } catch (QueryException $exception) {
+            report($exception);
 
-        if (! $entry instanceof StudentRosterEntry) {
-            $request->session()->forget(self::PENDING_REGISTRATION_KEY);
-
-            return redirect()->route('register')->withErrors(['registration' => 'The campus roster record is no longer active. Contact campus support.']);
+            return back()->withErrors(['registration' => 'Registration is temporarily unavailable. Please try again later.']);
         }
 
-        $user = DB::transaction(function () use ($entry, $pending, $notifications): User {
+        if ($accountExists) {
+            $request->session()->forget(self::PENDING_REGISTRATION_KEY);
+
+            return redirect()->route('register')->withErrors(['registration' => 'An account already exists for this student number or institutional email.']);
+        }
+
+        $user = DB::transaction(function () use ($pending, $notifications): User {
             $user = User::query()->create([
-                'name' => $entry->full_name,
-                'email' => $entry->campus_email,
-                'student_number' => $entry->student_number,
-                'course' => $entry->course,
-                'organization_id' => $entry->organization_name,
+                'name' => $pending['full_name'],
+                'email' => $pending['email'],
+                'student_number' => $pending['student_number'],
+                'course' => $pending['course'],
+                'organization_id' => null,
                 'contact_number' => $pending['contact_number'] ?? null,
                 'emergency_contact' => $pending['emergency_contact'] ?? null,
                 'password' => $pending['password_hash'],
@@ -164,7 +184,7 @@ class RegistrationController extends Controller
                 $user,
                 'account.onboarding',
                 'Complete your account setup',
-                'Your profile photo is set from registration. Download your sign-in QR from Profile; it fills your account ID and still requires your password. Review your details and optional contact information under Profile. Change your password in Settings if campus support gave you a temporary one.',
+                'Your profile photo is set from registration. Download your sign-in QR from Profile to start passwordless sign-in; a one-time code is sent to your campus inbox. Review your details and optional contact information under Profile. Change your password in Settings if campus support gave you a temporary one.',
                 ['profile_url' => route('profile', absolute: false)],
             );
 
@@ -203,6 +223,38 @@ class RegistrationController extends Controller
     private function encryptPendingRegistration(array $pending): string
     {
         return Crypt::encryptString(json_encode($pending, JSON_THROW_ON_ERROR));
+    }
+
+    /** @return array<string, mixed> */
+    private function registrationInput(RegisterStudentRequest $request): array
+    {
+        return $request->safe()->only([
+            'student_number',
+            'full_name',
+            'course',
+            'email',
+            'contact_number',
+            'emergency_contact',
+        ]);
+    }
+
+    private function buildCampusEmail(string $fullName, string $studentNumber): string
+    {
+        $nameParts = preg_match_all('/[a-z0-9]+/i', Str::ascii(Str::lower($fullName)), $matches) === false
+            ? []
+            : $matches[0];
+        $suffixes = ['jr', 'sr', 'ii', 'iii', 'iv'];
+        $nameParts = array_values(array_filter($nameParts, static fn (string $part): bool => ! in_array(Str::lower($part), $suffixes, true)));
+        $studentId = preg_replace('/[^a-z0-9]/i', '', $studentNumber) ?? '';
+
+        if (count($nameParts) < 2 || $studentId === '') {
+            return '';
+        }
+
+        $initials = Str::lower(substr($nameParts[0], 0, 1).substr($nameParts[1], 0, 1));
+        $surname = Str::lower($nameParts[array_key_last($nameParts)]);
+
+        return "{$initials}{$surname}".Str::lower($studentId).'@navotaspolytechniccollege.edu.ph';
     }
 
     private function newSignInIdentifier(): string

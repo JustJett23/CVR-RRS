@@ -16,6 +16,14 @@ class UpdateEquipmentRequestRecordRequest extends FormRequest
         $equipmentRequest = $this->route('equipmentRequest');
 
         return $this->user()?->is_active === true
+            && in_array($this->user()?->role, [
+                'student',
+                'organization_leader',
+                'org_leader',
+                'professor',
+                'faculty',
+                'staff',
+            ], true)
             && $equipmentRequest instanceof EquipmentRequest
             && $equipmentRequest->requested_by === $this->user()->getKey()
             && $equipmentRequest->status === 'pending';

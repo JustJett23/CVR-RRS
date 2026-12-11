@@ -1,4 +1,10 @@
-import { initStudentIdScanner } from './student-id-scanner.js';
+import {
+    buildCampusEmail,
+    cropStudentCardPortrait,
+    extractStudentCardBackDetails,
+    extractStudentCardFrontDetails,
+    initStudentIdScanner,
+} from './student-id-scanner.js';
 import { qrCodeSvg } from './qr-code.js';
 
 async function parseJsonResponse(response, { allowAuthenticationErrors = false } = {}) {
@@ -56,6 +62,22 @@ if (signInQr && signInQrDownload) {
         signInQrDownload.disabled = true;
     }
 }
+
+const profilePhotoDialog = document.querySelector('[data-profile-photo-dialog]');
+const profilePhotoOpen = document.querySelector('[data-profile-photo-open]');
+const profilePhotoClose = document.querySelector('[data-profile-photo-close]');
+const profilePhotoChoose = document.querySelector('[data-profile-photo-choose]');
+const profilePhotoInput = document.querySelector('[data-profile-photo-input]');
+const profilePhotoSave = document.querySelector('[data-profile-photo-save]');
+
+profilePhotoOpen?.addEventListener('click', () => profilePhotoDialog?.showModal());
+profilePhotoClose?.addEventListener('click', () => profilePhotoDialog?.close());
+profilePhotoChoose?.addEventListener('click', () => profilePhotoInput?.click());
+profilePhotoInput?.addEventListener('change', () => {
+    if (profilePhotoInput.files?.length) {
+        profilePhotoSave.hidden = false;
+    }
+});
 
 if (landingOrbit) {
     [
@@ -624,37 +646,380 @@ reservationForm?.elements.ends_at?.addEventListener('input', () => {
 });
 
 const studentIdScanner = document.querySelector('[data-student-id-scanner]');
+let studentIdScannerController = null;
+const registrationPrefillStorageKey = 'npc-registration-prefill';
+const registrationRetryDraftStorageKey = 'npc-registration-retry-draft';
 
 if (studentIdScanner) {
     const studentNumberInput = studentIdScanner.querySelector('[data-student-id-number]');
     const studentNumberDisplay = studentIdScanner.querySelector('[data-student-id-number-display]');
     const studentIdStatus = studentIdScanner.querySelector('[data-student-id-status]');
+    const studentNumberReadout = studentIdScanner.querySelector('[data-student-id-number-readout]');
     const submitButton = document.querySelector('#student-id-form button[type="submit"]');
-    const scanner = initStudentIdScanner(studentIdScanner, (studentNumber) => {
+    const studentIdForm = document.querySelector('#student-id-form');
+    const registrationPrefill = {
+        fullName: '',
+        course: '',
+        email: '',
+        contactNumber: '',
+        emergencyContact: '',
+        portraitData: '',
+        frontScanned: false,
+        backScanned: false,
+    };
+    const updateContinueButton = () => {
+        studentIdScanner.querySelectorAll('[data-student-id-step]').forEach((step) => {
+            const side = step.dataset.studentIdStep;
+            const isComplete = registrationPrefill[side === 'front' ? 'frontScanned' : 'backScanned'];
+            step.classList.toggle('is-complete', isComplete);
+            const index = step.querySelector('[data-student-id-step-index]');
+            const state = step.querySelector('[data-student-id-step-state]');
+            if (index) {
+                index.textContent = isComplete ? '✓' : (side === 'front' ? '1' : '2');
+            }
+            if (state) {
+                state.textContent = isComplete ? 'Complete' : 'Required';
+            }
+        });
+
+        if (submitButton) {
+            submitButton.disabled = !(studentNumberInput?.value && registrationPrefill.frontScanned && registrationPrefill.backScanned);
+        }
+    };
+
+    studentIdScannerController = initStudentIdScanner(studentIdScanner, (studentNumber) => {
         studentNumberInput.value = studentNumber;
         studentNumberDisplay.textContent = studentNumber || 'Not scanned';
         if (studentNumber.startsWith('CVRLOGIN:')) {
-            const loginForm = document.querySelector('#login-form');
-            const loginIdentifier = loginForm?.elements.email;
             const loginToggle = document.querySelector('[data-email-login-toggle]');
             const loginPanel = document.querySelector('#email-login-panel');
+            const passwordlessPanel = document.querySelector('.auth-passwordless-panel');
+            const passwordlessIdentifier = passwordlessPanel?.querySelector('[name="identifier"]');
 
-            if (loginIdentifier && loginPanel) {
-                loginIdentifier.value = studentNumber;
+            if (passwordlessIdentifier && loginPanel) {
+                passwordlessIdentifier.value = studentNumber;
                 loginPanel.hidden = false;
                 loginToggle?.setAttribute('aria-expanded', 'true');
                 loginToggle?.querySelector('span')?.replaceChildren('Hide email sign-in');
-                loginIdentifier.focus();
+                if (passwordlessPanel) {
+                    passwordlessPanel.open = true;
+                    passwordlessPanel.scrollIntoView({ block: 'center', behavior: 'smooth' });
+                }
+                passwordlessIdentifier.focus({ preventScroll: true });
             }
 
-            submitButton.disabled = true;
-            studentIdStatus.textContent = 'Account QR read. Enter your password in email sign-in to continue.';
+            if (submitButton) {
+                submitButton.disabled = true;
+            }
+            studentIdStatus.textContent = 'Account QR read. Request a one-time code from your campus inbox to sign in without a password.';
             return;
         }
 
-        submitButton.disabled = !studentNumber;
+        updateContinueButton();
+        studentIdStatus.textContent = 'Student number detected. Capture the front to confirm it and read your details.';
+    }, async ({ text, image, side }) => {
+        if (/^CVRLOGIN:/i.test(String(text ?? '').trim())) {
+            return;
+        }
+
+        if (side === 'front') {
+            const details = extractStudentCardFrontDetails(text);
+            registrationPrefill.fullName = details.fullName || registrationPrefill.fullName;
+            registrationPrefill.course = details.course || registrationPrefill.course;
+
+            if (details.studentNumber && !details.studentNumber.startsWith('CVRLOGIN:')) {
+                studentNumberInput.value = details.studentNumber;
+                studentNumberDisplay.textContent = details.studentNumber;
+            }
+
+            const campusEmail = buildCampusEmail(registrationPrefill.fullName, studentNumberInput?.value);
+            if (campusEmail) {
+                registrationPrefill.email = campusEmail;
+            }
+
+            const portrait = cropStudentCardPortrait(image);
+            if (portrait) {
+                const photoBlob = await new Promise((resolve) => portrait.toBlob(resolve, 'image/jpeg', 0.88));
+                if (photoBlob && photoBlob.size <= 2 * 1024 * 1024) {
+                    registrationPrefill.portraitData = portrait.toDataURL('image/jpeg', 0.88);
+                } else {
+                    registrationPrefill.portraitData = '';
+                }
+            }
+
+            registrationPrefill.frontScanned = Boolean(studentNumberInput?.value && !studentNumberInput.value.startsWith('CVRLOGIN:'));
+            if (registrationPrefill.frontScanned) {
+                studentIdScanner.setAttribute('data-student-id-front-complete', 'true');
+                if (studentNumberReadout) {
+                    studentNumberReadout.hidden = true;
+                }
+                studentIdScannerController?.setSide('back');
+                studentIdStatus.textContent = 'Front scan complete. Scan the back side next.';
+            } else {
+                studentIdStatus.textContent = 'Student number not found on the front. Try a clearer front scan; both sides are required.';
+            }
+            updateContinueButton();
+            return;
+        }
+
+        const details = extractStudentCardBackDetails(text);
+        if (details.contactNumber) {
+            registrationPrefill.contactNumber = details.contactNumber;
+        }
+        if (details.emergencyContact) {
+            registrationPrefill.emergencyContact = details.emergencyContact;
+        }
+        registrationPrefill.backScanned = true;
+        updateContinueButton();
+        studentIdStatus.textContent = 'Back scan complete. Both sides are ready; continue to verify your details.';
+    });
+
+    studentIdForm?.addEventListener('submit', (event) => {
+        try {
+            sessionStorage.setItem(registrationPrefillStorageKey, JSON.stringify({
+                studentNumber: studentNumberInput?.value ?? '',
+                fullName: registrationPrefill.fullName,
+                course: registrationPrefill.course,
+                email: registrationPrefill.email,
+                contactNumber: registrationPrefill.contactNumber,
+                emergencyContact: registrationPrefill.emergencyContact,
+                portraitData: registrationPrefill.portraitData,
+            }));
+        } catch {
+            event.preventDefault();
+            studentIdStatus.textContent = 'The scan could not be passed to registration. Allow site storage, then try again.';
+        }
     });
 }
+
+const registrationForm = document.querySelector('[data-student-registration-form]');
+if (registrationForm) {
+    let registrationPrefill = null;
+    let registrationRetryDraft = null;
+    try {
+        const storedPrefill = sessionStorage.getItem(registrationPrefillStorageKey);
+        if (storedPrefill) {
+            registrationPrefill = JSON.parse(storedPrefill);
+            sessionStorage.removeItem(registrationPrefillStorageKey);
+        }
+    } catch {
+        try {
+            sessionStorage.removeItem(registrationPrefillStorageKey);
+        } catch {
+            // Site storage can be disabled by the browser.
+        }
+    }
+
+    try {
+        const retryDraft = sessionStorage.getItem(registrationRetryDraftStorageKey);
+        if (registrationForm.dataset.registrationRetry === 'true' && retryDraft) {
+            registrationRetryDraft = JSON.parse(retryDraft);
+        }
+        sessionStorage.removeItem(registrationRetryDraftStorageKey);
+    } catch {
+        try {
+            sessionStorage.removeItem(registrationRetryDraftStorageKey);
+        } catch {
+            // Site storage can be disabled by the browser.
+        }
+    }
+
+    const setFieldValue = (name, value) => {
+        const field = registrationForm.querySelector(`[name="${name}"]`);
+        if (field && typeof value === 'string' && value.trim()) {
+            field.value = value;
+        }
+    };
+
+    if (registrationRetryDraft && typeof registrationRetryDraft === 'object') {
+        setFieldValue('student_number', registrationRetryDraft.student_number);
+        setFieldValue('full_name', registrationRetryDraft.full_name);
+        setFieldValue('course', registrationRetryDraft.course);
+        setFieldValue('email', registrationRetryDraft.email);
+        setFieldValue('contact_number', registrationRetryDraft.contact_number);
+        setFieldValue('emergency_contact', registrationRetryDraft.emergency_contact);
+    }
+
+    if (registrationPrefill && typeof registrationPrefill === 'object') {
+        setFieldValue('student_number', registrationPrefill.studentNumber);
+        setFieldValue('full_name', registrationPrefill.fullName);
+        setFieldValue('course', registrationPrefill.course);
+        setFieldValue('email', registrationPrefill.email);
+        setFieldValue('contact_number', registrationPrefill.contactNumber);
+        setFieldValue('emergency_contact', registrationPrefill.emergencyContact);
+    }
+
+    const fullNameInput = registrationForm.querySelector('[data-registration-name]');
+    const firstNameInput = registrationForm.querySelector('[data-registration-first-name]');
+    const middleNameInput = registrationForm.querySelector('[data-registration-middle-name]');
+    const lastNameInput = registrationForm.querySelector('[data-registration-last-name]');
+    const studentNumberField = registrationForm.querySelector('[name="student_number"]');
+    const emailField = registrationForm.querySelector('[name="email"]');
+    const namePartFields = [firstNameInput, middleNameInput, lastNameInput].filter(Boolean);
+    const setNameParts = (fullName) => {
+        const parts = String(fullName ?? '').trim().split(/\s+/).filter(Boolean);
+        const middleInitialIndex = parts.findIndex((part, index) => (
+            index > 0
+            && index < parts.length - 1
+            && /^\p{L}\.?$/u.test(part)
+        ));
+
+        if (middleInitialIndex >= 0) {
+            if (firstNameInput) {
+                firstNameInput.value = parts.slice(0, middleInitialIndex).join(' ');
+            }
+            if (middleNameInput) {
+                middleNameInput.value = parts[middleInitialIndex];
+            }
+            if (lastNameInput) {
+                lastNameInput.value = parts.slice(middleInitialIndex + 1).join(' ');
+            }
+
+            return;
+        }
+
+        if (firstNameInput) {
+            firstNameInput.value = parts.shift() ?? '';
+        }
+        if (lastNameInput) {
+            lastNameInput.value = parts.length > 0 ? parts.pop() : '';
+        }
+        if (middleNameInput) {
+            middleNameInput.value = parts.join(' ');
+        }
+    };
+    const syncStudentIdentity = () => {
+        const fullName = [firstNameInput?.value, middleNameInput?.value, lastNameInput?.value]
+            .map((part) => String(part ?? '').trim())
+            .filter(Boolean)
+            .join(' ');
+
+        if (fullNameInput) {
+            fullNameInput.value = fullName;
+        }
+        if (emailField) {
+            emailField.value = buildCampusEmail(fullName, studentNumberField?.value);
+        }
+    };
+
+    setNameParts(fullNameInput?.value);
+    syncStudentIdentity();
+    namePartFields.forEach((field) => field.addEventListener('input', syncStudentIdentity));
+    studentNumberField?.addEventListener('input', syncStudentIdentity);
+
+    const photoInput = registrationForm.querySelector('[data-registration-photo]');
+    const photoStatus = registrationForm.querySelector('[data-registration-photo-status]');
+    const restorePhoto = async (photoData, filename) => {
+        if (typeof photoData !== 'string' || !photoData.startsWith('data:image/')) {
+            return;
+        }
+
+        try {
+            const [metadata, encodedPhoto] = photoData.split(',', 2);
+            const mimeType = metadata.match(/^data:(image\/(?:jpeg|png|webp));base64$/i)?.[1];
+            if (!photoInput || !mimeType || !encodedPhoto) {
+                throw new Error('The profile photo could not be decoded.');
+            }
+
+            const binaryPhoto = window.atob(encodedPhoto);
+            const photoBytes = Uint8Array.from(binaryPhoto, (character) => character.charCodeAt(0));
+            const photoBlob = new Blob([photoBytes], { type: mimeType });
+            if (photoBlob.size > 2 * 1024 * 1024) {
+                throw new Error('The profile photo is too large to attach.');
+            }
+
+            const photoFile = new File([photoBlob], filename, { type: mimeType });
+            const transfer = new DataTransfer();
+            transfer.items.add(photoFile);
+            photoInput.files = transfer.files;
+            if (photoStatus) {
+                photoStatus.textContent = filename === 'student-id-portrait.jpg'
+                    ? 'Profile photo restored from the front ID scan. You can choose another image here.'
+                    : 'Profile photo restored for this retry.';
+            }
+        } catch {
+            if (photoStatus) {
+                photoStatus.textContent = 'The photo could not be restored. Choose a profile picture to continue.';
+            }
+        }
+    };
+
+    if (registrationRetryDraft?.photoData) {
+        restorePhoto(registrationRetryDraft.photoData, registrationRetryDraft.photoFilename || 'registration-photo.jpg');
+    } else if (registrationPrefill && typeof registrationPrefill.portraitData === 'string') {
+        restorePhoto(registrationPrefill.portraitData, 'student-id-portrait.jpg');
+    }
+
+    registrationForm.addEventListener('submit', (event) => {
+        if (registrationForm.dataset.retryDraftSaving === 'true') {
+            return;
+        }
+
+        event.preventDefault();
+        registrationForm.dataset.retryDraftSaving = 'true';
+        const submitButton = registrationForm.querySelector('[type="submit"]');
+        if (submitButton) {
+            submitButton.disabled = true;
+        }
+
+        const photoFile = photoInput?.files?.[0];
+        const readPhoto = photoFile
+            ? new Promise((resolve) => {
+                const reader = new FileReader();
+                reader.addEventListener('load', () => resolve(typeof reader.result === 'string' ? reader.result : ''));
+                reader.addEventListener('error', () => resolve(''));
+                reader.readAsDataURL(photoFile);
+            })
+            : Promise.resolve('');
+
+        void readPhoto.then((photoData) => {
+            try {
+                sessionStorage.setItem(registrationRetryDraftStorageKey, JSON.stringify({
+                    student_number: studentNumberField?.value ?? '',
+                    full_name: fullNameInput?.value ?? '',
+                    course: registrationForm.querySelector('[name="course"]')?.value ?? '',
+                    email: emailField?.value ?? '',
+                    contact_number: registrationForm.querySelector('[name="contact_number"]')?.value ?? '',
+                    emergency_contact: registrationForm.querySelector('[name="emergency_contact"]')?.value ?? '',
+                    photoData,
+                    photoFilename: photoFile?.name ?? '',
+                }));
+            } catch {
+                // A failed retry can still be submitted if browser storage is unavailable.
+            }
+
+            HTMLFormElement.prototype.submit.call(registrationForm);
+        });
+    });
+}
+
+if (document.querySelector('[data-registration-verification-page]')) {
+    try {
+        sessionStorage.removeItem(registrationRetryDraftStorageKey);
+    } catch {
+        // Site storage can be disabled by the browser.
+    }
+}
+
+const authAudienceButtons = document.querySelectorAll('[data-auth-audience]');
+const authAudiencePanels = document.querySelectorAll('[data-auth-audience-panel]');
+
+authAudienceButtons.forEach((button) => {
+    button.addEventListener('click', () => {
+        const selectedAudience = button.dataset.authAudience;
+
+        authAudienceButtons.forEach((option) => {
+            option.setAttribute('aria-pressed', String(option === button));
+        });
+        authAudiencePanels.forEach((panel) => {
+            panel.hidden = panel.dataset.authAudiencePanel !== selectedAudience;
+        });
+
+        if (selectedAudience === 'staff') {
+            void studentIdScannerController?.stop();
+        }
+    });
+});
 
 const emailLoginToggle = document.querySelector('[data-email-login-toggle]');
 const emailLoginPanel = document.querySelector('#email-login-panel');
@@ -821,6 +1186,11 @@ if (reservationList) {
             status.className = `reservation-state ${reservation.status === 'pending' ? 'is-pending' : ''}`;
             status.textContent = reservation.status[0].toUpperCase() + reservation.status.slice(1);
             details.append(title, schedule, status);
+            if (reservation.faculty_name) {
+                const faculty = document.createElement('span');
+                faculty.textContent = `For ${reservation.faculty_name}`;
+                details.append(faculty);
+            }
 
             const actions = document.createElement('div');
             actions.className = 'reservation-actions';
@@ -920,6 +1290,7 @@ if (reservationList) {
             editForm.elements.room_id.value = reservation.room_id;
             editForm.elements.purpose.value = reservation.purpose;
             editForm.elements.organization_name.value = reservation.organization_name || '';
+            if (editForm.elements.faculty_name) editForm.elements.faculty_name.value = reservation.faculty_name || '';
             editForm.elements.starts_at.value = new Date(new Date(reservation.starts_at).getTime() - new Date(reservation.starts_at).getTimezoneOffset() * 60000).toISOString().slice(0, 16);
             editForm.elements.ends_at.value = new Date(new Date(reservation.ends_at).getTime() - new Date(reservation.ends_at).getTimezoneOffset() * 60000).toISOString().slice(0, 16);
             editForm.elements.notes.value = reservation.notes || '';
@@ -2259,12 +2630,18 @@ if (directoryMessage && directoryGrid) {
     const passwordMatch = document.querySelector('[data-password-match]');
     const requirementChecks = {
         length: (value) => Array.from(value).length >= 15,
+        uppercase: (value) => /[A-Z]/.test(value),
+        number: (value) => /[0-9]/.test(value),
+        special: (value) => /[^A-Za-z0-9]/.test(value),
     };
+    const requirementNames = Array.from(passwordRequirementList.querySelectorAll('[data-password-rule]'))
+        .map((rule) => rule.dataset.passwordRule)
+        .filter((name) => Object.hasOwn(requirementChecks, name));
     let previousRequirementState = '';
 
     const updatePasswordFeedback = () => {
         const value = passwordInput.value;
-        const state = Object.entries(requirementChecks).map(([name, check]) => [name, check(value)]);
+        const state = requirementNames.map((name) => [name, requirementChecks[name](value)]);
 
         for (const [name, isValid] of state) {
             const rule = passwordRequirementList.querySelector(`[data-password-rule="${name}"]`);
@@ -2389,52 +2766,75 @@ if (directoryMessage && directoryGrid) {
         }
     };
 
-    toggle.addEventListener('click', async () => {
+    const disablePush = async () => {
+        if (!subscription) {
+            pushEnabled = false;
+            setStatus('Browser notifications will be turned off for this account when you save settings.');
+            return;
+        }
+
+        const result = await sendSubscription('DELETE', settings.dataset.destroyUrl, { endpoint: subscription.endpoint });
+        await subscription.unsubscribe();
+        subscription = null;
+        preference.checked = result.enabled;
+        pushEnabled = result.enabled;
+        setStatus(result.enabled
+            ? 'Browser notifications are off on this device. Other registered devices can still receive alerts.'
+            : 'Browser notifications are turned off.');
+        updateButton();
+    };
+
+    const enablePush = async () => {
+        if (!('Notification' in window) || !('serviceWorker' in navigator) || !('PushManager' in window)) {
+            throw new Error('This browser does not support push notifications.');
+        }
+
+        const permission = Notification.permission === 'granted'
+            ? 'granted'
+            : await Notification.requestPermission();
+
+        if (permission !== 'granted') {
+            throw new Error(permission === 'denied'
+                ? 'Notifications are blocked for this site. Allow them in your browser settings to enable alerts.'
+                : 'Allow notifications in the browser prompt to enable alerts.');
+        }
+
+        registration ??= await navigator.serviceWorker.register(settings.dataset.serviceWorkerUrl, { scope: '/' });
+        subscription ??= await registration.pushManager.getSubscription();
+        subscription ??= await registration.pushManager.subscribe({
+            userVisibleOnly: true,
+            applicationServerKey: decodeApplicationServerKey(settings.dataset.publicKey),
+        });
+
+        await sendSubscription('POST', settings.dataset.storeUrl, subscription.toJSON());
+        preference.checked = true;
+        pushEnabled = true;
+        setStatus('Browser notifications are enabled on this device.');
+        updateButton();
+    };
+
+    const runPushUpdate = async (shouldEnable) => {
         toggle.disabled = true;
 
         try {
-            registration ??= await navigator.serviceWorker.register(settings.dataset.serviceWorkerUrl, { scope: '/' });
-            subscription ??= await registration.pushManager.getSubscription();
-
-            if (subscription && pushEnabled) {
-                const result = await sendSubscription('DELETE', settings.dataset.destroyUrl, { endpoint: subscription.endpoint });
-                await subscription.unsubscribe();
-                subscription = null;
-                preference.checked = result.enabled;
-                pushEnabled = result.enabled;
-                setStatus(result.enabled
-                    ? 'Browser notifications are off on this device. Other registered devices can still receive alerts.'
-                    : 'Browser notifications are turned off.');
-                updateButton();
-                return;
+            if (shouldEnable) {
+                await enablePush();
+            } else {
+                await disablePush();
             }
-
-            const permission = Notification.permission === 'granted'
-                ? 'granted'
-                : await Notification.requestPermission();
-
-            if (permission !== 'granted') {
-                setStatus(permission === 'denied'
-                    ? 'Notifications are blocked for this site. Allow them in your browser settings to enable alerts.'
-                    : 'Allow notifications in the browser prompt to enable alerts.');
-                return;
-            }
-
-            subscription ??= await registration.pushManager.subscribe({
-                    userVisibleOnly: true,
-                    applicationServerKey: decodeApplicationServerKey(settings.dataset.publicKey),
-                });
-
-            await sendSubscription('POST', settings.dataset.storeUrl, subscription.toJSON());
-            preference.checked = true;
-            pushEnabled = true;
-            setStatus('Browser notifications are enabled on this device.');
-            updateButton();
         } catch (error) {
+            preference.checked = pushEnabled;
             setStatus(error instanceof Error ? error.message : 'Browser notifications could not be updated.');
         } finally {
             toggle.disabled = false;
         }
+    };
+
+    toggle.addEventListener('click', () => {
+        void runPushUpdate(!(subscription && pushEnabled));
+    });
+    preference.addEventListener('change', () => {
+        void runPushUpdate(preference.checked);
     });
 
     loadExistingSubscription();

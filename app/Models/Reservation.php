@@ -13,13 +13,14 @@ class Reservation extends Model
     /** @use HasFactory<ReservationFactory> */
     use HasFactory;
 
-    protected $fillable = ['room_id', 'user_id', 'approved_by', 'reviewed_by', 'purpose', 'organization_name', 'starts_at', 'ends_at', 'status', 'notes', 'cancellation_reason', 'decision_reason', 'approved_at', 'reviewed_at'];
+    protected $fillable = ['room_id', 'user_id', 'approved_by', 'reviewed_by', 'purpose', 'organization_name', 'faculty_name', 'starts_at', 'ends_at', 'status', 'notes', 'cancellation_reason', 'decision_reason', 'approved_at', 'reviewed_at'];
 
     protected function casts(): array
     {
         return [
             'purpose' => 'encrypted',
             'organization_name' => 'encrypted',
+            'faculty_name' => 'encrypted',
             'notes' => 'encrypted',
             'cancellation_reason' => 'encrypted',
             'decision_reason' => 'encrypted',

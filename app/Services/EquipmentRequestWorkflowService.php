@@ -183,6 +183,12 @@ class EquipmentRequestWorkflowService
                 'reservation_id' => 'Choose one of your own upcoming approved room reservations.',
             ]);
         }
+
+        if ($user->role === 'student' && ! filled($reservation->faculty_name)) {
+            throw ValidationException::withMessages([
+                'reservation_id' => 'Student equipment requests must be attached to a room reservation made for a named faculty member.',
+            ]);
+        }
     }
 
     private function ensureEquipmentIsAvailableForRequest(Equipment $equipment, int $quantity): void

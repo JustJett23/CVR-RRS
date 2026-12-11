@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AccountMfaController;
 use App\Http\Controllers\Api\EquipmentInventoryController;
 use App\Http\Controllers\Api\EquipmentRequestController;
 use App\Http\Controllers\Api\HelpAssistantController;
@@ -53,6 +54,12 @@ Route::get('/admin/mfa/challenge', [AuthController::class, 'adminMfaChallenge'])
 Route::post('/admin/mfa/challenge', [AuthController::class, 'verifyAdminMfaChallenge'])->middleware('throttle:6,1')->name('admin.mfa.challenge.verify');
 
 Route::middleware('guest')->group(function (): void {
+    Route::post('/login/code', [AuthController::class, 'sendPasswordlessCode'])
+        ->middleware('throttle:5,1')
+        ->name('login.code.send');
+    Route::post('/login/code/verify', [AuthController::class, 'verifyPasswordlessCode'])
+        ->middleware('throttle:10,1')
+        ->name('login.code.verify');
     Route::get('/register', [RegistrationController::class, 'create'])->name('register');
     Route::post('/register', [RegistrationController::class, 'store'])->middleware('throttle:5,1')->name('register.store');
     Route::get('/register/verify', [RegistrationController::class, 'verifyForm'])->name('register.verify');
@@ -132,44 +139,70 @@ Route::middleware(['auth', 'active', 'security.version'])->group(function (): vo
         return view('pages.reservations', [
             'rooms' => $rooms,
             'isReservationReviewer' => in_array(Auth::user()->role, ['admin', 'creator'], true),
+            'isStudentReservationRequest' => Auth::user()->role === 'student',
         ]);
     })->name('reservations');
     Route::view('/schedule', 'pages.schedule')->name('schedule');
     Route::view('/availability', 'pages.availability')->name('availability');
     Route::get('/equipment', function (): View {
+        $user = Auth::user();
+        $isEquipmentReviewer = in_array($user->role, ['admin', 'creator'], true);
+        $canRequestEquipment = in_array($user->role, ['student', 'organization_leader', 'org_leader', 'professor', 'faculty', 'staff'], true);
+
         return view('pages.equipment', [
             'equipment' => Equipment::query()->where('status', 'active')->orderBy('category')->orderBy('name')->get(),
-            'canManageEquipment' => in_array(Auth::user()->role, ['admin', 'creator'], true),
+            'canManageEquipment' => $isEquipmentReviewer,
+            'canRequestEquipment' => $canRequestEquipment,
+            'reservations' => Reservation::query()
+                ->where('user_id', $user->getKey())
+                ->where('status', 'approved')
+                ->where('starts_at', '>', now())
+                ->when($user->role === 'student', fn ($query) => $query->whereNotNull('faculty_name'))
+                ->with('room')
+                ->orderBy('starts_at')
+                ->get(),
+            'equipmentRequests' => EquipmentRequest::query()
+                ->with(['equipment', 'reservation.room'])
+                ->when(! $isEquipmentReviewer, fn ($query) => $query->where('requested_by', $user->getKey()))
+                ->latest()
+                ->limit(20)
+                ->get(),
         ]);
     })->name('equipment');
     Route::get('/equipment-requests', function (): View {
-        $isEquipmentReviewer = in_array(Auth::user()->role, ['admin', 'creator'], true);
+        abort_unless(in_array(Auth::user()->role, ['admin', 'creator'], true), 404);
+
         $requests = EquipmentRequest::query()
             ->with(['equipment', 'reservation.room.floor.building'])
-            ->when(! $isEquipmentReviewer, fn ($query) => $query->where('requested_by', Auth::id()))
             ->latest()
             ->limit(20)
-            ->get();
-        $reservations = Reservation::query()
-            ->where('user_id', Auth::id())
-            ->where('status', 'approved')
-            ->where('starts_at', '>', now())
-            ->with(['room.floor.building'])
-            ->orderBy('starts_at')
             ->get();
 
         return view('pages.equipment-requests', [
             'requests' => $requests,
             'equipment' => Equipment::query()->where('status', 'active')->orderBy('name')->get(),
-            'reservations' => $reservations,
-            'isEquipmentReviewer' => $isEquipmentReviewer,
-            'canSubmitEquipmentRequests' => Auth::user()->role === 'student',
+            'reservations' => collect(),
+            'isEquipmentReviewer' => true,
+            'canSubmitEquipmentRequests' => false,
         ]);
     })->name('equipment-requests');
     Route::get('/reports', [InsightsController::class, 'reports'])->name('reports');
     Route::get('/activity-logs', [InsightsController::class, 'activityLogs'])->name('activity-logs');
     Route::get('/settings', [SettingsController::class, 'edit'])->name('settings');
     Route::put('/settings', [SettingsController::class, 'update'])->name('settings.update');
+    Route::put('/settings/password', [SettingsController::class, 'updatePassword'])
+        ->middleware('throttle:6,1')
+        ->name('settings.password.update');
+    Route::post('/settings/mfa/setup', [AccountMfaController::class, 'begin'])
+        ->middleware('throttle:6,1')
+        ->name('settings.mfa.begin');
+    Route::get('/settings/mfa/setup', [AccountMfaController::class, 'setup'])->name('settings.mfa.setup');
+    Route::post('/settings/mfa/setup/confirm', [AccountMfaController::class, 'confirm'])
+        ->middleware('throttle:6,1')
+        ->name('settings.mfa.confirm');
+    Route::delete('/settings/mfa', [AccountMfaController::class, 'disable'])
+        ->middleware('throttle:6,1')
+        ->name('settings.mfa.disable');
     Route::post('/browser-push-subscriptions', [BrowserPushSubscriptionController::class, 'store'])
         ->middleware('throttle:10,1')
         ->name('browser-push-subscriptions.store');

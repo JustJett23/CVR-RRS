@@ -20,10 +20,10 @@
         <section class="auth-layout" aria-labelledby="login-title">
             <div class="auth-primary-column">
                 <div class="auth-welcome">
-                    <p class="landing-kicker"><span></span> NPC STUDENT &amp; ORGANIZATION ACCESS</p>
+                    <p class="landing-kicker"><span></span> NPC STUDENTS, ORG LEADERS &amp; STAFF</p>
                     <h1 id="login-title">Welcome<br><em>back.</em></h1>
-                    <p>For active Navotas Polytechnic College students and members of recognized campus organizations.</p>
-                    <div class="auth-trust"><span><x-icon name="shield" /></span><small>Student IDs are checked against the campus roster before account access.</small></div>
+                    <p>For Navotas Polytechnic College students, organization leaders, faculty, and admins.</p>
+                    <div class="auth-trust"><span><x-icon name="shield" /></span><small>Student and organization leader accounts are created after confirming the generated campus email.</small></div>
                 </div>
 
                 <aside class="auth-quick-signin" aria-labelledby="email-login-title">
@@ -32,10 +32,10 @@
                         <h2 id="email-login-title">Quick sign-in</h2>
                         <p>Already have an account? Enter your institutional email or account QR ID and password.</p>
                     </div>
-                    <button class="secondary-button auth-email-toggle" type="button" data-email-login-toggle aria-expanded="false" aria-controls="email-login-panel">
+                    <button class="secondary-button auth-email-toggle" type="button" data-email-login-toggle aria-expanded="{{ $passwordlessLoginReady ? 'true' : 'false' }}" aria-controls="email-login-panel">
                         <span>Show email sign-in</span><span aria-hidden="true">＋</span>
                     </button>
-                    <div id="email-login-panel" class="auth-credentials-panel" hidden>
+                    <div id="email-login-panel" class="auth-credentials-panel" @if (! $passwordlessLoginReady) hidden @endif>
                         <p class="notice-panel" data-login-message role="alert" aria-live="assertive" hidden></p>
                         <form id="login-form" method="POST" action="{{ route('login.store', absolute: false) }}" data-dashboard-url="{{ route('dashboard', absolute: false) }}" class="stack-form">
                             @csrf
@@ -44,44 +44,88 @@
                             <label class="check-field"><input type="checkbox" name="remember" value="1"><span>Remember me</span></label>
                             <button class="primary-button" type="submit">Sign in <span aria-hidden="true">↗</span></button>
                         </form>
+                        @error('passwordless_code')<p class="form-error" role="alert">{{ $message }}</p>@enderror
                         <a class="auth-forgot-password" href="{{ route('password.request', ['change-email' => 1], absolute: false) }}">Forgot password?</a>
-                        <p class="auth-footnote">New student? <a href="{{ route('register', absolute: false) }}">Create an account with your campus record</a>.</p>
+                        <details class="auth-passwordless-panel" @if ($passwordlessLoginReady) open @endif>
+                            <summary>Sign in without a password</summary>
+                            <p>Use your campus email or account QR ID. A one-time code is sent to the institutional inbox; the QR itself is not a sign-in secret.</p>
+                            <form class="stack-form" method="POST" action="{{ route('login.code.send', absolute: false) }}">
+                                @csrf
+                                <label class="filter-field"><span>Institutional email or account QR ID</span><input type="text" name="identifier" value="{{ old('identifier') }}" autocomplete="username" maxlength="255" required></label>
+                                <button class="secondary-button" type="submit">Email me a sign-in code</button>
+                            </form>
+                            @if ($passwordlessLoginReady)
+                                <form class="stack-form" method="POST" action="{{ route('login.code.verify', absolute: false) }}">
+                                    @csrf
+                                    <label class="filter-field"><span>Six-digit sign-in code</span><input type="text" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></label>
+                                    <button class="primary-button" type="submit">Verify code and sign in</button>
+                                </form>
+                            @endif
+                        </details>
+                        <p class="auth-footnote">New student? <a href="#student-id-access">Scan your campus ID to create an account</a>.</p>
                     </div>
                 </aside>
             </div>
 
-            <section class="auth-scanner-section" aria-labelledby="student-id-title">
-                <div class="auth-form-heading">
-                    <p class="eyebrow">CAMPUS ACCESS</p>
-                    <h2 id="student-id-title">Scan a sign-in QR or student ID</h2>
-                    <p>Scan your downloadable account QR to fill your account ID, or scan your student ID to start registration. Your password is always required.</p>
+            <section class="auth-scanner-section" aria-label="ID scanning options">
+                <div class="auth-audience-switcher" role="group" aria-label="Choose account type">
+                    <button class="auth-audience-option" type="button" data-auth-audience="student" aria-controls="student-id-access" aria-pressed="true">Student / Org Leader</button>
+                    <button class="auth-audience-option" type="button" data-auth-audience="staff" aria-controls="staff-id-access" aria-pressed="false">Professor / Admin</button>
                 </div>
-                <p class="scanner-validation-message" data-id-verification-message role="alert" aria-live="assertive" hidden></p>
-                <form id="student-id-form" method="GET" action="{{ route('register', absolute: false) }}" class="stack-form">
-                    <div class="org-scanner" data-student-id-scanner>
-                        <div class="scanner-frame" data-student-id-frame>
-                            <video data-student-id-video playsinline muted aria-label="Account QR or campus ID camera preview"></video>
-                            <div class="scanner-placeholder">
-                                <span class="scanner-corner"></span>
-                                <x-icon name="scan" />
-                                <strong>QR or front of ID</strong>
-                                <small>Scan an account QR or show the student number</small>
-                            </div>
-                            <div class="scanner-line" aria-hidden="true"></div>
-                        </div>
-                        <p class="scanner-status" data-student-id-status role="status">Start the camera to scan a QR or campus ID.</p>
-                        <button class="secondary-button scanner-action" type="button" data-student-id-start>Start camera</button>
-                        <button class="secondary-button scanner-action" type="button" data-student-id-capture disabled>Capture &amp; read ID</button>
-                        <label class="secondary-button scanner-upload-action"><span>Choose QR or ID photo</span><input data-student-id-upload type="file" accept="image/*" capture="environment"></label>
-                        <div class="student-id-readout" aria-live="polite">
-                            <span>Detected account or student ID</span>
-                            <output data-student-id-number-display>Not scanned</output>
-                        </div>
-                        <input type="hidden" name="student_number" data-student-id-number>
-                        <button class="primary-button scanner-continue" type="submit" disabled>Continue to registration <span aria-hidden="true">↗</span></button>
-                        <p class="student-id-scan-note">The image stays on this device. A student ID only prefills registration; a profile QR only prefills sign-in.</p>
+
+                <div id="student-id-access" data-auth-audience-panel="student">
+                    <div class="auth-form-heading">
+                        <p class="eyebrow">CAMPUS ACCESS</p>
+                        <h2 id="student-id-title">Scan your Organizational ID</h2>
+                        <p>Students and organization leaders must scan both sides. The front reads your name, course, student number, campus email, and photo; the back reads your contact details. Review them on the next page.</p>
                     </div>
-                </form>
+                    <p class="scanner-validation-message" data-id-verification-message role="alert" aria-live="assertive" hidden></p>
+                    <form id="student-id-form" method="GET" action="{{ route('register', absolute: false) }}" class="stack-form">
+                        <div class="org-scanner" data-student-id-scanner>
+                            <div class="student-id-scan-progress" role="list" aria-label="Required ID scan steps">
+                                <div class="student-id-scan-step is-current" data-student-id-step="front" role="listitem" aria-current="step">
+                                    <span class="student-id-scan-step-index" data-student-id-step-index>1</span>
+                                    <span class="student-id-scan-step-copy"><strong>Front side</strong><small data-student-id-step-state>Required</small></span>
+                                </div>
+                                <div class="student-id-scan-step" data-student-id-step="back" role="listitem">
+                                    <span class="student-id-scan-step-index" data-student-id-step-index>2</span>
+                                    <span class="student-id-scan-step-copy"><strong>Back side</strong><small data-student-id-step-state>Required</small></span>
+                                </div>
+                            </div>
+                            <p class="student-id-scan-requirement" id="student-id-scan-requirement">Both sides are required. Continue unlocks after the front number is read and the back is scanned.</p>
+                            <div class="scanner-frame student-id-scanner-frame" data-student-id-frame>
+                                <video data-student-id-video playsinline muted aria-label="Front of Organizational ID camera preview"></video>
+                                <div class="scanner-placeholder">
+                                    <span class="scanner-corner"></span>
+                                    <div class="student-id-guide-copy">
+                                        <x-icon name="scan" />
+                                        <strong data-student-id-guide-title>Front of Organizational ID</strong>
+                                        <small data-student-id-guide-hint>Keep your name, course, and student number readable</small>
+                                    </div>
+                                </div>
+                                <div class="scanner-line" aria-hidden="true"></div>
+                            </div>
+                            <p class="scanner-status" data-student-id-status role="status">Start the camera to scan the front of your Organizational ID.</p>
+                            <button class="secondary-button scanner-action" type="button" data-student-id-start>Start camera</button>
+                            <button class="secondary-button scanner-action" type="button" data-student-id-capture disabled>Capture &amp; read front ID</button>
+                            <label class="secondary-button scanner-upload-action"><span data-student-id-upload-label>Choose front ID photo</span><input data-student-id-upload type="file" accept="image/*" capture="environment"></label>
+                            <div class="student-id-readout" data-student-id-number-readout aria-live="polite">
+                                <span>Detected student number</span>
+                                <output data-student-id-number-display>Not scanned</output>
+                            </div>
+                            <input type="hidden" data-student-id-number>
+                            <button class="primary-button scanner-continue" type="submit" aria-describedby="student-id-scan-requirement" disabled>Continue to verification <span aria-hidden="true">↗</span></button>
+                            <p class="student-id-scan-note">Faculty and admins can use Quick sign-in. Their ID scanner will be added when a staff ID template is available. Scan images stay on this device.</p>
+                        </div>
+                    </form>
+                </div>
+
+                <div id="staff-id-access" class="auth-staff-id-placeholder" data-auth-audience-panel="staff" hidden>
+                    <span class="staff-id-template-outline" aria-hidden="true"></span>
+                    <p class="eyebrow">FACULTY / ADMIN ACCESS</p>
+                    <h2>Faculty and admin access</h2>
+                    <p>There is no staff ID scanner until a faculty or admin ID sample is available. For now, sign in with your institutional email and password under Quick sign-in.</p>
+                </div>
             </section>
         </section>
     </main>

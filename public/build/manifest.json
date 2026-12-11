@@ -1,4 +1,8 @@
 {
+  "_browser-DHNK88jy.js": {
+    "file": "assets/browser-DHNK88jy.js",
+    "name": "browser"
+  },
   "_fonts-C9MNnjVw.css": {
     "file": "assets/fonts-C9MNnjVw.css",
     "src": "_fonts-C9MNnjVw.css"
@@ -27,17 +31,13 @@
     "file": "assets/instrument-sans-600-normal-B9e8oLYv.woff",
     "src": "_instrument-sans-600-normal-B9e8oLYv.woff"
   },
-  "_rolldown-runtime-C0FnF6B9.js": {
-    "file": "assets/rolldown-runtime-C0FnF6B9.js",
-    "name": "rolldown-runtime"
-  },
   "node_modules/tesseract.js/src/index.js": {
-    "file": "assets/src-SuYvKHvm.js",
+    "file": "assets/src-BC2lpeXk.js",
     "name": "src",
     "src": "node_modules/tesseract.js/src/index.js",
     "isDynamicEntry": true,
     "imports": [
-      "_rolldown-runtime-C0FnF6B9.js"
+      "_browser-DHNK88jy.js"
     ]
   },
   "node_modules/three/build/three.module.js": {
@@ -92,7 +92,7 @@
     ]
   },
   "resources/css/app.css": {
-    "file": "assets/app-B_v_4-9O.css",
+    "file": "assets/app-BaK4zeHE.css",
     "name": "app",
     "names": [
       "app.css"
@@ -101,12 +101,12 @@
     "isEntry": true
   },
   "resources/js/app.js": {
-    "file": "assets/app-1hgV5SAa.js",
+    "file": "assets/app-BQ0KUlxU.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,
     "imports": [
-      "_rolldown-runtime-C0FnF6B9.js"
+      "_browser-DHNK88jy.js"
     ],
     "dynamicImports": [
       "node_modules/tesseract.js/src/index.js",
@@ -116,12 +116,12 @@
     ]
   },
   "resources/js/staff-mfa-qr.js": {
-    "file": "assets/staff-mfa-qr-BX8-sH8L.js",
+    "file": "assets/staff-mfa-qr-jWGXdd_1.js",
     "name": "staff-mfa-qr",
     "src": "resources/js/staff-mfa-qr.js",
     "isEntry": true,
     "imports": [
-      "_rolldown-runtime-C0FnF6B9.js"
+      "_browser-DHNK88jy.js"
     ]
   }
 }

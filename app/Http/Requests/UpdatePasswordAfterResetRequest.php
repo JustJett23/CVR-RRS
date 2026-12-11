@@ -21,7 +21,7 @@ class UpdatePasswordAfterResetRequest extends FormRequest
                 'bail',
                 'required',
                 'string',
-                Password::defaults(),
+                Password::min(15)->max(128)->rules('regex:/[A-Z]/')->numbers()->symbols(),
                 'confirmed',
             ],
         ];
@@ -32,7 +32,6 @@ class UpdatePasswordAfterResetRequest extends FormRequest
         return [
             'password.min' => 'Use at least 15 characters. A longer passphrase is easier to remember and harder to guess.',
             'password.max' => 'Use no more than 128 characters.',
-            'password.uncompromised' => 'This password appears in known breach data. Choose a different password.',
             'password.confirmed' => 'The password confirmation does not match.',
         ];
     }

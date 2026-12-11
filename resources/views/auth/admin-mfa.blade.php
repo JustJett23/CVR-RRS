@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#27323B">
-    <title>Staff verification · CVR</title>
+    <title>Account verification · CVR</title>
     @vite(['resources/css/app.css', 'resources/js/app.js', 'resources/js/staff-mfa-qr.js'])
 </head>
 <body class="auth-body">
@@ -17,10 +17,10 @@
         <section class="auth-layout" aria-labelledby="admin-mfa-title">
             <div class="auth-primary-column">
                 <div class="auth-welcome">
-                    <p class="landing-kicker"><span></span> STAFF ACCOUNT SECURITY</p>
+                    <p class="landing-kicker"><span></span> ACCOUNT SECURITY</p>
                     @if ($phase === 'setup')
-                        <h1 id="admin-mfa-title">Protect your<br><em>staff access.</em></h1>
-                        <p>Admin and creator accounts must use an authenticator app before entering the workspace.</p>
+                        <h1 id="admin-mfa-title">Protect your<br><em>account.</em></h1>
+                        <p>Use an authenticator app to protect your campus account with a second sign-in check.</p>
                     @elseif ($phase === 'recovery-codes')
                         <h1 id="admin-mfa-title">Save your<br><em>recovery codes.</em></h1>
                         <p>Each code works once if you cannot access your authenticator. Store them somewhere private.</p>
@@ -31,16 +31,16 @@
                 </div>
             </div>
 
-            <section class="auth-scanner-section" aria-label="Staff multi-factor authentication">
+            <section class="auth-scanner-section" aria-label="Account multi-factor authentication">
                 @if ($phase === 'setup')
                     <div class="auth-form-heading">
                         <p class="eyebrow">AUTHENTICATOR SETUP</p>
                         <h2>Scan with your authenticator app</h2>
-                        <p>Scan this code with Google Authenticator, Microsoft Authenticator, 1Password, or another compatible app. It contains a private setup secret for this staff account.</p>
+                        <p>Scan this code with Google Authenticator, Microsoft Authenticator, 1Password, or another compatible app. It contains a private setup secret for this account.</p>
                     </div>
                     <div class="content-panel auth-mfa-qr-panel">
                         <p class="notice-panel" data-mfa-qr-status role="status">Preparing the authenticator QR code…</p>
-                        <canvas class="auth-mfa-qr" data-mfa-qr-canvas data-provisioning-uri="{{ $provisioningUri }}" width="240" height="240" role="img" aria-label="Private authenticator setup QR code" hidden></canvas>
+                        <canvas class="auth-mfa-qr" data-mfa-qr-canvas data-provisioning-uri="{{ $provisioningUri }}" data-campus-mark-url="{{ asset('images/campus-venue-engine-logo.svg') }}" width="240" height="240" role="img" aria-label="Private authenticator setup QR code with Campus Venue Engine logo" hidden></canvas>
                         <p class="notice-panel" data-mfa-qr-error role="alert" hidden>The QR code could not be generated. Open the manual setup option below.</p>
                     </div>
                     <details class="content-panel auth-mfa-manual-setup">
@@ -51,7 +51,7 @@
                     @if ($errors->any())
                         <p class="notice-panel" role="alert">{{ $errors->first('code') }}</p>
                     @endif
-                    <form class="stack-form" action="{{ route('admin.mfa.setup.confirm') }}" method="post">
+                    <form class="stack-form" action="{{ $isAccountMfaSetup ? route('settings.mfa.confirm') : route('admin.mfa.setup.confirm') }}" method="post">
                         @csrf
                         <label class="filter-field" for="admin-mfa-setup-code"><span>Authenticator code</span><input id="admin-mfa-setup-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" minlength="6" maxlength="6" required autofocus></label>
                         <button class="primary-button" type="submit">Confirm &amp; continue <span aria-hidden="true">↗</span></button>
@@ -62,7 +62,7 @@
                         <h2>Keep these private</h2>
                         <p>These codes are shown once. Each code can be used for one sign-in or sensitive account change.</p>
                     </div>
-                    <ul class="content-panel" aria-label="Staff recovery codes">
+                    <ul class="content-panel" aria-label="Account recovery codes">
                         @foreach ($recoveryCodes as $recoveryCode)
                             <li><code>{{ $recoveryCode }}</code></li>
                         @endforeach
@@ -72,7 +72,7 @@
                     <div class="auth-form-heading">
                         <p class="eyebrow">MULTI-FACTOR AUTHENTICATION</p>
                         <h2>Enter your verification code</h2>
-                        <p>You have to complete this check before staff access is granted.</p>
+                        <p>Complete this check before access is granted.</p>
                     </div>
                     @if ($errors->any())
                         <p class="notice-panel" role="alert">{{ $errors->first('code') }}</p>

@@ -19,6 +19,9 @@
             @auth
                 <form class="reservation-form stack-form" data-reservation-form data-default-duration="{{ auth()->user()->role === 'student' ? 120 : (auth()->user()->preferences['default_duration_minutes'] ?? 120) }}" data-endpoint="{{ route('api.reservations.store', absolute: false) }}" data-update-endpoint="{{ route('api.reservations.update', ['reservation' => '__record__'], absolute: false) }}">
                     @csrf
+                    @if ($isStudentReservationRequest)
+                        <div class="notice-panel reservation-faculty-note" role="note"><span class="notice-mark" aria-hidden="true">i</span><p>Students request rooms on behalf of a faculty member. The request stays pending until campus staff review it.</p></div>
+                    @endif
                     <div class="form-grid-two">
                         <label class="filter-field"><span>Room</span><select name="room_id" required><option value="">Choose a room</option>@foreach ($rooms as $room)<option value="{{ $room->id }}">{{ $room->code }} · {{ $room->name }} · Floor {{ $room->floor->number }}</option>@endforeach</select></label>
                         <label class="filter-field"><span>Purpose</span><input name="purpose" maxlength="255" required></label>
@@ -26,6 +29,9 @@
                         <label class="filter-field"><span>Ends</span><input type="datetime-local" name="ends_at" required></label>
                     </div>
                     <label class="filter-field"><span>Organization (optional)</span><input name="organization_name" maxlength="255"></label>
+                    @if ($isStudentReservationRequest)
+                        <label class="filter-field"><span>Faculty member this request is for</span><input name="faculty_name" maxlength="255" autocomplete="name" required><small>Enter the professor or staff member you are assisting.</small></label>
+                    @endif
                     <label class="filter-field"><span>Notes (optional)</span><textarea name="notes" rows="3" maxlength="2000"></textarea></label>
                     <p class="form-message" data-reservation-message role="status" aria-live="polite"></p>
                     <button class="primary-button" type="submit">Submit reservation request</button>

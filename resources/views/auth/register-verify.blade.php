@@ -9,7 +9,7 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="auth-body">
-    <main class="auth-screen">
+    <main class="auth-screen" data-registration-verification-page>
         <div class="auth-topbar">
             <a class="auth-back" href="{{ route('register', absolute: false) }}">← Back to registration</a>
             <div class="landing-brand"><img src="{{ asset('images/campus-venue-engine-logo.svg') }}" alt="" width="27" height="27"><span>Campus Venue Engine</span></div>
@@ -18,7 +18,7 @@
             <div class="auth-welcome">
                 <p class="landing-kicker"><span></span> EMAIL VERIFICATION</p>
                 <h1 id="verify-registration-title">One last<br><em>step.</em></h1>
-                <p>Enter the six-digit code sent to the campus email on your roster. The code expires after 10 minutes.</p>
+                <p>Enter the six-digit code sent to your institutional email. The code expires after 10 minutes.</p>
             </div>
             <form class="stack-form content-panel register-form" method="POST" action="{{ route('register.verify.store', absolute: false) }}">
                 @csrf

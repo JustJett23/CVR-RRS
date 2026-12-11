@@ -9,6 +9,12 @@
                     <div>
                         <h3>{{ $notification->title }}</h3>
                         <p>{{ $notification->message }}</p>
+                        @if (str_contains(strtolower($notification->title), 'complete your account setup'))
+                            <nav class="notification-item-links" aria-label="Account setup links">
+                                <a href="{{ route('profile') }}">Open Profile</a>
+                                <a href="{{ route('settings') }}">Open Settings</a>
+                            </nav>
+                        @endif
                         <time datetime="{{ $notification->created_at->toIso8601String() }}">{{ $notification->created_at->format('M j, Y g:i A') }}</time>
                     </div>
                     @if (! $notification->read_at)

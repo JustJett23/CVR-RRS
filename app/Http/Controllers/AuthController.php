@@ -3,27 +3,36 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\LoginRequest;
+use App\Http\Requests\SendPasswordlessLoginCodeRequest;
 use App\Http\Requests\StudentIdVerificationRequest;
+use App\Http\Requests\VerifyPasswordlessLoginCodeRequest;
 use App\Models\StudentRosterEntry;
 use App\Models\User;
+use App\Notifications\PasswordlessLoginCodeNotification;
 use App\Services\ActivityLogger;
 use App\Services\AdminMfaService;
+use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class AuthController extends Controller
 {
-    public function create(): View
+    public function create(Request $request): View
     {
-        return view('auth.login');
+        return view('auth.login', [
+            'passwordlessLoginReady' => (bool) $request->session()->get('passwordless_login.ready', false),
+        ]);
     }
 
     public function store(LoginRequest $request): JsonResponse
@@ -64,7 +73,9 @@ class AuthController extends Controller
             'admin_mfa.setup_secret',
         ]);
 
-        if (in_array($user->role, ['admin', 'creator'], true)) {
+        $mfaIsRequired = in_array($user->role, ['admin', 'creator'], true);
+
+        if ($mfaIsRequired || $user->admin_mfa_confirmed_at !== null) {
             $request->session()->regenerate();
             $request->session()->put([
                 'admin_mfa.pending_user_id' => $user->getKey(),
@@ -72,7 +83,7 @@ class AuthController extends Controller
                 'admin_mfa.security_version' => (int) $user->security_version,
             ]);
 
-            if ($user->admin_mfa_confirmed_at === null) {
+            if ($mfaIsRequired && $user->admin_mfa_confirmed_at === null) {
                 return response()->json([
                     'mfa_setup_required' => true,
                     'next' => route('admin.mfa.setup', absolute: false),
@@ -93,9 +104,169 @@ class AuthController extends Controller
             ->header('Cache-Control', 'no-store, private');
     }
 
+    public function sendPasswordlessCode(SendPasswordlessLoginCodeRequest $request): RedirectResponse
+    {
+        $identifier = trim($request->validated('identifier'));
+        $identifierLookup = hash('sha256', Str::lower($identifier));
+        $sendRateKey = 'passwordless-login-send:'.$identifierLookup;
+        $request->session()->put('passwordless_login.ready', true);
+        $request->session()->forget('passwordless_login.user_id');
+
+        if (RateLimiter::tooManyAttempts($sendRateKey, 3)) {
+            return $this->passwordlessCodeSentResponse();
+        }
+
+        RateLimiter::hit($sendRateKey, 3600);
+        $user = null;
+
+        if (preg_match('/^CVRLOGIN:([A-Z0-9]{12})$/i', $identifier, $matches) === 1) {
+            $user = User::query()->where('sign_in_identifier', Str::upper($matches[1]))->first();
+        } else {
+            $user = User::query()
+                ->where('email_lookup', User::emailLookup($identifier))
+                ->first();
+        }
+
+        if (! $user instanceof User || ! $user->is_active) {
+            return $this->passwordlessCodeSentResponse();
+        }
+
+        $accountRateKey = 'passwordless-login-user:'.$user->getKey();
+
+        if (RateLimiter::tooManyAttempts($accountRateKey, 3)) {
+            return $this->passwordlessCodeSentResponse();
+        }
+
+        RateLimiter::hit($accountRateKey, 3600);
+        $existingChallenge = DB::table('passwordless_login_challenges')
+            ->where('user_id', $user->getKey())
+            ->first();
+        $codeCanBeResent = ! is_string($existingChallenge?->sent_at)
+            || Carbon::parse($existingChallenge->sent_at)->addMinute()->isPast();
+
+        if (! $codeCanBeResent) {
+            return $this->passwordlessCodeSentResponse();
+        }
+
+        if (config('app.env') === 'production' && in_array(config('mail.default'), ['log', 'array'], true)) {
+            return $this->passwordlessCodeSentResponse();
+        }
+
+        $code = (string) random_int(100000, 999999);
+        DB::table('passwordless_login_challenges')->updateOrInsert(
+            ['user_id' => $user->getKey()],
+            [
+                'code_hash' => Hash::make($code),
+                'attempts' => 0,
+                'sent_at' => now(),
+                'expires_at' => now()->addMinutes(10),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+        );
+
+        try {
+            Notification::route('mail', $user->email)->notify(new PasswordlessLoginCodeNotification($code));
+            $request->session()->put('passwordless_login.user_id', $user->getKey());
+        } catch (\Throwable $exception) {
+            DB::table('passwordless_login_challenges')->where('user_id', $user->getKey())->delete();
+            Log::channel('stderr')->warning('Passwordless sign-in code delivery failed.', [
+                'exception_type' => $exception::class,
+            ]);
+        }
+
+        return $this->passwordlessCodeSentResponse();
+    }
+
+    public function verifyPasswordlessCode(VerifyPasswordlessLoginCodeRequest $request): RedirectResponse
+    {
+        $userId = $request->session()->get('passwordless_login.user_id');
+
+        if (! is_numeric($userId)) {
+            return $this->invalidPasswordlessCodeResponse($request);
+        }
+
+        $attemptRateKey = 'passwordless-login-verify:'.$userId;
+
+        if (RateLimiter::tooManyAttempts($attemptRateKey, 5)) {
+            return $this->invalidPasswordlessCodeResponse($request);
+        }
+
+        RateLimiter::hit($attemptRateKey, 900);
+        $code = (string) $request->validated('code');
+        $user = DB::transaction(function () use ($userId, $code): ?User {
+            $challenge = DB::table('passwordless_login_challenges')
+                ->where('user_id', $userId)
+                ->lockForUpdate()
+                ->first();
+
+            if ($challenge === null || ! is_string($challenge->expires_at) || Carbon::parse($challenge->expires_at)->isPast()) {
+                DB::table('passwordless_login_challenges')->where('user_id', $userId)->delete();
+
+                return null;
+            }
+
+            if ((int) $challenge->attempts >= 5) {
+                DB::table('passwordless_login_challenges')->where('user_id', $userId)->delete();
+
+                return null;
+            }
+
+            if (! Hash::check($code, $challenge->code_hash)) {
+                $attempts = (int) $challenge->attempts + 1;
+
+                if ($attempts >= 5) {
+                    DB::table('passwordless_login_challenges')->where('user_id', $userId)->delete();
+                } else {
+                    DB::table('passwordless_login_challenges')->where('user_id', $userId)->update([
+                        'attempts' => $attempts,
+                        'updated_at' => now(),
+                    ]);
+                }
+
+                return null;
+            }
+
+            $user = User::query()->whereKey($userId)->where('is_active', true)->lockForUpdate()->first();
+            DB::table('passwordless_login_challenges')->where('user_id', $userId)->delete();
+
+            return $user;
+        });
+
+        if (! $user instanceof User) {
+            return $this->invalidPasswordlessCodeResponse($request);
+        }
+
+        RateLimiter::clear($attemptRateKey);
+        $request->session()->forget(['passwordless_login.ready', 'passwordless_login.user_id']);
+        Auth::logout();
+        $request->session()->regenerate();
+
+        $mfaIsRequired = in_array($user->role, ['admin', 'creator'], true);
+
+        if ($mfaIsRequired || $user->admin_mfa_confirmed_at !== null) {
+            $request->session()->put([
+                'admin_mfa.pending_user_id' => $user->getKey(),
+                'admin_mfa.remember' => false,
+                'admin_mfa.security_version' => (int) $user->security_version,
+            ]);
+
+            return redirect()->route($mfaIsRequired && $user->admin_mfa_confirmed_at === null
+                ? 'admin.mfa.setup'
+                : 'admin.mfa.challenge');
+        }
+
+        Auth::login($user);
+        $request->session()->regenerate();
+        $request->session()->put('auth.security_version', (int) $user->security_version);
+
+        return redirect()->route('dashboard');
+    }
+
     public function adminMfaSetup(Request $request, AdminMfaService $adminMfa): Response|RedirectResponse
     {
-        $user = $this->pendingStaff($request);
+        $user = $this->pendingMfaUser($request);
+        abort_unless(in_array($user->role, ['admin', 'creator'], true), 403);
 
         if ($user->admin_mfa_confirmed_at !== null) {
             return redirect()->route('admin.mfa.challenge');
@@ -114,6 +285,7 @@ class AuthController extends Controller
                 'secret' => $secret,
                 'provisioningUri' => $adminMfa->provisioningUri($user, $secret),
                 'recoveryCodes' => [],
+                'isAccountMfaSetup' => false,
             ])
             ->header('Cache-Control', 'no-store, private');
     }
@@ -124,10 +296,12 @@ class AuthController extends Controller
         ActivityLogger $activityLogger,
     ): Response {
         $request->validate(['code' => ['required', 'digits:6']]);
-        $user = $this->pendingStaff($request);
+        $user = $this->pendingMfaUser($request);
+        abort_unless(in_array($user->role, ['admin', 'creator'], true), 403);
         $secret = $request->session()->get('admin_mfa.setup_secret');
+        $counter = is_string($secret) ? $adminMfa->setupCounter($secret, (string) $request->string('code')) : null;
 
-        if (! is_string($secret) || ! $adminMfa->verifySetupCode($secret, (string) $request->string('code'))) {
+        if ($counter === null) {
             throw ValidationException::withMessages([
                 'code' => 'Enter the current six-digit code from your authenticator app.',
             ]);
@@ -137,12 +311,12 @@ class AuthController extends Controller
         $user->forceFill([
             'admin_mfa_secret' => $secret,
             'admin_mfa_confirmed_at' => now(),
-            'admin_mfa_last_counter' => intdiv(now()->timestamp, 30),
+            'admin_mfa_last_counter' => $counter,
             'admin_mfa_recovery_codes' => $adminMfa->hashRecoveryCodes($recoveryCodes),
         ])->save();
 
         $activityLogger->record($user, 'staff.mfa_enabled', $user, ['method' => 'totp']);
-        $this->completeAdminLogin($request, $user);
+        $this->completeMfaLogin($request, $user);
 
         return response()
             ->view('auth.admin-mfa', [
@@ -150,13 +324,14 @@ class AuthController extends Controller
                 'secret' => '',
                 'provisioningUri' => '',
                 'recoveryCodes' => $recoveryCodes,
+                'isAccountMfaSetup' => false,
             ])
             ->header('Cache-Control', 'no-store, private');
     }
 
     public function adminMfaChallenge(Request $request): Response|RedirectResponse
     {
-        $user = $this->pendingStaff($request);
+        $user = $this->pendingMfaUser($request);
 
         if ($user->admin_mfa_confirmed_at === null) {
             return redirect()->route('admin.mfa.setup');
@@ -168,6 +343,7 @@ class AuthController extends Controller
                 'secret' => '',
                 'provisioningUri' => '',
                 'recoveryCodes' => [],
+                'isAccountMfaSetup' => false,
             ])
             ->header('Cache-Control', 'no-store, private');
     }
@@ -175,7 +351,7 @@ class AuthController extends Controller
     public function verifyAdminMfaChallenge(Request $request, AdminMfaService $adminMfa): RedirectResponse
     {
         $request->validate(['code' => ['required', 'string', 'min:6', 'max:32']]);
-        $user = $this->pendingStaff($request);
+        $user = $this->pendingMfaUser($request);
 
         if ($user->admin_mfa_confirmed_at === null) {
             return redirect()->route('admin.mfa.setup');
@@ -192,7 +368,7 @@ class AuthController extends Controller
             ]);
         }
 
-        $this->completeAdminLogin($request, $user);
+        $this->completeMfaLogin($request, $user);
 
         return redirect()->route('dashboard');
     }
@@ -219,14 +395,13 @@ class AuthController extends Controller
         return redirect()->route('login');
     }
 
-    private function pendingStaff(Request $request): User
+    private function pendingMfaUser(Request $request): User
     {
         $userId = $request->session()->get('admin_mfa.pending_user_id');
         $user = is_numeric($userId) ? User::query()->find($userId) : null;
 
         abort_unless(
             $user instanceof User
-                && in_array($user->role, ['admin', 'creator'], true)
                 && $user->is_active
                 && $request->session()->get('admin_mfa.security_version') === (int) $user->security_version,
             403,
@@ -235,7 +410,7 @@ class AuthController extends Controller
         return $user;
     }
 
-    private function completeAdminLogin(Request $request, User $user): void
+    private function completeMfaLogin(Request $request, User $user): void
     {
         $remember = (bool) $request->session()->get('admin_mfa.remember', false);
         $request->session()->forget([
@@ -247,5 +422,17 @@ class AuthController extends Controller
         Auth::login($user, $remember);
         $request->session()->regenerate();
         $request->session()->put('auth.security_version', (int) $user->security_version);
+    }
+
+    private function passwordlessCodeSentResponse(): RedirectResponse
+    {
+        return redirect()->route('login')->with('status', 'If an active account matches that email or QR ID, a one-time sign-in code was sent to its institutional inbox.');
+    }
+
+    private function invalidPasswordlessCodeResponse(Request $request): RedirectResponse
+    {
+        return redirect()->route('login')->withErrors([
+            'passwordless_code' => 'That code is invalid or expired. Request a new sign-in code and try again.',
+        ]);
     }
 }
