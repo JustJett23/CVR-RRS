@@ -34,6 +34,15 @@ export function extractStudentNumber(value) {
     return distinctCandidates.length === 1 ? distinctCandidates[0] : '';
 }
 
+export function setStudentIdScannerStatus(status, message, state = 'info') {
+    if (!status) {
+        return;
+    }
+
+    status.textContent = message;
+    status.dataset.state = state;
+}
+
 function normalizeStudentNumber(value) {
     const normalized = String(value ?? '').toUpperCase().replace(/[\s:]/g, '');
 
@@ -319,10 +328,8 @@ export function initStudentIdScanner(root, onExtracted = () => {}, onRecognized 
     let isProcessingImage = false;
     let isDestroyed = false;
 
-    function setStatus(message) {
-        if (status) {
-            status.textContent = message;
-        }
+    function setStatus(message, state = 'info') {
+        setStudentIdScannerStatus(status, message, state);
     }
 
     function updateSide(side, updateStatus = true) {
@@ -520,7 +527,7 @@ export function initStudentIdScanner(root, onExtracted = () => {}, onRecognized 
             await stop();
             setStatus(error?.name === 'NotAllowedError'
                 ? 'Camera permission denied. Choose a clear ID image to continue.'
-                : 'Camera unavailable. Choose a clear ID image to continue.');
+                : 'Camera unavailable. Choose a clear ID image to continue.', 'error');
         }
     }
 
@@ -588,9 +595,9 @@ export function initStudentIdScanner(root, onExtracted = () => {}, onRecognized 
                 && (barcodeStudentNumberRead || await reportStudentNumber(recognizedText, 'ocr'));
             await onRecognized({ text: recognizedText, image: cardImage, side: scannedSide, source: 'ocr' });
             if (scannedSide === 'back') {
-                setStatus('Back scan complete. Review your contact details before continuing.');
+                setStatus('Back scan complete. Review your contact details before continuing.', 'success');
             } else if (!wasRead && !studentNumberInput?.value) {
-                setStatus('Student number not found on the front. Try a clearer front scan.');
+                setStatus('Student number not found on the front. Try a clearer front scan.', 'error');
             }
         } catch {
             if (ocrWorkerPromise) {
@@ -598,7 +605,7 @@ export function initStudentIdScanner(root, onExtracted = () => {}, onRecognized 
                 await worker?.terminate().catch(() => {});
                 ocrWorkerPromise = null;
             }
-            setStatus('OCR could not read this image. Try a clearer photo or choose another image.');
+            setStatus('OCR could not read this image. Try a clearer photo or choose another image.', 'error');
         } finally {
             isProcessingImage = false;
             if (captureButton) {
@@ -648,7 +655,7 @@ export function initStudentIdScanner(root, onExtracted = () => {}, onRecognized 
         canvas.height = Math.max(1, Math.round(cropHeight * scale));
         const context = canvas.getContext('2d');
         if (!context) {
-            setStatus('Image capture is unavailable. Choose a clear ID image instead.');
+            setStatus('Image capture is unavailable. Choose a clear ID image instead.', 'error');
             return;
         }
 
@@ -662,7 +669,7 @@ export function initStudentIdScanner(root, onExtracted = () => {}, onRecognized 
             return;
         }
         if (!file.type.startsWith('image/') || file.size > 8 * 1024 * 1024) {
-            setStatus('Choose an image under 8 MB.');
+            setStatus('Choose an image under 8 MB.', 'error');
             return;
         }
 

@@ -20,10 +20,10 @@
         <section class="auth-layout" aria-labelledby="login-title">
             <div class="auth-primary-column">
                 <div class="auth-welcome">
-                    <p class="landing-kicker"><span></span> NPC STUDENTS, ORG LEADERS &amp; STAFF</p>
+                    <p class="landing-kicker"><span></span> NPC STUDENTS &amp; STAFF</p>
                     <h1 id="login-title">Welcome<br><em>back.</em></h1>
-                    <p>For Navotas Polytechnic College students, organization leaders, faculty, and admins.</p>
-                    <div class="auth-trust"><span><x-icon name="shield" /></span><small>Student and organization leader accounts are created after confirming the generated campus email.</small></div>
+                    <p>For Navotas Polytechnic College students and staff.</p>
+                    <div class="auth-trust"><span><x-icon name="shield" /></span><small>Student accounts are created after confirming the generated campus email.</small></div>
                 </div>
 
                 <aside class="auth-quick-signin" aria-labelledby="email-login-title">
@@ -77,7 +77,7 @@
                     <div class="auth-form-heading">
                         <p class="eyebrow">CAMPUS ACCESS</p>
                         <h2 id="student-id-title">Scan your Organizational ID</h2>
-                        <p>Students and organization leaders must scan both sides. The front reads your name, course, student number, campus email, and photo; the back reads your contact details. Review them on the next page.</p>
+                        <p>Students must scan both sides. The front reads your name, course, student number, campus email, and photo; the back reads your contact details. Review them on the next page.</p>
                     </div>
                     <p class="scanner-validation-message" data-id-verification-message role="alert" aria-live="assertive" hidden></p>
                     <form id="student-id-form" method="GET" action="{{ route('register', absolute: false) }}" class="stack-form">

@@ -4,6 +4,7 @@ import {
     extractStudentCardBackDetails,
     extractStudentCardFrontDetails,
     initStudentIdScanner,
+    setStudentIdScannerStatus,
 } from './student-id-scanner.js';
 import { qrCodeSvg } from './qr-code.js';
 
@@ -711,12 +712,12 @@ if (studentIdScanner) {
             if (submitButton) {
                 submitButton.disabled = true;
             }
-            studentIdStatus.textContent = 'Account QR read. Request a one-time code from your campus inbox to sign in without a password.';
+            setStudentIdScannerStatus(studentIdStatus, 'Account QR read. Request a one-time code from your campus inbox to sign in without a password.', 'success');
             return;
         }
 
         updateContinueButton();
-        studentIdStatus.textContent = 'Student number detected. Capture the front to confirm it and read your details.';
+        setStudentIdScannerStatus(studentIdStatus, 'Student number detected. Capture the front to confirm it and read your details.');
     }, async ({ text, image, side }) => {
         if (/^CVRLOGIN:/i.test(String(text ?? '').trim())) {
             return;
@@ -754,9 +755,9 @@ if (studentIdScanner) {
                     studentNumberReadout.hidden = true;
                 }
                 studentIdScannerController?.setSide('back');
-                studentIdStatus.textContent = 'Front scan complete. Scan the back side next.';
+                setStudentIdScannerStatus(studentIdStatus, 'Front scan complete. Scan the back side next.', 'success');
             } else {
-                studentIdStatus.textContent = 'Student number not found on the front. Try a clearer front scan; both sides are required.';
+                setStudentIdScannerStatus(studentIdStatus, 'Student number not found on the front. Try a clearer front scan; both sides are required.', 'error');
             }
             updateContinueButton();
             return;
@@ -771,7 +772,7 @@ if (studentIdScanner) {
         }
         registrationPrefill.backScanned = true;
         updateContinueButton();
-        studentIdStatus.textContent = 'Back scan complete. Both sides are ready; continue to verify your details.';
+        setStudentIdScannerStatus(studentIdStatus, 'Back scan complete. Both sides are ready; continue to verify your details.', 'success');
     });
 
     studentIdForm?.addEventListener('submit', (event) => {
@@ -787,7 +788,7 @@ if (studentIdScanner) {
             }));
         } catch {
             event.preventDefault();
-            studentIdStatus.textContent = 'The scan could not be passed to registration. Allow site storage, then try again.';
+            setStudentIdScannerStatus(studentIdStatus, 'The scan could not be passed to registration. Allow site storage, then try again.', 'error');
         }
     });
 }
