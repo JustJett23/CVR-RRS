@@ -926,14 +926,17 @@ if (studentIdScanner) {
                 registrationPrefill.email = campusEmail;
             }
 
-            const portrait = cropStudentCardPortrait(image);
-            if (portrait) {
-                const photoBlob = await new Promise((resolve) => portrait.toBlob(resolve, 'image/jpeg', 0.88));
-                if (photoBlob && photoBlob.size <= 2 * 1024 * 1024) {
-                    registrationPrefill.portraitData = portrait.toDataURL('image/jpeg', 0.88);
-                } else {
-                    registrationPrefill.portraitData = '';
+            registrationPrefill.portraitData = '';
+            try {
+                const portrait = cropStudentCardPortrait(image);
+                if (portrait) {
+                    const photoBlob = await new Promise((resolve) => portrait.toBlob(resolve, 'image/jpeg', 0.88));
+                    if (photoBlob && photoBlob.size <= 2 * 1024 * 1024) {
+                        registrationPrefill.portraitData = portrait.toDataURL('image/jpeg', 0.88);
+                    }
                 }
+            } catch {
+                registrationPrefill.portraitData = '';
             }
 
             registrationPrefill.frontScanned = Boolean(studentNumberInput?.value && !studentNumberInput.value.startsWith('CVRLOGIN:'));
@@ -943,7 +946,13 @@ if (studentIdScanner) {
                     studentNumberReadout.hidden = true;
                 }
                 studentIdScannerController?.setSide('back');
-                setStudentIdScannerStatus(studentIdStatus, 'Front scan complete. Scan the back side next.', 'success');
+                setStudentIdScannerStatus(
+                    studentIdStatus,
+                    registrationPrefill.portraitData
+                        ? 'Front scan complete. Scan the back side next.'
+                        : 'Front scan complete. Scan the back side next; choose a profile photo on the next screen.',
+                    'success',
+                );
             } else {
                 setStudentIdScannerStatus(studentIdStatus, 'Student number not found on the front. Try a clearer front scan; both sides are required.', 'error');
             }

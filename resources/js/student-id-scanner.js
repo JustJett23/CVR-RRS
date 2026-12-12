@@ -67,7 +67,7 @@ export function buildCampusEmail(fullName, studentNumber) {
     }
 
     const initials = usableNameParts.slice(0, 2).map((part) => part[0]).join('');
-    const surname = usableNameParts.at(-1);
+    const surname = usableNameParts[usableNameParts.length - 1];
 
     return `${initials}${surname}${studentId}@navotaspolytechniccollege.edu.ph`;
 }
@@ -84,7 +84,7 @@ export function extractStudentCardFrontDetails(value) {
     const courseIndex = detailLines.findIndex(isStudentCardCourseLine);
     const course = courseIndex >= 0 ? detailLines[courseIndex] : '';
     const nameLines = detailLines.filter((line, index) => index !== courseIndex);
-    const fullName = nameLines.at(-1) ?? '';
+    const fullName = nameLines[nameLines.length - 1] ?? '';
     const studentNumber = extractStudentNumber(text);
 
     return {
