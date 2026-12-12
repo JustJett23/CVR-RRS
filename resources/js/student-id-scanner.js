@@ -275,51 +275,6 @@ async function createSourceCanvas(source) {
     }
 }
 
-function cropStudentCardFrame(sourceCanvas) {
-    const aspectRatio = sourceCanvas.width / sourceCanvas.height;
-    if (aspectRatio >= 0.54 && aspectRatio <= 0.67) {
-        return sourceCanvas;
-    }
-
-    const cropWidth = sourceCanvas.width * 0.52;
-    const cropHeight = Math.min(sourceCanvas.height * 0.66, cropWidth / 0.6);
-    const cropX = (sourceCanvas.width - cropWidth) / 2;
-    const cropY = Math.max(0, Math.min(sourceCanvas.height - cropHeight, sourceCanvas.height * 0.29));
-    const frame = document.createElement('canvas');
-    frame.width = Math.round(cropWidth);
-    frame.height = Math.round(cropHeight);
-    const context = frame.getContext('2d');
-    if (!context) {
-        return sourceCanvas;
-    }
-
-    context.imageSmoothingEnabled = true;
-    context.imageSmoothingQuality = 'high';
-    context.drawImage(sourceCanvas, cropX, cropY, cropWidth, cropHeight, 0, 0, frame.width, frame.height);
-
-    return frame;
-}
-
-function cropStudentCardCourseBand(cardCanvas) {
-    const band = document.createElement('canvas');
-    const bandY = Math.round(cardCanvas.height * 0.59);
-    const bandHeight = Math.round(cardCanvas.height * 0.08);
-    const scale = 2;
-    band.width = Math.round(cardCanvas.width * scale);
-    band.height = Math.round(bandHeight * scale);
-
-    const context = band.getContext('2d');
-    if (!context) {
-        return cardCanvas;
-    }
-
-    context.imageSmoothingEnabled = true;
-    context.imageSmoothingQuality = 'high';
-    context.drawImage(cardCanvas, 0, bandY, cardCanvas.width, bandHeight, 0, 0, band.width, band.height);
-
-    return band;
-}
-
 function prepareOcrImage(sourceCanvas) {
     const image = document.createElement('canvas');
     image.width = sourceCanvas.width;
@@ -337,6 +292,42 @@ function prepareOcrImage(sourceCanvas) {
     context.filter = 'none';
 
     return image;
+}
+
+async function recognizeCardText(worker, cardImage, side) {
+    await worker.setParameters({ tessedit_pageseg_mode: '11' });
+    const firstPass = await worker.recognize(prepareOcrImage(cardImage));
+    const firstText = firstPass.data.text;
+
+    if (side === 'front') {
+        const firstDetails = extractStudentCardFrontDetails(firstText);
+
+        if (firstDetails.studentNumber && firstDetails.course) {
+            return firstText;
+        }
+
+        await worker.setParameters({ tessedit_pageseg_mode: '6' });
+        const secondText = (await worker.recognize(prepareOcrImage(cardImage))).data.text;
+        const secondDetails = extractStudentCardFrontDetails(secondText);
+
+        if (!firstDetails.studentNumber && secondDetails.studentNumber) {
+            return secondText;
+        }
+
+        if (firstDetails.studentNumber && !firstDetails.course && secondDetails.course) {
+            return [firstText, secondDetails.fullName, secondDetails.course].filter(Boolean).join('\n');
+        }
+
+        return firstText.length >= secondText.length ? firstText : secondText;
+    }
+
+    if (extractStudentCardBackDetails(firstText).contactNumber) {
+        return firstText;
+    }
+
+    await worker.setParameters({ tessedit_pageseg_mode: '6' });
+
+    return (await worker.recognize(prepareOcrImage(cardImage))).data.text || firstText;
 }
 
 export function initStudentIdScanner(root, onExtracted = () => {}, onRecognized = () => {}) {
@@ -614,6 +605,8 @@ export function initStudentIdScanner(root, onExtracted = () => {}, onRecognized 
         }
         setStatus(`Reading the ${currentSide} of the ID on this device…`);
 
+        let scannerStage = 'opening the photo';
+
         try {
             const scannedSide = currentSide;
             const sourceImage = await createSourceCanvas(source);
@@ -642,7 +635,7 @@ export function initStudentIdScanner(root, onExtracted = () => {}, onRecognized 
                         return;
                     }
 
-                    const cardImageForDetection = prepareOcrImage(cropStudentCardFrame(sourceImage));
+                    const cardImageForDetection = prepareOcrImage(sourceImage);
                     const codes = await detector.detect(cardImageForDetection);
                     const match = codes.find((code) => extractStudentNumber(code.rawValue));
 
@@ -657,30 +650,15 @@ export function initStudentIdScanner(root, onExtracted = () => {}, onRecognized 
                 }
             }
 
-            const cardImage = cropStudentCardFrame(sourceImage);
-            const image = prepareOcrImage(cardImage);
-
+            scannerStage = 'loading the text reader';
             const worker = await getOcrWorker(setStatus);
-            await worker.setParameters({ tessedit_pageseg_mode: '11' });
-            const result = await worker.recognize(image);
-            let recognizedText = result.data.text;
-            if (scannedSide === 'front' && !extractStudentCardFrontDetails(recognizedText).course) {
-                const courseImage = prepareOcrImage(cropStudentCardCourseBand(cardImage));
-                await worker.setParameters({ tessedit_pageseg_mode: '6' });
-                const courseResult = await worker.recognize(courseImage);
-                let courseLine = normalizedCardLines(courseResult.data.text).find(isStudentCardCourseLine);
-                if (!courseLine) {
-                    const fullImageResult = await worker.recognize(prepareOcrImage(sourceImage));
-                    courseLine = normalizedCardLines(fullImageResult.data.text).find(isStudentCardCourseLine);
-                }
-                if (courseLine) {
-                    recognizedText = `${recognizedText}\n${courseLine}`;
-                }
-                await worker.setParameters({ tessedit_pageseg_mode: '11' });
-            }
+            scannerStage = 'reading text';
+            const cardImage = sourceImage;
+            const recognizedText = await recognizeCardText(worker, cardImage, scannedSide);
 
             const wasRead = scannedSide === 'front'
                 && (barcodeStudentNumberRead || await reportStudentNumber(recognizedText, 'ocr'));
+            scannerStage = 'finishing the scan';
             await onRecognized({ text: recognizedText, image: cardImage, side: scannedSide, source: 'ocr' });
             if (scannedSide === 'front' && !wasRead && !studentNumberInput?.value) {
                 setStatus(qrCodeBarcodeSupported
@@ -688,12 +666,19 @@ export function initStudentIdScanner(root, onExtracted = () => {}, onRecognized 
                     : 'This browser cannot decode account QR codes. Try campus email sign-in, or scan the student number on the ID.', 'error');
             }
         } catch {
-            if (ocrWorkerPromise) {
-                const worker = await ocrWorkerPromise.catch(() => null);
-                await worker?.terminate().catch(() => {});
-                ocrWorkerPromise = null;
+            if (scannerStage === 'loading the text reader' || scannerStage === 'reading text') {
+                if (ocrWorkerPromise) {
+                    const worker = await ocrWorkerPromise.catch(() => null);
+                    await worker?.terminate().catch(() => {});
+                    ocrWorkerPromise = null;
+                }
+
+                setStatus('The on-device ID reader hit an error. Refresh the page and scan this side again.', 'error');
+            } else if (scannerStage === 'opening the photo') {
+                setStatus('The photo could not be processed. Choose a clear, upright photo of the full ID side.', 'error');
+            } else {
+                setStatus('The ID was read, but the next registration step failed. Refresh the page and try again.', 'error');
             }
-            setStatus('OCR could not read this image. Try a clearer photo or choose another image.', 'error');
         } finally {
             isProcessingImage = false;
             if (captureButton) {
