@@ -11,7 +11,11 @@ if (viewer) {
     const entranceSelect = document.querySelector('[data-wayfinding-start]');
     const note = document.querySelector('[data-wayfinding-note]');
     const viewButtons = document.querySelectorAll('[data-wayfinding-view]');
+    const floorButtons = document.querySelectorAll('[data-wayfinding-floor]');
+    const destinationLegend = document.querySelector('[data-wayfinding-legend-destination]');
     const helpLabel = document.querySelector('#wayfinding-map-help');
+    const floorLabels = ['2F', '3F', '4F', 'RD'];
+    const reservationFloor = viewer.dataset.reservationFloor || '2F';
     const normalized = (value) => String(value || '')
         .normalize('NFKD')
         .replace(/[\u0300-\u036f]/g, '')
@@ -24,6 +28,23 @@ if (viewer) {
         return element;
     };
     const sum = (values) => values.reduce((total, value) => total + Number(value || 0), 0);
+    let activeFloorResizeObserver = null;
+    let activeFloorAnimationFrame = 0;
+    let activeFloorRenderer = null;
+
+    function clearFloorView() {
+        activeFloorResizeObserver?.disconnect();
+        activeFloorResizeObserver = null;
+        if (activeFloorAnimationFrame) {
+            cancelAnimationFrame(activeFloorAnimationFrame);
+            activeFloorAnimationFrame = 0;
+        }
+        activeFloorRenderer?.dispose();
+        activeFloorRenderer = null;
+        viewer.replaceChildren();
+    }
+    window.addEventListener('pagehide', clearFloorView, { once: true });
+    let onFloorSelect = null;
 
     function setStatus(message, isError = false) {
         status.textContent = message;
@@ -32,43 +53,31 @@ if (viewer) {
 
     function collectRegions(floor) {
         const regions = [];
-        let rowStart = 0;
+        floor.blocks.forEach((block) => {
+            const column = Number(block.col || 0);
+            const row = Number(block.row || 0);
+            const blockLeft = sum(floor.colWidths.slice(0, column));
+            const blockTop = sum(floor.rowHeights.slice(0, row));
+            const width = sum(floor.colWidths.slice(column, column + Number(block.spanCols || 1)));
+            const height = sum(floor.rowHeights.slice(row, row + Number(block.spanRows || 1)));
+            const parts = Array.isArray(block.parts) && block.parts.length ? block.parts : [block];
 
-        floor.rowHeights.forEach((rowHeight, rowIndex) => {
-            const rowTop = rowStart;
-            rowStart += Number(rowHeight || 0);
-            let columnStart = 0;
+            parts.forEach((part) => {
+                const isPart = part !== block;
+                const partWidth = width * (isPart ? Number(part.width || 0) : 1);
+                const partHeight = height * (isPart ? Number(part.height || 0) : 1);
+                const region = {
+                    type: String(part.type || block.type || 'blank').toLowerCase(),
+                    name: String(part.name || block.name || '').trim(),
+                    x0: blockLeft + (isPart ? Number(part.x || 0) * width : 0),
+                    z0: blockTop + (isPart ? Number(part.y || 0) * height : 0),
+                    doors: Array.isArray(part.doors) && part.doors.length ? part.doors : (isPart ? [] : (block.doors || [])),
+                };
+                region.x1 = region.x0 + partWidth;
+                region.z1 = region.z0 + partHeight;
+                region.center = { x: (region.x0 + region.x1) / 2, z: (region.z0 + region.z1) / 2 };
 
-            floor.colWidths.forEach((columnWidth, columnIndex) => {
-                const columnLeft = columnStart;
-                columnStart += Number(columnWidth || 0);
-                const block = floor.blocks.find((candidate) => (
-                    Number(candidate.col) === columnIndex
-                    && Number(candidate.row) === rowIndex
-                ));
-
-                if (!block) return;
-
-                const width = sum(floor.colWidths.slice(columnIndex, columnIndex + Number(block.spanCols || 1)));
-                const height = sum(floor.rowHeights.slice(rowIndex, rowIndex + Number(block.spanRows || 1)));
-                const parts = Array.isArray(block.parts) && block.parts.length ? block.parts : [block];
-
-                parts.forEach((part) => {
-                    const isPart = part !== block;
-                    const partWidth = width * (isPart ? Number(part.width || 0) : 1);
-                    const partHeight = height * (isPart ? Number(part.height || 0) : 1);
-                    const region = {
-                        type: String(part.type || block.type || 'blank').toLowerCase(),
-                        name: String(part.name || block.name || '').trim(),
-                        x0: columnLeft + (isPart ? Number(part.x || 0) * width : 0),
-                        z0: rowTop + (isPart ? Number(part.y || 0) * height : 0),
-                    };
-                    region.x1 = region.x0 + partWidth;
-                    region.z1 = region.z0 + partHeight;
-                    region.center = { x: (region.x0 + region.x1) / 2, z: (region.z0 + region.z1) / 2 };
-
-                    if (partWidth > 0 && partHeight > 0) regions.push(region);
-                });
+                if (partWidth > 0 && partHeight > 0) regions.push(region);
             });
         });
 
@@ -86,21 +95,52 @@ if (viewer) {
         const tolerance = 0.035;
         const horizontalOverlap = Math.min(first.z1, second.z1) - Math.max(first.z0, second.z0);
         const verticalOverlap = Math.min(first.x1, second.x1) - Math.max(first.x0, second.x0);
+        let portal = null;
+        let destinationSide = null;
 
         if (Math.abs(first.x1 - second.x0) <= tolerance && horizontalOverlap > 0.04) {
-            return { x: (first.x1 + second.x0) / 2, z: (Math.max(first.z0, second.z0) + Math.min(first.z1, second.z1)) / 2 };
-        }
-        if (Math.abs(first.x0 - second.x1) <= tolerance && horizontalOverlap > 0.04) {
-            return { x: (first.x0 + second.x1) / 2, z: (Math.max(first.z0, second.z0) + Math.min(first.z1, second.z1)) / 2 };
-        }
-        if (Math.abs(first.z1 - second.z0) <= tolerance && verticalOverlap > 0.04) {
-            return { x: (Math.max(first.x0, second.x0) + Math.min(first.x1, second.x1)) / 2, z: (first.z1 + second.z0) / 2 };
-        }
-        if (Math.abs(first.z0 - second.z1) <= tolerance && verticalOverlap > 0.04) {
-            return { x: (Math.max(first.x0, second.x0) + Math.min(first.x1, second.x1)) / 2, z: (first.z0 + second.z1) / 2 };
+            portal = { x: second.x0, z: (Math.max(first.z0, second.z0) + Math.min(first.z1, second.z1)) / 2 };
+            destinationSide = 'west';
+        } else if (Math.abs(first.x0 - second.x1) <= tolerance && horizontalOverlap > 0.04) {
+            portal = { x: second.x1, z: (Math.max(first.z0, second.z0) + Math.min(first.z1, second.z1)) / 2 };
+            destinationSide = 'east';
+        } else if (Math.abs(first.z1 - second.z0) <= tolerance && verticalOverlap > 0.04) {
+            portal = { x: (Math.max(first.x0, second.x0) + Math.min(first.x1, second.x1)) / 2, z: second.z0 };
+            destinationSide = 'north';
+        } else if (Math.abs(first.z0 - second.z1) <= tolerance && verticalOverlap > 0.04) {
+            portal = { x: (Math.max(first.x0, second.x0) + Math.min(first.x1, second.x1)) / 2, z: second.z1 };
+            destinationSide = 'south';
         }
 
-        return null;
+        if (!portal) return null;
+
+        const alongMinimum = destinationSide === 'west' || destinationSide === 'east' ? second.z0 : second.x0;
+        const alongLength = destinationSide === 'west' || destinationSide === 'east'
+            ? second.z1 - second.z0
+            : second.x1 - second.x0;
+        const doorCenters = second.doors
+            .filter((door) => door.side === destinationSide)
+            .map((door) => {
+                const rawPosition = Number(door.position);
+                const position = Number.isFinite(rawPosition) ? Math.max(0, Math.min(1, rawPosition)) : 0.5;
+                return alongMinimum + alongLength * position;
+            })
+            .filter((center) => (
+                destinationSide === 'west' || destinationSide === 'east'
+                    ? center >= Math.max(first.z0, second.z0) && center <= Math.min(first.z1, second.z1)
+                    : center >= Math.max(first.x0, second.x0) && center <= Math.min(first.x1, second.x1)
+            ));
+
+        if (doorCenters.length) {
+            const doorCenter = doorCenters.sort((firstCenter, secondCenter) => (
+                Math.abs(firstCenter - (destinationSide === 'west' || destinationSide === 'east' ? portal.z : portal.x))
+                - Math.abs(secondCenter - (destinationSide === 'west' || destinationSide === 'east' ? portal.z : portal.x))
+            ))[0];
+            if (destinationSide === 'west' || destinationSide === 'east') portal.z = doorCenter;
+            else portal.x = doorCenter;
+        }
+
+        return portal;
     }
 
     function buildEntranceOptions(regions) {
@@ -222,10 +262,11 @@ if (viewer) {
         return simplified;
     }
 
-    function renderDirections(route, roomCode) {
-        stepsList.replaceChildren();
+    function routeInstructions(route, destinationLabel, floorLabel, includeStart = true) {
         const points = simplifyRoute(route.points);
-        const instructions = [{ title: `Start at the ${route.entrance.toLocaleLowerCase()}.`, direction: null }];
+        const instructions = includeStart
+            ? [{ title: `Start at the ${route.entrance.toLocaleLowerCase()} on ${floorLabel}.`, direction: null }]
+            : [];
 
         for (let index = 1; index < points.length - 1; index += 1) {
             const previous = points[index - 1];
@@ -241,29 +282,78 @@ if (viewer) {
             const distance = Math.hypot(current.x - previous.x, current.z - previous.z);
             if (distance < 0.25) continue;
             instructions.push({
-                title: `${turn} toward the ${direction} side of the map along the highlighted corridor.`,
+                title: `${turn} toward the ${direction} side of the map along the highlighted hallway on ${floorLabel}.`,
                 direction,
             });
         }
-        instructions.push({ title: `Arrive at ${roomCode}. The room is highlighted on the map.`, direction: 'arrive' });
 
-        instructions.forEach((instruction, index) => {
+        instructions.push({ title: destinationLabel, direction: 'arrive' });
+        return instructions;
+    }
+
+    function routeDistance(route) {
+        return route.points.slice(1).reduce((total, point, index) => (
+            total + Math.hypot(point.x - route.points[index].x, point.z - route.points[index].z)
+        ), 0);
+    }
+
+    function renderItinerary(itinerary) {
+        stepsList.replaceChildren();
+        let stepNumber = 0;
+
+        itinerary.forEach((instruction) => {
             const item = document.createElement('li');
             const number = document.createElement('span');
-            number.textContent = String(index + 1).padStart(2, '0');
+            stepNumber += 1;
+            number.textContent = String(stepNumber).padStart(2, '0');
             const text = document.createElement('p');
-            text.textContent = instruction.title;
+            text.textContent = instruction.text || instruction.title || '';
             item.append(number, text);
+            if (instruction.floor) {
+                const viewFloor = document.createElement('button');
+                viewFloor.className = 'wayfinding-step-floor';
+                viewFloor.type = 'button';
+                viewFloor.dataset.wayfindingFloorLink = instruction.floor;
+                viewFloor.textContent = `View ${instruction.floor} route`;
+                viewFloor.addEventListener('click', () => onFloorSelect?.(instruction.floor));
+                item.append(viewFloor);
+            }
             stepsList.append(item);
         });
 
-        const distance = route.points.slice(1).reduce((total, point, index) => (
-            total + Math.hypot(point.x - route.points[index].x, point.z - route.points[index].z)
+        const walkingDistance = itinerary.reduce((total, instruction) => (
+            total + (instruction.route ? routeDistance(instruction.route) : 0)
         ), 0);
-        distanceLabel.textContent = `${Math.round(distance)} m · ${Math.max(1, Math.ceil(distance / 75))} min walk`;
+        const floorChanges = itinerary.filter((instruction) => instruction.isFloorChange).length;
+        distanceLabel.textContent = floorChanges > 0
+            ? `${Math.round(walkingDistance)} m hallway walk · ${floorChanges} floor change${floorChanges === 1 ? '' : 's'}`
+            : `${Math.round(walkingDistance)} m · ${Math.max(1, Math.ceil(walkingDistance / 75))} min walk`;
     }
 
-    function appendSvgRoute(svg, points, floor, isFallback) {
+    function renderDirections(route, roomCode, floorLabel) {
+        const instructions = routeInstructions(
+            route,
+            `Arrive at ${roomCode}. The room is highlighted on the map.`,
+            floorLabel,
+        );
+        renderItinerary(instructions);
+        distanceLabel.textContent = `${Math.round(routeDistance(route))} m · ${Math.max(1, Math.ceil(routeDistance(route) / 75))} min walk`;
+    }
+
+    function renderFloorNotice(floorLabel) {
+        const item = document.createElement('li');
+        const index = document.createElement('span');
+        index.textContent = '01';
+        const text = document.createElement('p');
+        text.textContent = `The recommended route does not pass through ${floorLabel}. This reservation is on ${reservationFloor}; select ${reservationFloor} to view the highlighted route to ${viewer.dataset.roomCode}.`;
+        item.append(index, text);
+        stepsList.replaceChildren(item);
+        distanceLabel.textContent = `Destination on ${reservationFloor}`;
+        note.textContent = `Showing the ${floorLabel} floor for orientation. The approved room and route are on ${reservationFloor}.`;
+        note.hidden = false;
+    }
+
+    function appendSvgRoute(svg, points, floor, isFallback, reachesRoom = true) {
         const totalWidth = sum(floor.colWidths);
         const totalDepth = sum(floor.rowHeights);
         const scale = Math.min(820 / totalWidth, 585 / totalDepth);
@@ -271,149 +361,249 @@ if (viewer) {
         const top = 92 + (585 - totalDepth * scale) / 2;
         const mapped = points.map((point) => ({ x: point.x * scale + left, y: point.z * scale + top }));
         const group = createSvgElement('g', { class: `wayfinding-svg-route${isFallback ? ' is-fallback' : ''}`, 'aria-hidden': 'true' });
+        if (mapped.length === 1) {
+            group.append(createSvgElement('circle', { cx: mapped[0].x, cy: mapped[0].y, r: 10, class: reachesRoom ? 'wayfinding-svg-start' : 'wayfinding-svg-transfer' }));
+            svg.append(group);
+            return group;
+        }
         const line = mapped.map((point) => `${point.x},${point.y}`).join(' ');
         group.append(createSvgElement('polyline', { points: line, class: 'wayfinding-route-shadow' }));
         group.append(createSvgElement('polyline', { points: line, class: 'wayfinding-route-line' }));
         group.append(createSvgElement('circle', { cx: mapped[0].x, cy: mapped[0].y, r: 10, class: 'wayfinding-svg-start' }));
-        group.append(createSvgElement('circle', { cx: mapped[mapped.length - 1].x, cy: mapped[mapped.length - 1].y, r: 12, class: 'wayfinding-svg-room' }));
-        group.append(createSvgElement('circle', { cx: mapped[mapped.length - 1].x, cy: mapped[mapped.length - 1].y, r: 4, class: 'wayfinding-svg-room-core' }));
+        const destinationClass = reachesRoom ? 'wayfinding-svg-room' : 'wayfinding-svg-transfer-target';
+        group.append(createSvgElement('circle', { cx: mapped[mapped.length - 1].x, cy: mapped[mapped.length - 1].y, r: 12, class: destinationClass }));
+        if (reachesRoom) group.append(createSvgElement('circle', { cx: mapped[mapped.length - 1].x, cy: mapped[mapped.length - 1].y, r: 4, class: 'wayfinding-svg-room-core' }));
         svg.append(group);
         return group;
     }
 
     async function start() {
         try {
-            const response = await fetch(viewer.dataset.planUrl, { headers: { Accept: 'application/json' } });
-            if (!response.ok) throw new Error('The NPC floor plan could not be loaded.');
-            const planData = await response.json();
-            const floor = planData.floors?.[viewer.dataset.planKey];
-            if (!floor) throw new Error('The floor plan data for this room is unavailable.');
-            const regions = collectRegions(floor);
-            const code = normalized(viewer.dataset.roomCode);
+            const floorSources = [
+                { label: '2F', url: viewer.dataset.floor2fUrl },
+                { label: '3F', url: viewer.dataset.floor3fUrl },
+                { label: '4F', url: viewer.dataset.floor4fUrl },
+                { label: 'RD', url: viewer.dataset.floorRdUrl },
+            ];
+            const loadedPlans = await Promise.all(floorSources.map(async ({ label, url }) => {
+                if (!url) throw new Error(`The ${label} floor-plan URL is missing.`);
+                const response = await fetch(url, { headers: { Accept: 'application/json' } });
+                if (!response.ok) throw new Error(`The ${label} floor plan could not be loaded.`);
+                const planData = await response.json();
+                const floor = planData.floors?.['2F'];
+                if (!floor) throw new Error(`The dashboard ${label} floor plan is unavailable.`);
+                const regions = collectRegions(floor);
+                return { label, floor, regions, entrances: buildEntranceOptions(regions) };
+            }));
+            const plans = new Map(loadedPlans.map((plan) => [plan.label, plan]));
+            const destinationIndex = floorLabels.indexOf(reservationFloor);
+            if (destinationIndex < 0) throw new Error('The reserved floor could not be identified.');
+            const destinationPlan = plans.get(reservationFloor);
+            const roomCode = normalized(viewer.dataset.roomCode);
             const roomName = normalized(viewer.dataset.roomName);
-            let destinationRegions = regions.filter((region) => region.type !== 'blank' && code && normalized(region.name).includes(code));
+            let destinationRegions = destinationPlan.regions.filter((region) => region.type !== 'blank' && roomCode && normalized(region.name).includes(roomCode));
             if (!destinationRegions.length && roomName) {
-                destinationRegions = regions.filter((region) => region.type !== 'blank' && normalized(region.name).includes(roomName));
+                destinationRegions = destinationPlan.regions.filter((region) => region.type !== 'blank' && normalized(region.name).includes(roomName));
             }
-            const entrances = buildEntranceOptions(regions);
+            if (!destinationRegions.length) throw new Error(`The dashboard floor plan does not contain ${viewer.dataset.roomCode}.`);
 
-            if (!destinationRegions.length) {
-                throw new Error(`The floor plan does not contain a location for ${viewer.dataset.roomCode}.`);
+            const startPlan = plans.get('2F');
+            const starts = startPlan.entrances;
+            if (!starts.length) throw new Error('No elevator or stair entrance is marked on 2F.');
+            const requiredPlans = floorLabels.slice(0, destinationIndex + 1).map((label) => plans.get(label));
+            const transferCandidates = destinationIndex === 0
+                ? []
+                : startPlan.entrances.filter((entrance) => requiredPlans.every((plan) => (
+                    plan.entrances.some((candidate) => candidate.key === entrance.key)
+                ))).sort((first, second) => (
+                    Number(second.label === 'Elevator') - Number(first.label === 'Elevator')
+                ));
+
+            if (destinationIndex > 0 && !transferCandidates.length) {
+                throw new Error('A matching elevator or stair route could not be found across the required floors.');
             }
-            if (!entrances.length) throw new Error('No elevator or stair entrance is marked on this floor plan.');
 
-            const routes = new Map();
-            entrances.forEach((entrance) => routes.set(entrance.key, buildRoute(regions, entrance, destinationRegions)));
-            const usableEntrances = entrances.filter((entrance) => routes.get(entrance.key));
-            if (!usableEntrances.length) throw new Error('A corridor route to this room could not be found.');
+            const availableStarts = destinationIndex === 0
+                ? starts.filter((entrance) => Boolean(buildRoute(startPlan.regions, entrance, destinationRegions)))
+                : starts.filter((startEntrance) => transferCandidates.some((transferEntrance) => (
+                    startEntrance.key === transferEntrance.key
+                    || Boolean(buildRoute(startPlan.regions, startEntrance, transferEntrance.regions))
+                )));
+            if (!availableStarts.length) throw new Error('No 2F entrance connects to the reservation floor.');
 
             entranceSelect.replaceChildren();
-            usableEntrances.forEach((entrance) => {
+            availableStarts.forEach((entrance) => {
                 const option = document.createElement('option');
                 option.value = entrance.key;
                 option.textContent = entrance.label;
                 entranceSelect.append(option);
             });
             entranceSelect.disabled = false;
-            const preferredEntrance = usableEntrances.find((entrance) => entrance.label === 'Elevator') || usableEntrances[0];
-            entranceSelect.value = preferredEntrance.key;
+            const preferredStart = availableStarts.find((entrance) => entrance.label === 'Elevator') || availableStarts[0];
+            entranceSelect.value = preferredStart.key;
 
-            const totalWidth = sum(floor.colWidths);
-            const totalDepth = sum(floor.rowHeights);
-            const scene = new THREE.Scene();
-            scene.background = new THREE.Color('#e8eef2');
-            const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 5000);
+            const centerOfEntrance = (entrance) => {
+                const centers = entrance.regions.map((region) => region.center);
+                return {
+                    x: centers.reduce((total, point) => total + point.x, 0) / centers.length,
+                    z: centers.reduce((total, point) => total + point.z, 0) / centers.length,
+                };
+            };
+            const markerRoute = (entrance) => ({
+                cost: 0,
+                points: [centerOfEntrance(entrance)],
+                entrance: entrance.label,
+            });
+            const destinationOptions = destinationIndex === 0
+                ? []
+                : transferCandidates.map((entrance) => {
+                    const destinationEntrance = destinationPlan.entrances.find((candidate) => candidate.key === entrance.key);
+                    const destinationRoute = buildRoute(destinationPlan.regions, destinationEntrance, destinationRegions);
+                    return destinationRoute ? { key: entrance.key, label: entrance.label, destinationRoute } : null;
+                }).filter(Boolean);
+
+            if (destinationIndex > 0 && !destinationOptions.length) {
+                throw new Error('A hallway route from the elevator or stairs to this room could not be found.');
+            }
+
+            function createItinerary(startKey) {
+                const startEntrance = availableStarts.find((entrance) => entrance.key === startKey) || preferredStart;
+                if (destinationIndex === 0) {
+                    const route = buildRoute(startPlan.regions, startEntrance, destinationRegions);
+                    if (!route) return null;
+                    return {
+                        routes: new Map([['2F', route]]),
+                        steps: routeInstructions(route, `Arrive at ${viewer.dataset.roomCode}. The room entrance is marked.`, '2F').map((instruction, index) => ({
+                            text: instruction.title,
+                            floor: index === 0 ? '2F' : null,
+                            route: index === 0 ? route : null,
+                        })),
+                        transferLabel: null,
+                    };
+                }
+
+                let bestItinerary = null;
+                destinationOptions.forEach((candidate) => {
+                    const startRoute = startEntrance.key === candidate.key
+                        ? markerRoute(startEntrance)
+                        : buildRoute(startPlan.regions, startEntrance, (startPlan.entrances.find((entrance) => entrance.key === candidate.key) || { regions: [] }).regions);
+                    if (!startRoute) return;
+                    const score = startRoute.cost + candidate.destinationRoute.cost;
+                    if (bestItinerary && score >= bestItinerary.score) return;
+
+                    const routes = new Map([['2F', startRoute]]);
+                    for (let index = 1; index < destinationIndex; index += 1) {
+                        const plan = plans.get(floorLabels[index]);
+                        const entrance = plan.entrances.find((item) => item.key === candidate.key);
+                        routes.set(plan.label, markerRoute(entrance));
+                    }
+                    routes.set(reservationFloor, candidate.destinationRoute);
+
+                    const steps = routeInstructions(startRoute, `Reach the ${candidate.label.toLocaleLowerCase()} on 2F.`, '2F').map((instruction, index) => ({
+                        text: instruction.title,
+                        floor: index === 0 ? '2F' : null,
+                        route: index === 0 ? startRoute : null,
+                    }));
+                    for (let index = 1; index <= destinationIndex; index += 1) {
+                        const fromFloor = floorLabels[index - 1];
+                        const toFloor = floorLabels[index];
+                        steps.push({
+                            text: `Take the ${candidate.label.toLocaleLowerCase()} from ${fromFloor} to ${toFloor}.`,
+                            floor: toFloor,
+                            isFloorChange: true,
+                        });
+                    }
+                    routeInstructions(candidate.destinationRoute, `Arrive at ${viewer.dataset.roomCode}. The room entrance is marked.`, reservationFloor, false)
+                        .forEach((instruction, index) => {
+                            steps.push({
+                                text: instruction.title,
+                                floor: index === 0 ? reservationFloor : null,
+                                route: index === 0 ? candidate.destinationRoute : null,
+                            });
+                        });
+
+                    bestItinerary = { score, routes, steps, transferLabel: candidate.label };
+                });
+
+                return bestItinerary;
+            }
+
+            let itinerary = createItinerary(entranceSelect.value);
+            if (!itinerary) throw new Error('A corridor route from 2F to this room could not be found.');
+            floorButtons.forEach((button) => {
+                const floorLabel = button.dataset.wayfindingFloor;
+                button.disabled = !plans.has(floorLabel);
+                button.setAttribute('aria-label', `Show ${floorLabel} floor plan`);
+            });
+
+            let selectedFloor = '2F';
+            let routesByFloor = itinerary.routes;
+            let currentPlan = null;
+            let currentFloor = null;
+            let currentFloorGroup = null;
+            let currentRouteGroup = null;
+            let currentSvg = null;
+            let currentSvgRoute = null;
+            let renderer;
+            let svgFallback = false;
             let azimuth = Math.PI / 4;
             let polar = 0.92;
-            let distance = Math.hypot(totalWidth, totalDepth) * 1.6;
-            const target = new THREE.Vector3(0, 1.1, 0);
-            let renderer;
-            try {
-                renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-            } catch {
-                const fallbackSvg = createNpcFloor2D(floor, viewer.dataset.planKey);
-                viewer.replaceChildren(fallbackSvg);
-                viewButtons.forEach((button) => {
-                    const isTwoDimensional = button.dataset.wayfindingView === '2d';
-                    button.setAttribute('aria-pressed', String(isTwoDimensional));
-                    button.disabled = !isTwoDimensional;
-                });
-                helpLabel.textContent = 'Drag to pan · Scroll to zoom';
-                let fallbackRoute = null;
-                const displayFallbackRoute = () => {
-                    const route = routes.get(entranceSelect.value);
-                    if (!route) return;
-                    fallbackRoute?.remove();
-                    fallbackRoute = appendSvgRoute(fallbackSvg, route.points, floor, false);
-                    renderDirections(route, viewer.dataset.roomCode);
-                    note.textContent = '3D view is unavailable in this browser. Follow the highlighted route in the 2D plan.';
-                    note.hidden = false;
-                    setStatus(`${viewer.dataset.planKey} floor · Route from ${route.entrance} to ${viewer.dataset.roomCode}`);
-                };
-                entranceSelect.addEventListener('change', displayFallbackRoute);
-                displayFallbackRoute();
-                return;
-            }
-            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-            renderer.setClearColor(0x000000, 0);
-            renderer.outputColorSpace = THREE.SRGBColorSpace;
-            renderer.domElement.setAttribute('aria-hidden', 'true');
-            viewer.replaceChildren(renderer.domElement);
-            scene.add(new THREE.HemisphereLight(0xffffff, 0x737b85, 2));
-            const keyLight = new THREE.DirectionalLight(0xffffff, 2.2);
-            keyLight.position.set(-35, 55, 40);
-            scene.add(keyLight);
-
-            const modelRoot = new THREE.Group();
-            scene.add(modelRoot);
-            const floorGroup = createNpcFloor(THREE, floor, viewer.dataset.planKey);
-            floorGroup.position.set(-totalWidth / 2, 0, -totalDepth / 2);
-            modelRoot.add(floorGroup);
-            const selectableRoom = floorGroup.userData.selectableRooms.find((room) => (
-                (code && normalized(room.roomCode).includes(code))
-                || (roomName && normalized(room.name).includes(roomName))
-            ));
-            if (selectableRoom) {
-                const targetOverlay = floorGroup.userData.roomStatusOverlay;
-                selectableRoom.regions.forEach((region) => {
-                    const roof = new THREE.Mesh(
-                        new THREE.PlaneGeometry(region.x1 - region.x0, region.z1 - region.z0),
-                        new THREE.MeshBasicMaterial({ color: '#bd3d36', transparent: true, opacity: 0.52, side: THREE.DoubleSide, depthWrite: false }),
-                    );
-                    roof.rotation.x = -Math.PI / 2;
-                    roof.position.set((region.x0 + region.x1) / 2, 3.08, (region.z0 + region.z1) / 2);
-                    roof.renderOrder = 1000;
-                    targetOverlay.add(roof);
-                });
-            }
-
-            let routeGroup = new THREE.Group();
-            modelRoot.add(routeGroup);
-            let svg = createNpcFloor2D(floor, viewer.dataset.planKey);
-            svg.hidden = true;
-            svg.style.display = 'none';
-            viewer.append(svg);
-            viewer.dataset.viewMode = '3d';
-            let svgRoute = null;
-            let viewMode = '3d';
+            let distance = 0;
             let zoom = 1;
             let dragging = false;
             let dragMode = 'pan';
             let lastPointer = null;
             let planOffset = { x: 0, y: 0 };
+            const scene = new THREE.Scene();
+            scene.background = new THREE.Color('#e8eef2');
+            const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 5000);
+            const target = new THREE.Vector3(0, 1.1, 0);
+            try {
+                renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            } catch {
+                svgFallback = true;
+                viewButtons.forEach((button) => {
+                    const isTwoDimensional = button.dataset.wayfindingView === '2d';
+                    button.setAttribute('aria-pressed', String(isTwoDimensional));
+                    button.disabled = !isTwoDimensional;
+                });
+                viewer.dataset.viewMode = '2d';
+                helpLabel.textContent = 'Drag to pan · Scroll to zoom';
+            }
+            if (renderer) {
+                activeFloorRenderer = renderer;
+                renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+                renderer.setClearColor(0x000000, 0);
+                renderer.outputColorSpace = THREE.SRGBColorSpace;
+                renderer.domElement.setAttribute('aria-hidden', 'true');
+                viewer.append(renderer.domElement);
+                scene.add(new THREE.HemisphereLight(0xffffff, 0x737b85, 2));
+                const keyLight = new THREE.DirectionalLight(0xffffff, 2.2);
+                keyLight.position.set(-35, 55, 40);
+                scene.add(keyLight);
+            }
+            const modelRoot = new THREE.Group();
+            scene.add(modelRoot);
+            let viewMode = svgFallback ? '2d' : '3d';
+            viewer.dataset.viewMode = viewMode;
 
             function setViewMode(mode) {
                 viewMode = mode === '2d' ? '2d' : '3d';
                 const isTwoDimensional = viewMode === '2d';
                 viewer.dataset.viewMode = viewMode;
-                renderer.domElement.hidden = isTwoDimensional;
-                renderer.domElement.style.display = isTwoDimensional ? 'none' : 'block';
-                svg.hidden = !isTwoDimensional;
-                svg.style.display = isTwoDimensional ? 'block' : 'none';
+                if (renderer) {
+                    renderer.domElement.hidden = isTwoDimensional;
+                    renderer.domElement.style.display = isTwoDimensional ? 'none' : 'block';
+                }
+                if (currentSvg) {
+                    currentSvg.hidden = !isTwoDimensional;
+                    currentSvg.style.display = isTwoDimensional ? 'block' : 'none';
+                }
                 viewButtons.forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.wayfindingView === viewMode)));
                 helpLabel.textContent = isTwoDimensional
                     ? 'Drag to pan · Scroll to zoom · Switch to 3D to rotate the model'
                     : 'Drag to pan · Right-drag to rotate · Scroll to zoom';
+                resize();
             }
 
             function updateCamera() {
@@ -426,6 +616,7 @@ if (viewer) {
             }
 
             function resize() {
+                if (!renderer) return;
                 const bounds = viewer.getBoundingClientRect();
                 camera.aspect = Math.max(bounds.width, 1) / Math.max(bounds.height, 1);
                 camera.updateProjectionMatrix();
@@ -434,16 +625,20 @@ if (viewer) {
             }
 
             function displayRoute(route) {
-                routeGroup.traverse((object) => {
+                if (currentRouteGroup) currentRouteGroup.traverse((object) => {
                     object.geometry?.dispose();
                     object.material?.dispose?.();
                 });
-                modelRoot.remove(routeGroup);
-                routeGroup = new THREE.Group();
-                modelRoot.add(routeGroup);
-                const points = route.points.map((point) => new THREE.Vector3(point.x - totalWidth / 2, 0.12, point.z - totalDepth / 2));
-                if (points.length > 1) {
-                    const routeMaterial = new THREE.MeshBasicMaterial({ color: '#0b8091', transparent: true, opacity: 0.96, depthTest: false });
+                if (currentRouteGroup) modelRoot.remove(currentRouteGroup);
+                currentRouteGroup = new THREE.Group();
+                modelRoot.add(currentRouteGroup);
+                currentSvgRoute?.remove();
+                currentSvgRoute = null;
+                if (!route || !currentPlan || !currentFloor) return;
+
+                const points = route.points.map((point) => new THREE.Vector3(point.x - sum(currentFloor.colWidths) / 2, 0.12, point.z - sum(currentFloor.rowHeights) / 2));
+                if (renderer && points.length > 1) {
+                    const routeMaterial = new THREE.MeshBasicMaterial({ color: '#0b8091', transparent: true, opacity: 0.96, depthTest: true });
                     const routeRadius = 0.045;
                     const up = new THREE.Vector3(0, 1, 0);
 
@@ -460,69 +655,168 @@ if (viewer) {
                         );
                         segment.position.copy(start).add(end).multiplyScalar(0.5);
                         segment.quaternion.setFromUnitVectors(up, direction.normalize());
-                        routeGroup.add(segment);
+                        currentRouteGroup.add(segment);
                     }
 
                     points.slice(1, -1).forEach((point) => {
                         const corner = new THREE.Mesh(new THREE.SphereGeometry(routeRadius, 8, 8), routeMaterial);
                         corner.position.copy(point);
-                        routeGroup.add(corner);
+                        currentRouteGroup.add(corner);
                     });
                 }
-                const startMarker = new THREE.Mesh(
-                    new THREE.SphereGeometry(0.14, 16, 12),
-                    new THREE.MeshBasicMaterial({ color: '#27323b', depthTest: false }),
-                );
-                startMarker.position.copy(points[0]);
-                startMarker.position.y = 0.22;
-                routeGroup.add(startMarker);
-                const destinationMarker = new THREE.Mesh(
-                    new THREE.SphereGeometry(0.18, 16, 12),
-                    new THREE.MeshBasicMaterial({ color: '#bd3d36', depthTest: false }),
-                );
-                destinationMarker.position.copy(points[points.length - 1]);
-                destinationMarker.position.y = 0.24;
-                routeGroup.add(destinationMarker);
-                svgRoute?.remove();
-                svgRoute = appendSvgRoute(svg, route.points, floor, false);
-                renderDirections(route, viewer.dataset.roomCode);
-                note.textContent = 'Follow the highlighted route. In 2D view, the top of the floor plan is the top of the map.';
+                if (renderer && points.length) {
+                    const startMarker = new THREE.Mesh(
+                        new THREE.SphereGeometry(0.14, 16, 12),
+                        new THREE.MeshBasicMaterial({ color: '#27323b', depthTest: false }),
+                    );
+                    startMarker.position.copy(points[0]);
+                    startMarker.position.y = 0.22;
+                    currentRouteGroup.add(startMarker);
+                    if (points.length > 1) {
+                        const reachesRoom = selectedFloor === reservationFloor;
+                        const destinationMarker = new THREE.Mesh(
+                            new THREE.SphereGeometry(0.18, 16, 12),
+                            new THREE.MeshBasicMaterial({ color: reachesRoom ? '#bd3d36' : '#0b8091', depthTest: false }),
+                        );
+                        destinationMarker.position.copy(points[points.length - 1]);
+                        destinationMarker.position.y = 0.24;
+                        currentRouteGroup.add(destinationMarker);
+                    }
+                }
+                const reachesRoom = selectedFloor === reservationFloor;
+                currentSvgRoute = appendSvgRoute(currentSvg, route.points, currentFloor, false, reachesRoom);
+                if (destinationLegend) destinationLegend.textContent = reachesRoom ? 'Room' : itinerary.transferLabel || 'Elevator / stairs';
+                if (selectedFloor === reservationFloor) {
+                    note.textContent = `Follow the highlighted hallway to ${viewer.dataset.roomCode}. The route stops at the room entrance.`;
+                } else if (selectedFloor === '2F') {
+                    note.textContent = itinerary.transferLabel
+                        ? `Follow the hallways to the ${itinerary.transferLabel.toLocaleLowerCase()}, then continue through the required floors.`
+                        : `Follow the highlighted hallway to ${viewer.dataset.roomCode}.`;
+                } else {
+                    note.textContent = `Continue by ${itinerary.transferLabel?.toLocaleLowerCase() || 'stairs'} from ${selectedFloor} to the next floor.`;
+                }
                 note.hidden = false;
-                setStatus(`${viewer.dataset.planKey} floor · Route from ${route.entrance} to ${viewer.dataset.roomCode}`);
+                setStatus(`${selectedFloor} · ${route.points.length > 1 ? `Hallway route to ${selectedFloor === reservationFloor ? viewer.dataset.roomCode : itinerary.transferLabel}` : `Continue via ${itinerary.transferLabel || 'the marked entrance'}`}`);
             }
 
             function animate() {
-                requestAnimationFrame(animate);
+                if (!renderer) return;
+                activeFloorAnimationFrame = requestAnimationFrame(animate);
                 updateCamera();
                 renderer.render(scene, camera);
             }
 
-            viewButtons.forEach((button) => button.addEventListener('click', () => setViewMode(button.dataset.wayfindingView)));
+            function renderFloorPlan(label) {
+                currentPlan = plans.get(label);
+                if (!currentPlan) return;
+                currentFloor = currentPlan.floor;
 
-            entranceSelect.addEventListener('change', () => {
-                const route = routes.get(entranceSelect.value);
-                if (route) displayRoute(route);
-            });
+                modelRoot.traverse((object) => {
+                    object.geometry?.dispose();
+                    if (Array.isArray(object.material)) {
+                        object.material.forEach((material) => {
+                            material.map?.dispose();
+                            material.dispose();
+                        });
+                    } else {
+                        object.material?.map?.dispose();
+                        object.material?.dispose?.();
+                    }
+                });
+                modelRoot.clear();
+                const totalWidth = sum(currentFloor.colWidths);
+                const totalDepth = sum(currentFloor.rowHeights);
+                currentFloorGroup = createNpcFloor(THREE, currentFloor, label);
+                currentFloorGroup.position.set(-totalWidth / 2, 0, -totalDepth / 2);
+                modelRoot.add(currentFloorGroup);
+
+                if (label === reservationFloor) {
+                    const selectableRoom = currentFloorGroup.userData.selectableRooms.find((room) => (
+                        (roomCode && normalized(room.roomCode).includes(roomCode))
+                        || (roomName && normalized(room.name).includes(roomName))
+                    ));
+                    selectableRoom?.regions.forEach((region) => {
+                        const roof = new THREE.Mesh(
+                            new THREE.PlaneGeometry(region.x1 - region.x0, region.z1 - region.z0),
+                            new THREE.MeshBasicMaterial({ color: '#bd3d36', transparent: true, opacity: 0.52, side: THREE.DoubleSide, depthWrite: false }),
+                        );
+                        roof.rotation.x = -Math.PI / 2;
+                        roof.position.set((region.x0 + region.x1) / 2, 3.08, (region.z0 + region.z1) / 2);
+                        roof.renderOrder = 1000;
+                        currentFloorGroup.userData.roomStatusOverlay.add(roof);
+                    });
+                }
+
+                currentSvg?.remove();
+                currentSvg = createNpcFloor2D(currentFloor, label);
+                currentSvg.hidden = viewMode !== '2d';
+                currentSvg.style.display = viewMode === '2d' ? 'block' : 'none';
+                viewer.append(currentSvg);
+                planOffset = { x: 0, y: 0 };
+                zoom = 1;
+                azimuth = Math.PI / 4;
+                polar = 0.92;
+                distance = Math.hypot(totalWidth, totalDepth) * 1.6;
+                target.set(0, 1.1, 0);
+                camera.position.set(0, 0, 0);
+                renderer?.domElement.style.setProperty('display', viewMode === '2d' ? 'none' : 'block');
+                if (renderer) renderer.domElement.hidden = viewMode === '2d';
+                updateCamera();
+                resize();
+                const route = routesByFloor.get(label);
+                if (route) {
+                    displayRoute(route);
+                } else {
+                    currentRouteGroup = null;
+                    currentSvgRoute?.remove();
+                    currentSvgRoute = null;
+                    renderFloorNotice(label);
+                    setStatus(`${label} floor plan · No route on this floor`);
+                }
+            }
+
+            function selectFloor(label) {
+                if (!plans.has(label)) return;
+                selectedFloor = label;
+                floorButtons.forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.wayfindingFloor === label)));
+                renderFloorPlan(label);
+            }
+            onFloorSelect = selectFloor;
+
+            function updateRouteSelection() {
+                itinerary = createItinerary(entranceSelect.value);
+                if (!itinerary) {
+                    routesByFloor = new Map();
+                    renderFloorPlan(selectedFloor);
+                    renderItinerary([{ text: 'No hallway route from this 2F entrance reaches the reserved room.' }]);
+                    setStatus('A hallway route from 2F could not be found.', true);
+                    return;
+                }
+                routesByFloor = itinerary.routes;
+                renderItinerary(itinerary.steps);
+                renderFloorPlan(selectedFloor);
+            }
+
+            viewButtons.forEach((button) => button.addEventListener('click', () => setViewMode(button.dataset.wayfindingView)));
+            floorButtons.forEach((button) => button.addEventListener('click', () => selectFloor(button.dataset.wayfindingFloor)));
+            entranceSelect.addEventListener('change', updateRouteSelection);
 
             viewer.addEventListener('pointerdown', (event) => {
+                if (event.target.closest?.('canvas[hidden]')) return;
                 dragging = true;
                 dragMode = event.button === 2 && !event.shiftKey && !event.ctrlKey ? 'rotate' : 'pan';
                 lastPointer = { x: event.clientX, y: event.clientY };
                 viewer.setPointerCapture(event.pointerId);
             });
             viewer.addEventListener('pointermove', (event) => {
-                if (viewMode === '2d') {
-                    if (!lastPointer || !dragging) return;
-                    planOffset.x += event.clientX - lastPointer.x;
-                    planOffset.y += event.clientY - lastPointer.y;
-                    svg.style.transform = `translate(${planOffset.x}px, ${planOffset.y}px) scale(${zoom})`;
-                    lastPointer = { x: event.clientX, y: event.clientY };
-                    return;
-                }
                 if (!dragging || !lastPointer) return;
                 const deltaX = event.clientX - lastPointer.x;
                 const deltaY = event.clientY - lastPointer.y;
-                if (dragMode === 'rotate') {
+                if (viewMode === '2d') {
+                    planOffset.x += deltaX;
+                    planOffset.y += deltaY;
+                    if (currentSvg) currentSvg.style.transform = `translate(${planOffset.x}px, ${planOffset.y}px) scale(${zoom})`;
+                } else if (dragMode === 'rotate') {
                     azimuth -= deltaX * 0.008;
                     polar = Math.max(0.25, Math.min(1.45, polar + deltaY * 0.006));
                 } else {
@@ -545,12 +839,14 @@ if (viewer) {
             viewer.addEventListener('wheel', (event) => {
                 event.preventDefault();
                 zoom = Math.max(0.6, Math.min(3.5, zoom * (event.deltaY < 0 ? 1.12 : 0.9)));
-                svg.style.transform = `translate(${planOffset.x}px, ${planOffset.y}px) scale(${zoom})`;
+                if (currentSvg) currentSvg.style.transform = `translate(${planOffset.x}px, ${planOffset.y}px) scale(${zoom})`;
             }, { passive: false });
-            new ResizeObserver(resize).observe(viewer);
+            activeFloorResizeObserver = new ResizeObserver(resize);
+            activeFloorResizeObserver.observe(viewer);
             resize();
-            displayRoute(routes.get(entranceSelect.value));
-            animate();
+            renderItinerary(itinerary.steps);
+            selectFloor('2F');
+            if (renderer) animate();
         } catch (error) {
             const message = error instanceof Error ? error.message : 'The room directions could not be loaded.';
             setStatus(message, true);

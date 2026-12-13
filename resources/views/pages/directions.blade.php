@@ -26,15 +26,25 @@
                     <p class="eyebrow">{{ $room['building'] }}</p>
                     <h1 id="wayfinding-map-title">Find your room</h1>
                 </div>
-                <div class="wayfinding-view-toggle" role="group" aria-label="Floor plan view">
-                    <button type="button" data-wayfinding-view="3d" aria-pressed="true">3D</button>
-                    <button type="button" data-wayfinding-view="2d" aria-pressed="false">2D</button>
+                <div class="wayfinding-map-controls">
+                    <div class="floor-plan-switcher wayfinding-floor-switcher" role="group" aria-label="Choose floor">
+                        @foreach (['2F', '3F', '4F', 'RD'] as $floorLabel)
+                            <button type="button" data-wayfinding-floor="{{ $floorLabel }}" aria-pressed="{{ $room['floorPlan'] === $floorLabel ? 'true' : 'false' }}">{{ $floorLabel }}</button>
+                        @endforeach
+                    </div>
+                    <div class="wayfinding-view-toggle" role="group" aria-label="Floor plan view">
+                        <button type="button" data-wayfinding-view="3d" aria-pressed="true">3D</button>
+                        <button type="button" data-wayfinding-view="2d" aria-pressed="false">2D</button>
+                    </div>
                 </div>
             </div>
             <div class="wayfinding-map-stage" id="wayfinding-stage">
                 <div id="wayfinding-map"
-                    data-plan-url="{{ asset('assets/'.$room['floorPlan'].'.json') }}"
-                    data-plan-key="{{ $room['floorPlan'] }}"
+                    data-floor-2f-url="{{ asset('assets/2F.json') }}?v=20261213-user-floor-plans"
+                    data-floor-3f-url="{{ asset('assets/3F.json') }}?v=20261213-user-floor-plans"
+                    data-floor-4f-url="{{ asset('assets/4F.json') }}?v=20261213-user-floor-plans"
+                    data-floor-rd-url="{{ asset('assets/RD.json') }}?v=20261213-user-floor-plans"
+                    data-reservation-floor="{{ $room['floorPlan'] }}"
                     data-room-code="{{ $room['code'] }}"
                     data-room-name="{{ $room['name'] }}"
                     data-floor-number="{{ $room['floorNumber'] }}"
@@ -42,7 +52,7 @@
                     role="application"
                     tabindex="0"></div>
                 <p class="wayfinding-map-status" id="wayfinding-status" role="status" aria-live="polite">Loading floor plan…</p>
-                <div class="wayfinding-map-legend" aria-hidden="true"><span><i class="wayfinding-legend-start"></i> Start</span><span><i class="wayfinding-legend-route"></i> Route</span><span><i class="wayfinding-legend-destination"></i> Room</span></div>
+                <div class="wayfinding-map-legend" aria-hidden="true"><span><i class="wayfinding-legend-start"></i> Start</span><span><i class="wayfinding-legend-route"></i> Route</span><span><i class="wayfinding-legend-destination"></i><span data-wayfinding-legend-destination>Room</span></span></div>
             </div>
             <p class="wayfinding-map-help" id="wayfinding-map-help">Drag to pan · Right-drag to rotate · Scroll to zoom</p>
         </section>
@@ -57,9 +67,9 @@
             </div>
 
             <label class="wayfinding-start-field" for="wayfinding-start">
-                <span>Start from</span>
+                <span>Start on 2F</span>
                 <select id="wayfinding-start" data-wayfinding-start disabled>
-                    <option>Finding entrances…</option>
+                    <option>Loading 2F entrances…</option>
                 </select>
             </label>
 

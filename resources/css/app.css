@@ -1939,6 +1939,9 @@ body:has(.user-management-page) .popover-kicker { font-size: 11px; letter-spacin
 .wayfinding-map-heading { display: flex; min-height: 83px; align-items: center; justify-content: space-between; gap: 18px; padding: 16px 20px; border-bottom: 1px solid var(--color-border); }
 .wayfinding-map-heading .eyebrow { margin-bottom: 5px; }
 .wayfinding-map-heading h1 { font-size: 24px; }
+.wayfinding-map-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 9px; }
+.wayfinding-floor-switcher { background: #f4f7f8; }
+.wayfinding-floor-switcher button[disabled] { cursor: not-allowed; opacity: .42; }
 .wayfinding-view-toggle { display: inline-flex; gap: 3px; padding: 3px; border: 1px solid var(--color-border); border-radius: 8px; background: #f4f7f8; }
 .wayfinding-view-toggle button { min-width: 46px; min-height: 34px; padding: 0 10px; border: 0; border-radius: 5px; background: transparent; color: var(--color-text-muted); font-size: 11px; font-weight: 700; cursor: pointer; }
 .wayfinding-view-toggle button[aria-pressed="true"] { background: var(--color-primary); color: #fff; box-shadow: 0 2px 6px rgba(39, 50, 59, .18); }
@@ -1954,6 +1957,8 @@ body:has(.user-management-page) .popover-kicker { font-size: 11px; letter-spacin
 .wayfinding-svg-start { fill: var(--color-primary); stroke: #fff; stroke-width: 4; vector-effect: non-scaling-stroke; }
 .wayfinding-svg-room { fill: #fff; stroke: #bd3d36; stroke-width: 4; vector-effect: non-scaling-stroke; }
 .wayfinding-svg-room-core { fill: #bd3d36; }
+.wayfinding-svg-transfer { fill: #27323b; stroke: #fff; stroke-width: 4; vector-effect: non-scaling-stroke; }
+.wayfinding-svg-transfer-target { fill: #0b8091; stroke: #fff; stroke-width: 4; vector-effect: non-scaling-stroke; }
 .wayfinding-map-status { position: absolute; top: 13px; left: 14px; z-index: 4; max-width: calc(100% - 28px); margin: 0; padding: 8px 10px; border: 1px solid rgba(39, 50, 59, .13); border-radius: 7px; background: rgba(255, 255, 255, .94); color: var(--color-primary); font-size: 11px; line-height: 1.4; box-shadow: 0 3px 10px rgba(25, 46, 57, .08); }
 .wayfinding-map-status[data-state="error"] { border-color: #e5c5c5; background: #fff7f7; color: var(--color-danger); }
 .wayfinding-map-legend { position: absolute; right: 14px; bottom: 14px; z-index: 4; display: flex; flex-wrap: wrap; gap: 7px 12px; padding: 8px 10px; border: 1px solid rgba(39, 50, 59, .13); border-radius: 7px; background: rgba(255, 255, 255, .94); color: var(--color-primary); font-size: 10px; }
@@ -1982,6 +1987,9 @@ body:has(.user-management-page) .popover-kicker { font-size: 11px; letter-spacin
 .wayfinding-steps li > span { display: grid; width: 33px; height: 33px; place-items: center; border: 1px solid var(--color-secondary-24); border-radius: 50%; background: var(--color-info-soft); color: var(--color-primary); font-size: 10px; font-weight: 750; font-variant-numeric: tabular-nums; }
 .wayfinding-steps li:last-child > span { border-color: #eacbca; background: #fbefef; color: #9c3935; }
 .wayfinding-steps li p { margin: 2px 0 0; color: var(--color-text); font-size: 12px; line-height: 1.5; }
+.wayfinding-step-floor { grid-column: 2; width: fit-content; margin-top: -9px; padding: 0; border: 0; background: transparent; color: var(--color-secondary); font-size: 10px; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.wayfinding-step-floor:hover { color: var(--color-primary); }
+.wayfinding-step-floor:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; }
 .wayfinding-access-note { margin: auto 0 0; padding: 10px 12px; border-radius: 7px; background: var(--color-info-soft); color: var(--color-text-muted); font-size: 11px; line-height: 1.45; }
 .wayfinding-access-note[hidden] { display: none; }
 
@@ -2000,6 +2008,9 @@ body:has(.user-management-page) .popover-kicker { font-size: 11px; letter-spacin
     .wayfinding-main { grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 13px 10px 22px; }
     .wayfinding-map-heading { min-height: 72px; padding: 12px 13px; }
     .wayfinding-map-heading h1 { font-size: 20px; }
+    .wayfinding-map-controls { justify-content: flex-end; gap: 5px; }
+    .wayfinding-floor-switcher { gap: 2px; padding: 2px; }
+    .wayfinding-floor-switcher button { min-width: 27px; min-height: 30px; padding: 0 5px; font-size: 9px; }
     .wayfinding-map-stage { min-height: 420px; }
     .wayfinding-directions-panel { padding: 19px; }
     .wayfinding-directions-panel h2 { font-size: 34px; }
