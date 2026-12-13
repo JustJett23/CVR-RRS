@@ -19,6 +19,21 @@ const FLOOR_COLORS = {
     blank: '#f8f9fa',
 };
 
+const FLOOR_TYPE_LABELS = {
+    room: 'Room / classroom / lab',
+    restroom: 'Comfort room / restroom',
+    office: 'Office',
+    hallway: 'Hallway',
+    court: 'Court',
+    'basketball-court': 'Basketball Court',
+    'volleyball-badminton-court': 'Volleyball/Badminton Court',
+    stairs: 'Stairs',
+    elevator: 'Elevator / lift',
+    blank: 'Blank block / open space',
+};
+
+const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
+
 function sum(values) {
     return values.reduce((total, value) => total + Number(value || 0), 0);
 }
@@ -136,7 +151,7 @@ function createMaterials(THREE) {
 }
 
 function createFloorTile(THREE, group, materials, region) {
-    if (region.block.type === 'blank' || isStairRegion(region)) {
+    if (isStairRegion(region)) {
         return;
     }
 
@@ -151,6 +166,79 @@ function createFloorTile(THREE, group, materials, region) {
     tile.name = region.block.name || region.block.type || 'Floor area';
     tile.userData.roomName = region.block.name || '';
     group.add(tile);
+}
+
+function blockDisplayName(block) {
+    return String(block.name || FLOOR_TYPE_LABELS[block.type] || 'Floor area').trim();
+}
+
+function wrapBlockName(name, maximumCharacters, maximumLines) {
+    const lines = [];
+    let line = '';
+
+    String(name).split(/\s+/).forEach((word) => {
+        const next = line ? line + ' ' + word : word;
+        if (next.length > maximumCharacters && line) {
+            lines.push(line);
+            line = word;
+        } else {
+            line = next;
+        }
+    });
+    if (line) {
+        lines.push(line);
+    }
+
+    return lines.slice(0, maximumLines);
+}
+
+function createFloorLabel(THREE, group, region) {
+    if (region.block.type === 'blank' && !region.block.name) {
+        return;
+    }
+
+    const width = region.x1 - region.x0;
+    const depth = region.z1 - region.z0;
+    const labelHeight = Math.min(depth * 0.9, Math.max(0.12, Math.min(0.56, Math.min(width, depth) * 0.12)));
+    const labelWidth = Math.min(width * 0.9, Math.max(0.18, labelHeight * 5));
+    const canvas = document.createElement('canvas');
+    canvas.width = 1024;
+    canvas.height = 256;
+    const context = canvas.getContext('2d');
+    if (!context) {
+        return;
+    }
+
+    const lines = wrapBlockName(blockDisplayName(region.block), 25, 3);
+    context.clearRect(0, 0, canvas.width, canvas.height);
+    context.fillStyle = '#20252b';
+    context.font = '600 68px Arial, sans-serif';
+    context.textAlign = 'center';
+    context.textBaseline = 'middle';
+    const lineHeight = 76;
+    const firstLineY = canvas.height / 2 - ((lines.length - 1) * lineHeight) / 2;
+    lines.forEach((line, index) => context.fillText(line, canvas.width / 2, firstLineY + index * lineHeight, canvas.width - 28));
+
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    const label = new THREE.Mesh(
+        new THREE.PlaneGeometry(labelWidth, labelHeight),
+        new THREE.MeshBasicMaterial({
+            map: texture,
+            transparent: true,
+            depthWrite: false,
+            polygonOffset: true,
+            polygonOffsetFactor: -2,
+            side: THREE.DoubleSide,
+            toneMapped: false,
+        }),
+    );
+    label.rotation.x = -Math.PI / 2;
+    label.position.set((region.x0 + region.x1) / 2, 0.025, (region.z0 + region.z1) / 2);
+    label.renderOrder = 2;
+    label.userData.floorLabel = group.userData.floorLabel;
+    label.userData.roomName = String(region.block.name || '');
+    group.add(label);
 }
 
 function stairPoint(region, side, edgePosition) {
@@ -796,9 +884,16 @@ export function createNpcFloor(THREE, floor, floorLabel) {
                 createCourtMarkings(THREE, group, materials, region);
             }
         }
+        if (region.block.type !== 'basketball-court') {
+            createFloorLabel(THREE, group, region);
+        }
     });
     groupBasketballCourtRegions(regions).forEach((court) => {
         createCourtMarkings(THREE, group, materials, {
+            block: { type: 'basketball-court' },
+            ...court,
+        });
+        createFloorLabel(THREE, group, {
             block: { type: 'basketball-court' },
             ...court,
         });
@@ -808,4 +903,393 @@ export function createNpcFloor(THREE, floor, floorLabel) {
     group.userData.roomRegionCount = regions.filter((region) => region.block.type !== 'blank').length;
 
     return group;
+}
+
+function createPlanSvgElement(tagName, attributes = {}) {
+    const element = document.createElementNS(SVG_NAMESPACE, tagName);
+    Object.entries(attributes).forEach(([name, value]) => element.setAttribute(name, String(value)));
+    return element;
+}
+
+function appendPlanText(parent, x, y, value, className, fontSize = 10) {
+    const text = createPlanSvgElement('text', {
+        x,
+        y,
+        class: className,
+        'font-size': fontSize,
+        'text-anchor': 'middle',
+        'dominant-baseline': 'middle',
+    });
+    text.textContent = value;
+    parent.append(text);
+    return text;
+}
+
+function planColor(block) {
+    const variant = block.type === 'restroom' ? restroomVariant(block.name) : null;
+    if (variant === 'female') {
+        return '#f2bed1';
+    }
+    if (variant === 'male') {
+        return '#b8d6f2';
+    }
+    return FLOOR_COLORS[block.type] || FLOOR_COLORS.room;
+}
+
+function drawPlanName(parent, block, x, y, width, height) {
+    if (width < 34 || height < 25) {
+        return;
+    }
+
+    const label = blockDisplayName(block);
+    const maximumCharacters = Math.max(6, Math.floor(width / 6.4));
+    const lines = wrapBlockName(label, maximumCharacters, Math.max(1, Math.min(4, Math.floor((height - 12) / 12))));
+    if (lines.length === 0) {
+        return;
+    }
+
+    const text = createPlanSvgElement('text', {
+        x: x + width / 2,
+        y: y + height / 2 - (lines.length - 1) * 6,
+        class: block.type === 'blank' ? 'floor-plan-2d-blank-label' : 'floor-plan-2d-block-label',
+        'font-size': 10,
+        'font-weight': block.type === 'blank' ? 400 : 600,
+        'text-anchor': 'middle',
+        'dominant-baseline': 'middle',
+    });
+    lines.forEach((line, index) => {
+        const span = createPlanSvgElement('tspan', { x: x + width / 2, dy: index === 0 ? 0 : 12 });
+        span.textContent = line;
+        text.append(span);
+    });
+    parent.append(text);
+}
+
+function drawPlanStairs(parent, region, scale) {
+    const { block } = region;
+    const startSide = block.stairStartSide || 'south';
+    const endSide = block.stairEndSide || 'north';
+    const sameSide = startSide === endSide;
+    const start = stairPoint(region, startSide, sameSide ? 0.32 : 0.5);
+    const end = stairPoint(region, endSide, sameSide ? 0.68 : 0.5);
+    const x = region.x0;
+    const y = region.z0;
+    const width = region.x1 - region.x0;
+    const height = region.z1 - region.z0;
+    const horizontalRun = Math.abs(end.x - start.x) > Math.abs(end.z - start.z);
+
+    for (let index = 0; index < 5; index += 1) {
+        const amount = 0.25 + index * 0.125;
+        const tread = horizontalRun
+            ? createPlanSvgElement('line', { x1: x + width * amount, y1: y + height * 0.27, x2: x + width * amount, y2: y + height * 0.73, class: 'floor-plan-2d-stair-tread' })
+            : createPlanSvgElement('line', { x1: x + width * 0.27, y1: y + height * amount, x2: x + width * 0.73, y2: y + height * amount, class: 'floor-plan-2d-stair-tread' });
+        parent.append(tread);
+    }
+
+    const startMarker = createPlanSvgElement('circle', { cx: start.x, cy: start.z, r: 7, class: 'floor-plan-2d-stair-start' });
+    const endMarker = createPlanSvgElement('circle', { cx: end.x, cy: end.z, r: 7, class: 'floor-plan-2d-stair-end' });
+    parent.append(startMarker, endMarker);
+    appendPlanText(parent, start.x, start.z + 0.5, 'S', 'floor-plan-2d-marker-label', 7);
+    appendPlanText(parent, end.x, end.z + 0.5, 'E', 'floor-plan-2d-marker-label', 7);
+
+    const midpointX = (start.x + end.x) / 2;
+    const midpointZ = (start.z + end.z) / 2;
+    const direction = block.stairDirection === 'down' ? 'DOWN' : 'UP';
+    appendPlanText(parent, midpointX + (horizontalRun ? 0 : 8 / scale), midpointZ - (horizontalRun ? 8 / scale : 0), direction, 'floor-plan-2d-stair-direction', Math.max(7, 8 / scale));
+}
+
+function drawPlanBasketballCourt(parent, region) {
+    const width = region.x1 - region.x0;
+    const height = region.z1 - region.z0;
+    const alongX = width >= height;
+    const shortSide = Math.min(width, height);
+    const inset = Math.max(3, shortSide * 0.07);
+    const left = region.x0 + inset;
+    const right = region.x1 - inset;
+    const top = region.z0 + inset;
+    const bottom = region.z1 - inset;
+    const centerX = (left + right) / 2;
+    const centerY = (top + bottom) / 2;
+    const keyDepth = (alongX ? right - left : bottom - top) * 0.19;
+    const keyWidth = (alongX ? bottom - top : right - left) * 0.42;
+    const arcRadius = Math.max(0, Math.min(shortSide * 0.42, shortSide / 2 - inset));
+    const addLine = (x1, y1, x2, y2, className = 'floor-plan-2d-basketball-line') => parent.append(createPlanSvgElement('line', { x1, y1, x2, y2, class: className }));
+    const addRect = (x, y, rectWidth, rectHeight) => parent.append(createPlanSvgElement('rect', { x, y, width: rectWidth, height: rectHeight, class: 'floor-plan-2d-basketball-line' }));
+    const addCircle = (cx, cy, radius, className = 'floor-plan-2d-basketball-line') => parent.append(createPlanSvgElement('circle', { cx, cy, r: radius, class: className }));
+
+    addRect(left, top, right - left, bottom - top);
+    if (alongX) {
+        addLine(centerX, top, centerX, bottom);
+    } else {
+        addLine(left, centerY, right, centerY);
+    }
+    addCircle(centerX, centerY, shortSide * 0.14);
+
+    [true, false].forEach((startAtMinimum) => {
+        const inward = startAtMinimum ? 1 : -1;
+        const hoopOffset = Math.min(shortSide * 0.12, (alongX ? width : height) * 0.07);
+        const hoopX = alongX ? (startAtMinimum ? left + hoopOffset - inset : right - hoopOffset + inset) : centerX;
+        const hoopY = alongX ? centerY : (startAtMinimum ? top + hoopOffset - inset : bottom - hoopOffset + inset);
+        const points = [];
+        for (let index = 0; index <= 24; index += 1) {
+            const angle = Math.PI * index / 24;
+            points.push(alongX
+                ? { x: hoopX + inward * arcRadius * Math.sin(angle), y: centerY - arcRadius * Math.cos(angle) }
+                : { x: centerX - arcRadius * Math.cos(angle), y: hoopY + inward * arcRadius * Math.sin(angle) });
+        }
+        parent.append(createPlanSvgElement('polyline', {
+            points: points.map((point) => point.x + ',' + point.y).join(' '),
+            class: 'floor-plan-2d-basketball-line',
+        }));
+
+        if (alongX) {
+            const keyX = startAtMinimum ? left : right - keyDepth;
+            addRect(keyX, centerY - keyWidth / 2, keyDepth, keyWidth);
+            addCircle(startAtMinimum ? left + keyDepth : right - keyDepth, centerY, shortSide * 0.1);
+            const boundaryX = startAtMinimum ? left : right;
+            addLine(startAtMinimum ? boundaryX : hoopX, centerY - arcRadius, startAtMinimum ? hoopX : boundaryX, centerY - arcRadius);
+            addLine(startAtMinimum ? boundaryX : hoopX, centerY + arcRadius, startAtMinimum ? hoopX : boundaryX, centerY + arcRadius);
+            addLine(hoopX, centerY - shortSide * 0.17, hoopX, centerY + shortSide * 0.17, 'floor-plan-2d-backboard');
+            addCircle(hoopX, centerY, shortSide * 0.045, 'floor-plan-2d-hoop');
+        } else {
+            const keyY = startAtMinimum ? top : bottom - keyDepth;
+            addRect(centerX - keyWidth / 2, keyY, keyWidth, keyDepth);
+            addCircle(centerX, startAtMinimum ? top + keyDepth : bottom - keyDepth, shortSide * 0.1);
+            const boundaryY = startAtMinimum ? top : bottom;
+            addLine(centerX - arcRadius, startAtMinimum ? boundaryY : hoopY, centerX - arcRadius, startAtMinimum ? hoopY : boundaryY);
+            addLine(centerX + arcRadius, startAtMinimum ? boundaryY : hoopY, centerX + arcRadius, startAtMinimum ? hoopY : boundaryY);
+            addLine(centerX - shortSide * 0.17, hoopY, centerX + shortSide * 0.17, hoopY, 'floor-plan-2d-backboard');
+            addCircle(centerX, hoopY, shortSide * 0.045, 'floor-plan-2d-hoop');
+        }
+    });
+}
+
+function drawPlanVolleyballCourt(parent, region) {
+    const width = region.x1 - region.x0;
+    const height = region.z1 - region.z0;
+    const alongX = width >= height;
+    const inset = Math.max(3, Math.min(width, height) * 0.07);
+    const left = region.x0 + inset;
+    const right = region.x1 - inset;
+    const top = region.z0 + inset;
+    const bottom = region.z1 - inset;
+    const centerX = (left + right) / 2;
+    const centerY = (top + bottom) / 2;
+    const addLine = (x1, y1, x2, y2) => parent.append(createPlanSvgElement('line', { x1, y1, x2, y2, class: 'floor-plan-2d-volleyball-line' }));
+
+    parent.append(createPlanSvgElement('rect', { x: left, y: top, width: right - left, height: bottom - top, class: 'floor-plan-2d-volleyball-line' }));
+    addLine(centerX, top, centerX, bottom);
+    addLine(left, centerY, right, centerY);
+    if (alongX) {
+        addLine(left + (right - left) * 0.25, top, left + (right - left) * 0.25, bottom);
+        addLine(left + (right - left) * 0.75, top, left + (right - left) * 0.75, bottom);
+    } else {
+        addLine(left, top + (bottom - top) * 0.25, right, top + (bottom - top) * 0.25);
+        addLine(left, top + (bottom - top) * 0.75, right, top + (bottom - top) * 0.75);
+    }
+}
+
+function drawPlanOpening(parent, region, side, opening, scale) {
+    const horizontal = side === 'north' || side === 'south';
+    const edgeStart = horizontal ? region.x0 : region.z0;
+    const edgeEnd = horizontal ? region.x1 : region.z1;
+    const edgeLength = edgeEnd - edgeStart;
+    const position = Number.isFinite(Number(opening.position)) ? Math.max(0, Math.min(1, Number(opening.position))) : 0.5;
+    const rawWidth = Number(opening.width);
+    const openingWidth = Math.min(edgeLength, Math.max(0.2 * scale, (Number.isFinite(rawWidth) ? rawWidth : 0.9) * scale));
+    const center = edgeStart + edgeLength * position;
+    const halfWidth = openingWidth / 2;
+    const x1 = horizontal ? center - halfWidth : (side === 'west' ? region.x0 : region.x1);
+    const x2 = horizontal ? center + halfWidth : x1;
+    const y1 = horizontal ? (side === 'north' ? region.z0 : region.z1) : center - halfWidth;
+    const y2 = horizontal ? y1 : center + halfWidth;
+    const isDoor = opening.kind === 'door';
+
+    parent.append(createPlanSvgElement('line', {
+        x1,
+        y1,
+        x2,
+        y2,
+        class: 'floor-plan-2d-opening-mask',
+        'stroke-width': 6,
+    }));
+    parent.append(createPlanSvgElement('line', {
+        x1,
+        y1,
+        x2,
+        y2,
+        class: isDoor ? 'floor-plan-2d-door' : 'floor-plan-2d-window',
+        'stroke-width': 4,
+    }));
+    const marker = createPlanSvgElement('circle', {
+        cx: horizontal ? center : x1,
+        cy: horizontal ? y1 : center,
+        r: 5.5,
+        class: isDoor ? 'floor-plan-2d-door-marker' : 'floor-plan-2d-window-marker',
+    });
+    parent.append(marker);
+    appendPlanText(parent, horizontal ? center : x1, horizontal ? y1 + 0.4 : center + 0.4, isDoor ? 'D' : 'W', 'floor-plan-2d-opening-label', 7);
+}
+
+export function createNpcFloor2D(floor, floorLabel) {
+    if (!floor || !Array.isArray(floor.blocks) || !Array.isArray(floor.colWidths) || !Array.isArray(floor.rowHeights)) {
+        throw new Error('The ' + floorLabel + ' floor plan data is incomplete.');
+    }
+
+    const totalWidth = sum(floor.colWidths);
+    const totalDepth = sum(floor.rowHeights);
+    if (totalWidth <= 0 || totalDepth <= 0) {
+        throw new Error('The ' + floorLabel + ' floor plan dimensions are invalid.');
+    }
+
+    const svg = createPlanSvgElement('svg', {
+        class: 'floor-plan-2d-view',
+        viewBox: '0 0 1000 760',
+        preserveAspectRatio: 'xMidYMid meet',
+        role: 'img',
+        'aria-label': 'NPC ' + floorLabel + ' 2D floor plan with room names, dimensions, walls, doors, and windows',
+    });
+    const title = createPlanSvgElement('title');
+    title.textContent = 'NPC ' + floorLabel + ' 2D floor plan';
+    svg.append(title);
+
+    const scale = Math.min(820 / totalWidth, 585 / totalDepth);
+    const planWidth = totalWidth * scale;
+    const planDepth = totalDepth * scale;
+    const left = 110 + (820 - planWidth) / 2;
+    const top = 92 + (585 - planDepth) / 2;
+    const regions = makeRegions(floor);
+    const mergedSeams = collectMergedSeams(regions);
+    const basketballSeams = collectBasketballCourtSeams(regions);
+    const removedWalls = collectWallSideSegments(regions, 'openWalls');
+    const addedWalls = collectWallSideSegments(regions, 'addedWalls');
+    const grid = createPlanSvgElement('g', { class: 'floor-plan-2d-content' });
+    svg.append(grid);
+
+    grid.append(createPlanSvgElement('rect', { x: left, y: top, width: planWidth, height: planDepth, class: 'floor-plan-2d-ground' }));
+    regions.forEach((region) => {
+        grid.append(createPlanSvgElement('rect', {
+            x: region.x0 * scale + left,
+            y: region.z0 * scale + top,
+            width: (region.x1 - region.x0) * scale,
+            height: (region.z1 - region.z0) * scale,
+            fill: planColor(region.block),
+            class: 'floor-plan-2d-cell floor-plan-2d-cell-' + region.block.type.replace(/[^a-z0-9-]/gi, ''),
+        }));
+    });
+
+    const columnLabels = Array.isArray(floor.columns) ? floor.columns : [];
+    let columnOffset = 0;
+    for (let index = 0; index < floor.colWidths.length; index += 1) {
+        const x = left + columnOffset * scale;
+        grid.append(createPlanSvgElement('line', { x1: x, y1: top, x2: x, y2: top + planDepth, class: 'floor-plan-2d-grid-line' }));
+        appendPlanText(grid, x, top - 29, columnLabels[index] || String(index + 1), 'floor-plan-2d-axis-label', 10);
+        appendPlanText(grid, x + floor.colWidths[index] * scale / 2, top - 11, Number(floor.colWidths[index]).toFixed(2).replace(/\.00$/, '') + ' m', 'floor-plan-2d-measurement', 8);
+        columnOffset += Number(floor.colWidths[index]);
+    }
+    grid.append(createPlanSvgElement('line', { x1: left + planWidth, y1: top, x2: left + planWidth, y2: top + planDepth, class: 'floor-plan-2d-grid-line' }));
+    appendPlanText(grid, left + planWidth, top - 29, columnLabels[floor.colWidths.length] || String(floor.colWidths.length + 1), 'floor-plan-2d-axis-label', 10);
+
+    const rowLabels = Array.isArray(floor.rows) ? floor.rows : [];
+    let rowOffset = 0;
+    for (let index = 0; index < floor.rowHeights.length; index += 1) {
+        const y = top + rowOffset * scale;
+        grid.append(createPlanSvgElement('line', { x1: left, y1: y, x2: left + planWidth, y2: y, class: 'floor-plan-2d-grid-line' }));
+        appendPlanText(grid, left - 65, y, rowLabels[index] || String(index + 1), 'floor-plan-2d-axis-label', 10);
+        appendPlanText(grid, left - 25, y + floor.rowHeights[index] * scale / 2, Number(floor.rowHeights[index]).toFixed(2).replace(/\.00$/, '') + ' m', 'floor-plan-2d-measurement', 8);
+        rowOffset += Number(floor.rowHeights[index]);
+    }
+    grid.append(createPlanSvgElement('line', { x1: left, y1: top + planDepth, x2: left + planWidth, y2: top + planDepth, class: 'floor-plan-2d-grid-line' }));
+    appendPlanText(grid, left - 65, top + planDepth, rowLabels[floor.rowHeights.length] || String(floor.rowHeights.length + 1), 'floor-plan-2d-axis-label', 10);
+    appendPlanText(
+        grid,
+        500,
+        733,
+        floor.colWidths.length + ' columns · ' + floor.rowHeights.length + ' rows · ' + totalWidth.toFixed(3) + ' m wide × ' + totalDepth.toFixed(3) + ' m deep',
+        'floor-plan-2d-dimensions',
+        11,
+    );
+
+    const edgeDefinitions = [
+        { side: 'north', orientation: 'horizontal', coordinate: (region) => region.z0, start: (region) => region.x0, end: (region) => region.x1 },
+        { side: 'south', orientation: 'horizontal', coordinate: (region) => region.z1, start: (region) => region.x0, end: (region) => region.x1 },
+        { side: 'west', orientation: 'vertical', coordinate: (region) => region.x0, start: (region) => region.z0, end: (region) => region.z1 },
+        { side: 'east', orientation: 'vertical', coordinate: (region) => region.x1, start: (region) => region.z0, end: (region) => region.z1 },
+    ];
+    regions.forEach((region) => {
+        if (region.block.type === 'blank') {
+            return;
+        }
+        const openWallSides = new Set(list(region.block.openWalls));
+        edgeDefinitions.forEach((edge) => {
+            const start = edge.start(region);
+            const end = edge.end(region);
+            const key = edgeKey(edge.orientation, edge.coordinate(region));
+            const openingList = edgeOpenings(region.block, edge.side, start, end);
+            const hidden = [
+                ...(mergedSeams.get(key) || []),
+                ...(basketballSeams.get(key) || []),
+                ...(removedWalls.get(key) || []),
+            ];
+            if (openWallSides.has(edge.side)) {
+                hidden.push({ start, end });
+            }
+            const openingSegments = openingList.map((opening) => ({
+                start: Math.max(start, opening.center - opening.width / 2),
+                end: Math.min(end, opening.center + opening.width / 2),
+            }));
+            const visibleSegments = subtractSegments(start, end, excludeAddedWalls(hidden, addedWalls.get(key) || []).concat(openingSegments));
+            visibleSegments.forEach((segment) => {
+                const line = edge.orientation === 'horizontal'
+                    ? { x1: segment.start * scale + left, y1: edge.coordinate(region) * scale + top, x2: segment.end * scale + left, y2: edge.coordinate(region) * scale + top }
+                    : { x1: edge.coordinate(region) * scale + left, y1: segment.start * scale + top, x2: edge.coordinate(region) * scale + left, y2: segment.end * scale + top };
+                grid.append(createPlanSvgElement('line', { ...line, class: 'floor-plan-2d-wall' }));
+            });
+            openingList.forEach((opening) => {
+                const scaledRegion = {
+                    ...region,
+                    x0: region.x0 * scale + left,
+                    x1: region.x1 * scale + left,
+                    z0: region.z0 * scale + top,
+                    z1: region.z1 * scale + top,
+                    block: region.block,
+                };
+                const edgeStart = edge.start(region);
+                const edgeLength = edge.end(region) - edgeStart;
+                const position = edgeLength > 0 ? (opening.center - edgeStart) / edgeLength : 0.5;
+                drawPlanOpening(grid, scaledRegion, edge.side, { ...opening, position }, scale);
+            });
+        });
+    });
+
+    groupBasketballCourtRegions(regions).forEach((court) => {
+        const scaledCourt = {
+            x0: court.x0 * scale + left,
+            x1: court.x1 * scale + left,
+            z0: court.z0 * scale + top,
+            z1: court.z1 * scale + top,
+        };
+        drawPlanBasketballCourt(grid, scaledCourt);
+        drawPlanName(grid, { type: 'basketball-court', name: court.name || FLOOR_TYPE_LABELS['basketball-court'] }, scaledCourt.x0, scaledCourt.z0, scaledCourt.x1 - scaledCourt.x0, scaledCourt.z1 - scaledCourt.z0);
+    });
+
+    regions.forEach((region) => {
+        const scaledRegion = {
+            ...region,
+            x0: region.x0 * scale + left,
+            x1: region.x1 * scale + left,
+            z0: region.z0 * scale + top,
+            z1: region.z1 * scale + top,
+        };
+        if (region.block.type === 'stairs') {
+            drawPlanStairs(grid, scaledRegion, scale);
+        } else if (region.block.type === 'volleyball-badminton-court') {
+            drawPlanVolleyballCourt(grid, scaledRegion);
+        }
+        if (region.block.type !== 'basketball-court') {
+            drawPlanName(grid, region.block, scaledRegion.x0, scaledRegion.z0, scaledRegion.x1 - scaledRegion.x0, scaledRegion.z1 - scaledRegion.z0);
+        }
+    });
+
+    return svg;
 }

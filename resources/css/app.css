@@ -251,6 +251,36 @@ h2 { margin: 0; color: var(--ink); font-size: 17px; font-weight: 630; letter-spa
 #floor-plan { position: relative; display: block; width: 100%; height: 100%; min-height: 420px; cursor: grab; touch-action: none; }
 #floor-plan:active { cursor: grabbing; }
 #floor-plan canvas { display: block; width: 100%; height: 100%; }
+#floor-plan canvas[hidden] { display: none; }
+#floor-plan .floor-plan-2d-view { position: absolute; inset: 0; display: block; width: 100%; height: 100%; overflow: visible; pointer-events: none; transform-origin: center; }
+#floor-plan .floor-plan-2d-view[hidden] { display: none; }
+.floor-plan-2d-ground { fill: var(--color-map-surface); }
+.floor-plan-2d-cell { stroke: none; }
+.floor-plan-2d-grid-line { fill: none; stroke: #697580; stroke-width: 1.25; }
+.floor-plan-2d-wall { fill: none; stroke: #66717c; stroke-width: 1.8; stroke-linecap: square; }
+.floor-plan-2d-opening-mask { fill: none; stroke: var(--color-map-surface); stroke-linecap: square; }
+.floor-plan-2d-door { fill: none; stroke: #c43825; stroke-linecap: square; }
+.floor-plan-2d-window { fill: none; stroke: #147cab; stroke-linecap: square; }
+.floor-plan-2d-door-marker { fill: #c43825; stroke: #fff; stroke-width: 1; }
+.floor-plan-2d-window-marker { fill: #147cab; stroke: #fff; stroke-width: 1; }
+.floor-plan-2d-opening-label { fill: #fff; font-size: 7px; font-weight: 700; pointer-events: none; }
+.floor-plan-2d-block-label { fill: #20252b; font-size: 10px; font-weight: 600; pointer-events: none; }
+.floor-plan-2d-blank-label { fill: #7c8791; font-size: 9px; font-weight: 400; pointer-events: none; }
+.floor-plan-2d-axis-label { fill: #303942; font-size: 10px; font-weight: 700; }
+.floor-plan-2d-measurement { fill: #53606a; font-size: 8px; font-weight: 500; }
+.floor-plan-2d-dimensions { fill: #53606a; font-size: 11px; font-weight: 600; }
+.floor-plan-2d-stair-tread { fill: none; stroke: #585171; stroke-width: 1.5; }
+.floor-plan-2d-stair-start { fill: #453b63; stroke: #fff; stroke-width: 1; }
+.floor-plan-2d-stair-end { fill: #087e8b; stroke: #fff; stroke-width: 1; }
+.floor-plan-2d-marker-label { fill: #fff; font-size: 7px; font-weight: 700; pointer-events: none; }
+.floor-plan-2d-stair-direction { fill: #20252b; font-size: 8px; font-weight: 700; }
+.floor-plan-2d-basketball-line { fill: none; stroke: #8a5632; stroke-width: 1.8; }
+.floor-plan-2d-backboard { fill: none; stroke: #59636c; stroke-width: 2; }
+.floor-plan-2d-hoop { fill: none; stroke: #d45b26; stroke-width: 2.4; }
+.floor-plan-2d-volleyball-line { fill: none; stroke: #fff; stroke-width: 2; }
+.floor-plan-mode-toggle { min-height: 29px; padding: 0 10px; border: 1px solid rgba(33,52,72,.16); border-radius: 6px; background: var(--color-surface); color: var(--color-primary); cursor: pointer; font-size: 9px; font-weight: 700; }
+.floor-plan-mode-toggle:hover { background: var(--color-info-soft); color: var(--color-secondary); }
+.floor-plan-mode-toggle:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 .map-caption { position: absolute; z-index: 2; top: 15px; left: 17px; display: flex; align-items: center; gap: 10px; pointer-events: none; }
 .map-caption-kicker { color: #638092; font-size: 8px; font-weight: 750; letter-spacing: .14em; }
 .map-caption-floor { padding: 4px 6px; border: 1px solid rgba(84,119,146,.18); border-radius: 3px; background: rgba(255,255,240,.7); color: var(--blue); font-size: 7px; font-weight: 700; letter-spacing: .08em; }
@@ -444,6 +474,7 @@ h2 { margin: 0; color: var(--ink); font-size: 17px; font-weight: 630; letter-spa
     .map-filters { display: grid; width: 100%; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 7px; }
     .floor-plan-switcher { display: grid; grid-column: 1 / -1; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 4px; }
     .floor-plan-switcher button { min-width: 0; min-height: 34px; font-size: 10px; }
+    .floor-plan-mode-toggle { min-height: 44px; font-size: 10px; }
     .select-wrap { min-width: 0; height: 44px; border-radius: 10px; }
     .select-wrap select { padding-left: 10px; font-size: 11px; }
     .select-status { grid-column: 1 / -1; min-width: 0; }

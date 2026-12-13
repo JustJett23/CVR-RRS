@@ -188,7 +188,7 @@ function startStudentFloorPlan() {
     Promise.all([
         import('three'),
         import('./npc-floor-plan.js'),
-    ]).then(([THREE, { createNpcFloor }]) => {
+    ]).then(([THREE, { createNpcFloor, createNpcFloor2D }]) => {
     const scene = new THREE.Scene();
     scene.background = new THREE.Color('#f3f5f7');
     const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 5000);
@@ -228,11 +228,30 @@ function startStudentFloorPlan() {
     const viewpointButton = document.querySelector('[data-map-action="viewpoint"]');
     const floorPlanViewButtons = document.querySelectorAll('[data-floor-plan-view]');
     const floorPlanViewLabel = document.querySelector('#map-floor-label');
+    const mapHelp = mapStage.querySelector('.map-help');
     const databaseFloorByPlan = { '2F': '1', '3F': '2', '4F': '3', RD: '4' };
     let currentFloorView = '2F';
     let loadedFloorPlans = [];
     let renderFloorView = null;
     let floorCameraDistance = cameraDistance;
+    let floorPlan2DView = null;
+    let floorPlan2DOffset = { x: 0, y: 0 };
+    let floorPlan2DRotation = 0;
+
+    function updateFloorPlan2DTransform() {
+        if (!floorPlan2DView) return;
+        floorPlan2DView.style.transform = `translate(${floorPlan2DOffset.x}px, ${floorPlan2DOffset.y}px) scale(${zoom}) rotate(${floorPlan2DRotation}deg)`;
+    }
+
+    function syncFloorPlanViewMode() {
+        const isTwoDimensional = viewpointMode === '2d';
+        renderer.domElement.hidden = isTwoDimensional;
+        if (floorPlan2DView) floorPlan2DView.hidden = !isTwoDimensional;
+        if (mapHelp) mapHelp.textContent = isTwoDimensional
+            ? 'Drag to pan · Scroll to zoom · Turn into 3D to rotate the model'
+            : 'Drag to rotate · Shift/Ctrl + drag to pan · Scroll to zoom';
+        updateFloorPlan2DTransform();
+    }
 
     function renderRoomRows(rooms, floor) {
         if (!roomList) return;
@@ -366,11 +385,14 @@ function startStudentFloorPlan() {
 
     function setZoom(nextZoom) {
         zoom = Math.max(0.5, Math.min(5, nextZoom));
+        updateFloorPlan2DTransform();
     }
 
     function recenter() {
         modelRoot.rotation.set(0, 0, 0);
         modelRoot.scale.setScalar(1);
+        floorPlan2DOffset = { x: 0, y: 0 };
+        floorPlan2DRotation = 0;
         setZoom(1);
         cameraTarget.set(0, 1.25, 0);
         cameraDistance = floorCameraDistance;
@@ -378,10 +400,11 @@ function startStudentFloorPlan() {
 
     function updateViewpointLabel() {
         if (!viewpointButton) return;
-        const label = viewpointMode === '2d' ? 'Viewpoint: 2D plan (locked)' : 'Lock 2D plan view';
+        const label = viewpointMode === '2d' ? 'Turn into 3D' : 'Turn into 2D';
+        viewpointButton.textContent = label;
         viewpointButton.setAttribute('aria-label', label);
         viewpointButton.setAttribute('title', label);
-        viewpointButton.dataset.tooltip = label;
+        viewpointButton.setAttribute('aria-pressed', String(viewpointMode === '2d'));
     }
 
     floorPlanViewButtons.forEach((button) => {
@@ -422,17 +445,26 @@ function startStudentFloorPlan() {
                     recenter();
                     break;
                 case 'rotate':
-                    modelRoot.rotation.y += Math.PI / 4;
+                    if (viewpointMode === '2d') {
+                        floorPlan2DRotation += 45;
+                        updateFloorPlan2DTransform();
+                    } else {
+                        modelRoot.rotation.y += Math.PI / 4;
+                    }
                     break;
                 case 'viewpoint':
                     viewpointMode = viewpointMode === '2d' ? '3d' : '2d';
                     if (viewpointMode === '2d') {
                         modelRoot.rotation.set(0, 0, 0);
+                        floorPlan2DOffset = { x: 0, y: 0 };
+                        floorPlan2DRotation = 0;
                         setZoom(1);
                     } else {
                         camera.up.set(0, 1, 0);
                     }
                     updateViewpointLabel();
+                    syncFloorPlanViewMode();
+                    setFloorPlanStatus('loaded', (viewpointMode === '2d' ? '2D plan loaded · ' : '3D model loaded · ') + currentFloorView + ' · ' + (modelRoot.children[0]?.userData.roomRegionCount || 0) + ' spaces');
                     break;
                 case 'fullscreen':
                     await toggleFullscreen();
@@ -463,8 +495,12 @@ function startStudentFloorPlan() {
             modelRoot.traverse((object) => {
                 object.geometry?.dispose();
                 if (Array.isArray(object.material)) {
-                    object.material.forEach((material) => material.dispose());
+                    object.material.forEach((material) => {
+                        material.map?.dispose();
+                        material.dispose();
+                    });
                 } else {
+                    object.material?.map?.dispose();
                     object.material?.dispose();
                 }
             });
@@ -486,6 +522,12 @@ function startStudentFloorPlan() {
             const floorGroup = createNpcFloor(THREE, plan.floor, plan.floorLabel || label);
             floorGroup.position.set(-width / 2, 0, -depth / 2);
             modelRoot.add(floorGroup);
+            floorPlan2DView?.remove();
+            floorPlan2DView = createNpcFloor2D(plan.floor, plan.floorLabel || label);
+            floorPlan2DView.hidden = viewpointMode !== '2d';
+            viewer.append(floorPlan2DView);
+            floorPlan2DOffset = { x: 0, y: 0 };
+            floorPlan2DRotation = 0;
             cameraTarget.set(0, 1.25, 0);
             floorCameraDistance = Math.hypot(width, depth) * 1.45;
             cameraDistance = floorCameraDistance;
@@ -494,8 +536,9 @@ function startStudentFloorPlan() {
             camera.near = 0.1;
             camera.far = Math.max(5000, cameraDistance * 8);
             camera.updateProjectionMatrix();
+            updateFloorPlan2DTransform();
 
-            setFloorPlanStatus('loaded', '3D model loaded · ' + label + ' · ' + floorGroup.children.length + ' pieces');
+            setFloorPlanStatus('loaded', (viewpointMode === '2d' ? '2D plan loaded · ' : '3D model loaded · ') + label + ' · ' + floorGroup.userData.roomRegionCount + ' spaces');
         };
         renderFloorView(currentFloorView);
     }).catch((error) => {
@@ -509,7 +552,14 @@ function startStudentFloorPlan() {
     viewer.addEventListener('pointerdown', (event) => { dragging = true; lastPointer = { x: event.clientX, y: event.clientY }; viewer.setPointerCapture(event.pointerId); });
     viewer.addEventListener('pointermove', (event) => {
         if (!dragging || !lastPointer) return;
-        const panGesture = viewpointMode === '2d' || event.shiftKey || event.ctrlKey;
+        if (viewpointMode === '2d') {
+            floorPlan2DOffset.x += event.clientX - lastPointer.x;
+            floorPlan2DOffset.y += event.clientY - lastPointer.y;
+            lastPointer = { x: event.clientX, y: event.clientY };
+            updateFloorPlan2DTransform();
+            return;
+        }
+        const panGesture = event.shiftKey || event.ctrlKey;
         if (panGesture) {
             const panScale = 0.012 / zoom;
             cameraTarget.x -= (event.clientX - lastPointer.x) * panScale;
