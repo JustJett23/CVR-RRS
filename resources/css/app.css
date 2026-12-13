@@ -1948,8 +1948,8 @@ body:has(.user-management-page) .popover-kicker { font-size: 11px; letter-spacin
 #wayfinding-map .floor-plan-2d-view { position: absolute; inset: 0; display: block; width: 100%; height: 100%; overflow: visible; transform-origin: center; pointer-events: none; }
 #wayfinding-map .floor-plan-2d-view[hidden] { display: none; }
 .wayfinding-route-shadow, .wayfinding-route-line { fill: none; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
-.wayfinding-route-shadow { stroke: #fff; stroke-width: 14; opacity: .96; }
-.wayfinding-route-line { stroke: #087e8b; stroke-width: 8; }
+.wayfinding-route-shadow { stroke: #fff; stroke-width: 8; opacity: .96; }
+.wayfinding-route-line { stroke: #087e8b; stroke-width: 4; }
 .wayfinding-svg-start { fill: var(--color-primary); stroke: #fff; stroke-width: 4; vector-effect: non-scaling-stroke; }
 .wayfinding-svg-room { fill: #fff; stroke: #bd3d36; stroke-width: 4; vector-effect: non-scaling-stroke; }
 .wayfinding-svg-room-core { fill: #bd3d36; }

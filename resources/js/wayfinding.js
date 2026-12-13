@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { createNpcFloor, createNpcFloor2D } from './npc-floor-plan.js';
+import { collectFloorWallSegments, createNpcFloor, createNpcFloor2D } from './npc-floor-plan.js';
 
 const viewer = document.querySelector('#wayfinding-map');
 
@@ -91,56 +91,99 @@ if (viewer) {
             || /\b(?:stairs?|staircase|elevator|lift)\b/i.test(region.name);
     }
 
-    function sharedPortal(first, second) {
+    function subtractIntervals(start, end, blockedIntervals) {
+        let availableIntervals = [{ start, end }];
+
+        blockedIntervals.forEach((blockedInterval) => {
+            const nextIntervals = [];
+            availableIntervals.forEach((interval) => {
+                const overlapStart = Math.max(interval.start, blockedInterval.start);
+                const overlapEnd = Math.min(interval.end, blockedInterval.end);
+                if (overlapEnd - overlapStart < 0.001) {
+                    nextIntervals.push(interval);
+                    return;
+                }
+                if (overlapStart - interval.start >= 0.001) {
+                    nextIntervals.push({ start: interval.start, end: overlapStart });
+                }
+                if (interval.end - overlapEnd >= 0.001) {
+                    nextIntervals.push({ start: overlapEnd, end: interval.end });
+                }
+            });
+            availableIntervals = nextIntervals;
+        });
+
+        return availableIntervals;
+    }
+
+    function sharedPortal(first, second, wallSegments) {
         const tolerance = 0.035;
         const horizontalOverlap = Math.min(first.z1, second.z1) - Math.max(first.z0, second.z0);
         const verticalOverlap = Math.min(first.x1, second.x1) - Math.max(first.x0, second.x0);
-        let portal = null;
-        let destinationSide = null;
+        let orientation = null;
+        let coordinate = 0;
+        let start = 0;
+        let end = 0;
 
         if (Math.abs(first.x1 - second.x0) <= tolerance && horizontalOverlap > 0.04) {
-            portal = { x: second.x0, z: (Math.max(first.z0, second.z0) + Math.min(first.z1, second.z1)) / 2 };
-            destinationSide = 'west';
+            orientation = 'vertical';
+            coordinate = first.x1;
+            start = Math.max(first.z0, second.z0);
+            end = Math.min(first.z1, second.z1);
         } else if (Math.abs(first.x0 - second.x1) <= tolerance && horizontalOverlap > 0.04) {
-            portal = { x: second.x1, z: (Math.max(first.z0, second.z0) + Math.min(first.z1, second.z1)) / 2 };
-            destinationSide = 'east';
+            orientation = 'vertical';
+            coordinate = first.x0;
+            start = Math.max(first.z0, second.z0);
+            end = Math.min(first.z1, second.z1);
         } else if (Math.abs(first.z1 - second.z0) <= tolerance && verticalOverlap > 0.04) {
-            portal = { x: (Math.max(first.x0, second.x0) + Math.min(first.x1, second.x1)) / 2, z: second.z0 };
-            destinationSide = 'north';
+            orientation = 'horizontal';
+            coordinate = first.z1;
+            start = Math.max(first.x0, second.x0);
+            end = Math.min(first.x1, second.x1);
         } else if (Math.abs(first.z0 - second.z1) <= tolerance && verticalOverlap > 0.04) {
-            portal = { x: (Math.max(first.x0, second.x0) + Math.min(first.x1, second.x1)) / 2, z: second.z1 };
-            destinationSide = 'south';
+            orientation = 'horizontal';
+            coordinate = first.z0;
+            start = Math.max(first.x0, second.x0);
+            end = Math.min(first.x1, second.x1);
         }
 
-        if (!portal) return null;
+        if (!orientation || end - start <= 0.04) return null;
 
-        const alongMinimum = destinationSide === 'west' || destinationSide === 'east' ? second.z0 : second.x0;
-        const alongLength = destinationSide === 'west' || destinationSide === 'east'
-            ? second.z1 - second.z0
-            : second.x1 - second.x0;
-        const doorCenters = second.doors
-            .filter((door) => door.side === destinationSide)
-            .map((door) => {
-                const rawPosition = Number(door.position);
-                const position = Number.isFinite(rawPosition) ? Math.max(0, Math.min(1, rawPosition)) : 0.5;
-                return alongMinimum + alongLength * position;
-            })
-            .filter((center) => (
-                destinationSide === 'west' || destinationSide === 'east'
-                    ? center >= Math.max(first.z0, second.z0) && center <= Math.min(first.z1, second.z1)
-                    : center >= Math.max(first.x0, second.x0) && center <= Math.min(first.x1, second.x1)
-            ));
+        const edgeWalls = wallSegments.filter((wall) => (
+            wall.orientation === orientation
+            && Math.abs(wall.coordinate - coordinate) <= tolerance
+            && wall.end > start
+            && wall.start < end
+        ));
+        const blockedIntervals = edgeWalls.map((wall) => ({
+            start: Math.max(start, wall.start),
+            end: Math.min(end, wall.end),
+        }));
+        const openIntervals = subtractIntervals(start, end, blockedIntervals);
+        const doorIntervals = edgeWalls.flatMap((wall) => wall.openings
+            .filter((opening) => opening.kind === 'door')
+            .map((opening) => {
+                const halfWidth = Math.min(wall.end - wall.start, opening.width) / 2;
+                return {
+                    start: Math.max(start, opening.center - halfWidth),
+                    end: Math.min(end, opening.center + halfWidth),
+                };
+            }));
+        const passableIntervals = [...openIntervals, ...doorIntervals]
+            .filter((interval) => interval.end - interval.start > 0.05)
+            .map((interval) => ({ start: interval.start + 0.02, end: interval.end - 0.02 }));
+        if (!passableIntervals.length) return null;
 
-        if (doorCenters.length) {
-            const doorCenter = doorCenters.sort((firstCenter, secondCenter) => (
-                Math.abs(firstCenter - (destinationSide === 'west' || destinationSide === 'east' ? portal.z : portal.x))
-                - Math.abs(secondCenter - (destinationSide === 'west' || destinationSide === 'east' ? portal.z : portal.x))
-            ))[0];
-            if (destinationSide === 'west' || destinationSide === 'east') portal.z = doorCenter;
-            else portal.x = doorCenter;
-        }
+        const target = orientation === 'vertical'
+            ? (first.center.z + second.center.z) / 2
+            : (first.center.x + second.center.x) / 2;
+        const portalPosition = passableIntervals
+            .map((interval) => Math.max(interval.start, Math.min(interval.end, target)))
+            .sort((firstPosition, secondPosition) => Math.abs(firstPosition - target) - Math.abs(secondPosition - target))[0];
 
-        return portal;
+        return orientation === 'vertical'
+            ? { x: coordinate, z: portalPosition }
+            : { x: portalPosition, z: coordinate };
     }
 
     function buildEntranceOptions(regions) {
@@ -158,7 +201,7 @@ if (viewer) {
         return [...entrances.values()];
     }
 
-    function buildRoute(regions, entrance, destinationRegions) {
+    function buildRoute(regions, entrance, destinationRegions, wallSegments) {
         const corridors = regions.filter(isWalkable);
         const adjacency = corridors.map(() => []);
         const destinationLinks = corridors.map(() => []);
@@ -166,7 +209,7 @@ if (viewer) {
         corridors.forEach((first, firstIndex) => {
             corridors.forEach((second, secondIndex) => {
                 if (secondIndex <= firstIndex) return;
-                const portal = sharedPortal(first, second);
+                const portal = sharedPortal(first, second, wallSegments);
                 if (!portal) return;
                 const cost = Math.hypot(first.center.x - second.center.x, first.center.z - second.center.z);
                 adjacency[firstIndex].push({ index: secondIndex, portal, cost });
@@ -176,7 +219,7 @@ if (viewer) {
 
         corridors.forEach((corridor, corridorIndex) => {
             destinationRegions.forEach((destination) => {
-                const portal = sharedPortal(corridor, destination);
+                const portal = sharedPortal(corridor, destination, wallSegments);
                 if (!portal) return;
                 destinationLinks[corridorIndex].push({
                     portal,
@@ -361,9 +404,14 @@ if (viewer) {
         const top = 92 + (585 - totalDepth * scale) / 2;
         const mapped = points.map((point) => ({ x: point.x * scale + left, y: point.z * scale + top }));
         const group = createSvgElement('g', { class: `wayfinding-svg-route${isFallback ? ' is-fallback' : ''}`, 'aria-hidden': 'true' });
+        const firstWall = svg.querySelector('.floor-plan-2d-wall');
+        const appendBelowWalls = () => {
+            if (firstWall) firstWall.parentElement.insertBefore(group, firstWall);
+            else svg.append(group);
+        };
         if (mapped.length === 1) {
             group.append(createSvgElement('circle', { cx: mapped[0].x, cy: mapped[0].y, r: 10, class: reachesRoom ? 'wayfinding-svg-start' : 'wayfinding-svg-transfer' }));
-            svg.append(group);
+            appendBelowWalls();
             return group;
         }
         const line = mapped.map((point) => `${point.x},${point.y}`).join(' ');
@@ -373,7 +421,7 @@ if (viewer) {
         const destinationClass = reachesRoom ? 'wayfinding-svg-room' : 'wayfinding-svg-transfer-target';
         group.append(createSvgElement('circle', { cx: mapped[mapped.length - 1].x, cy: mapped[mapped.length - 1].y, r: 12, class: destinationClass }));
         if (reachesRoom) group.append(createSvgElement('circle', { cx: mapped[mapped.length - 1].x, cy: mapped[mapped.length - 1].y, r: 4, class: 'wayfinding-svg-room-core' }));
-        svg.append(group);
+        appendBelowWalls();
         return group;
     }
 
@@ -393,7 +441,13 @@ if (viewer) {
                 const floor = planData.floors?.['2F'];
                 if (!floor) throw new Error(`The dashboard ${label} floor plan is unavailable.`);
                 const regions = collectRegions(floor);
-                return { label, floor, regions, entrances: buildEntranceOptions(regions) };
+                return {
+                    label,
+                    floor,
+                    regions,
+                    wallSegments: collectFloorWallSegments(floor),
+                    entrances: buildEntranceOptions(regions),
+                };
             }));
             const plans = new Map(loadedPlans.map((plan) => [plan.label, plan]));
             const destinationIndex = floorLabels.indexOf(reservationFloor);
@@ -424,10 +478,10 @@ if (viewer) {
             }
 
             const availableStarts = destinationIndex === 0
-                ? starts.filter((entrance) => Boolean(buildRoute(startPlan.regions, entrance, destinationRegions)))
+                ? starts.filter((entrance) => Boolean(buildRoute(startPlan.regions, entrance, destinationRegions, startPlan.wallSegments)))
                 : starts.filter((startEntrance) => transferCandidates.some((transferEntrance) => (
                     startEntrance.key === transferEntrance.key
-                    || Boolean(buildRoute(startPlan.regions, startEntrance, transferEntrance.regions))
+                    || Boolean(buildRoute(startPlan.regions, startEntrance, transferEntrance.regions, startPlan.wallSegments))
                 )));
             if (!availableStarts.length) throw new Error('No 2F entrance connects to the reservation floor.');
 
@@ -458,7 +512,7 @@ if (viewer) {
                 ? []
                 : transferCandidates.map((entrance) => {
                     const destinationEntrance = destinationPlan.entrances.find((candidate) => candidate.key === entrance.key);
-                    const destinationRoute = buildRoute(destinationPlan.regions, destinationEntrance, destinationRegions);
+                    const destinationRoute = buildRoute(destinationPlan.regions, destinationEntrance, destinationRegions, destinationPlan.wallSegments);
                     return destinationRoute ? { key: entrance.key, label: entrance.label, destinationRoute } : null;
                 }).filter(Boolean);
 
@@ -469,7 +523,7 @@ if (viewer) {
             function createItinerary(startKey) {
                 const startEntrance = availableStarts.find((entrance) => entrance.key === startKey) || preferredStart;
                 if (destinationIndex === 0) {
-                    const route = buildRoute(startPlan.regions, startEntrance, destinationRegions);
+                    const route = buildRoute(startPlan.regions, startEntrance, destinationRegions, startPlan.wallSegments);
                     if (!route) return null;
                     return {
                         routes: new Map([['2F', route]]),
@@ -486,7 +540,7 @@ if (viewer) {
                 destinationOptions.forEach((candidate) => {
                     const startRoute = startEntrance.key === candidate.key
                         ? markerRoute(startEntrance)
-                        : buildRoute(startPlan.regions, startEntrance, (startPlan.entrances.find((entrance) => entrance.key === candidate.key) || { regions: [] }).regions);
+                        : buildRoute(startPlan.regions, startEntrance, (startPlan.entrances.find((entrance) => entrance.key === candidate.key) || { regions: [] }).regions, startPlan.wallSegments);
                     if (!startRoute) return;
                     const score = startRoute.cost + candidate.destinationRoute.cost;
                     if (bestItinerary && score >= bestItinerary.score) return;

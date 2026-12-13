@@ -1124,6 +1124,10 @@ function collectWalls(regions) {
     return walls;
 }
 
+export function collectFloorWallSegments(floor) {
+    return collectWalls(makeRegions(floor));
+}
+
 function addWallSection(THREE, group, materials, wall, start, end, bottom, top) {
     if (end - start < 0.001 || top - bottom < 0.001) {
         return;
