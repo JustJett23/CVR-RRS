@@ -1,9 +1,7 @@
-@props(['roomsByFloor', 'initialFloor' => null])
+@props(['roomsByFloor'])
 
 @php
-    $initialRooms = $initialFloor === null
-        ? collect($roomsByFloor)->flatten(1)->values()->all()
-        : ($roomsByFloor[$initialFloor] ?? []);
+    $initialRooms = $roomsByFloor[1] ?? [];
 @endphp
 
 <section class="workspace-section" id="workspace-snapshot" aria-labelledby="workspace-title">
@@ -15,25 +13,16 @@
     <div class="workspace-grid">
         <article class="map-card">
             <div class="map-toolbar">
-                <div class="map-title-group"><span class="map-title-mark" aria-hidden="true"><x-icon name="building" /></span><div><h3>Building overview</h3><p>NPC Main Building · live room data</p></div></div>
+                <div class="map-title-group"><span class="map-title-mark" aria-hidden="true"><x-icon name="building" /></span><div><h3>NPC second floor · 2F</h3><p>Live room data · doors, windows, stairs</p></div></div>
                 <div class="map-filters">
-                    <label class="select-wrap select-floor"><span class="sr-only">Floor</span><select id="floor-select" aria-label="Floor"><option value="all" @selected($initialFloor === null)>All floors</option><option value="1" @selected($initialFloor === 1)>2F</option><option value="2" @selected($initialFloor === 2)>3F</option><option value="3" @selected($initialFloor === 3)>4F</option></select><span aria-hidden="true"><x-icon name="chevron-down" /></span></label>
+                    <span class="building-label" aria-label="Floor 2">2F</span>
                     <label class="select-wrap select-status"><span class="sr-only">Filter rooms by status</span><select id="status-select" aria-label="Filter rooms by status"><option value="all">All statuses</option><option value="available">Available</option><option value="occupied">Occupied</option><option value="reserved">Reserved</option><option value="maintenance">Maintenance</option><option value="unavailable">Unavailable</option></select><span aria-hidden="true">⌄</span></label>
                 </div>
             </div>
 
             <div class="map-stage" id="map-stage">
-                <div class="map-caption"><span class="map-caption-kicker">NPC · MAIN BUILDING · LIVE DATA</span><span class="map-caption-floor" id="map-floor-label">{{ $initialFloor === null ? 'ALL FLOORS' : 'FLOOR 0'.($initialFloor + 1) }}</span></div>
-                @php
-                    $floorModels = json_encode([
-                        asset('assets/NPC_Floor_2f.glb'),
-                        asset('assets/NPC_Floor_3f.glb'),
-                        asset('assets/NPC_Floor_4f.glb'),
-                        asset('assets/NPC_Floor_roof.glb'),
-                    ]);
-                @endphp
-                <div id="floor-plan" data-floor-models="{{ $floorModels }}" data-rooftop-layout-url="{{ asset('assets/npc-rooftop-layout.json') }}" data-draco-url="{{ asset('assets/draco/') }}" data-floor-data-endpoint="{{ route('dashboard.floor-plan-data') }}" aria-label="Interactive 3D Navotas Polytechnic College building model. Hover a floor to highlight it, click a floor to inspect it, and drag to rotate." role="application" tabindex="0"></div>
-                <button type="button" class="floor-back-button" id="floor-back" hidden>← Back to all floors</button>
+                <div class="map-caption"><span class="map-caption-kicker">NPC · MAIN BUILDING · LIVE DATA</span><span class="map-caption-floor" id="map-floor-label">FLOOR 2F</span></div>
+                <div id="floor-plan" data-floor-plan-json-url="{{ asset('assets/npc-floor-plan-2f.json') }}" data-floor-data-endpoint="{{ route('dashboard.floor-plan-data') }}" aria-label="Interactive 3D model of the NPC second floor. Drag to rotate and scroll to zoom." role="application" tabindex="0"></div>
                 <div class="map-tooltip" id="map-tooltip" role="status" aria-live="polite" hidden></div>
                 <div class="map-controls" aria-label="Floor plan view controls">
                     <x-map-control action="zoom-in" label="Zoom in" icon="plus" />

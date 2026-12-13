@@ -20,7 +20,7 @@ class DashboardController extends Controller
         $todayEnd = $todayStart->copy()->addDay();
 
         return response()->view('welcome', [
-            'roomsByFloor' => $this->roomsByFloor(),
+            'roomsByFloor' => $this->roomsByFloor(floorNumber: 1),
             'metrics' => [
                 'totalRooms' => Room::query()->count(),
                 'availableRooms' => Room::query()->where('status', 'active')->whereDoesntHave('reservations', fn ($query) => $query->whereIn('status', ['pending', 'approved'])->where('starts_at', '<', $now->copy()->addDay())->where('ends_at', '>', $now))->count(),
@@ -32,17 +32,10 @@ class DashboardController extends Controller
             ->header('Vary', 'Cookie');
     }
 
-    public function floorPlan(Request $request): View
+    public function floorPlan(): View
     {
-        $validated = $request->validate([
-            'floor' => ['sometimes', 'integer', 'in:1,2,3'],
-        ]);
-
-        $initialFloor = isset($validated['floor']) ? (int) $validated['floor'] : null;
-
         return view('pages.floor-plan', [
-            'roomsByFloor' => $this->roomsByFloor(floorNumber: $initialFloor),
-            'initialFloor' => $initialFloor,
+            'roomsByFloor' => $this->roomsByFloor(floorNumber: 1),
         ]);
     }
 

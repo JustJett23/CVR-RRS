@@ -236,7 +236,6 @@ h2 { margin: 0; color: var(--ink); font-size: 17px; font-weight: 630; letter-spa
 .select-wrap select { width: 100%; height: 100%; appearance: none; padding: 0 26px 0 9px; border: 0; outline: 0; background: transparent; color: #536d7d; cursor: pointer; font-size: 9px; }
 .select-wrap > span:last-child { position: absolute; right: 8px; color: #8aa1ad; font-size: 12px; pointer-events: none; }
 .select-wrap > span:last-child .icon { width: 13px; height: 13px; }
-.select-floor { min-width: 90px; }
 .select-status { min-width: 106px; }
 .building-label { display: inline-flex; align-items: center; min-height: 29px; padding: 0 4px; color: #638092; font-size: 9px; font-weight: 650; white-space: nowrap; }
 
@@ -244,7 +243,6 @@ h2 { margin: 0; color: var(--ink); font-size: 17px; font-weight: 630; letter-spa
 #floor-plan { position: relative; display: block; width: 100%; height: 100%; min-height: 420px; cursor: grab; touch-action: none; }
 #floor-plan:active { cursor: grabbing; }
 #floor-plan canvas { display: block; width: 100%; height: 100%; }
-.floor-back-button { position: absolute; top: 44px; left: 12px; z-index: 4; padding: 8px 12px; border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-surface); color: var(--color-text); font-size: 12px; font-weight: 650; }
 .map-caption { position: absolute; z-index: 2; top: 15px; left: 17px; display: flex; align-items: center; gap: 10px; pointer-events: none; }
 .map-caption-kicker { color: #638092; font-size: 8px; font-weight: 750; letter-spacing: .14em; }
 .map-caption-floor { padding: 4px 6px; border: 1px solid rgba(84,119,146,.18); border-radius: 3px; background: rgba(255,255,240,.7); color: var(--blue); font-size: 7px; font-weight: 700; letter-spacing: .08em; }
@@ -438,7 +436,6 @@ h2 { margin: 0; color: var(--ink); font-size: 17px; font-weight: 630; letter-spa
     .map-filters { display: grid; width: 100%; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 7px; }
     .select-wrap { min-width: 0; height: 44px; border-radius: 10px; }
     .select-wrap select { padding-left: 10px; font-size: 11px; }
-    .select-floor { min-width: 0; }
     .select-status { grid-column: 1 / -1; min-width: 0; }
     .map-stage { height: 340px; }
     .map-caption { top: 12px; left: 12px; gap: 6px; }

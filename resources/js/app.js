@@ -7,7 +7,6 @@ import {
     setStudentIdScannerStatus,
 } from './student-id-scanner.js';
 import { qrCodeSvg } from './qr-code.js';
-import { createRooftopFloor } from './rooftop-floor.js';
 
 async function parseJsonResponse(response, { allowAuthenticationErrors = false } = {}) {
     const body = await response.text();
@@ -38,6 +37,7 @@ function routeWithRecordId(routeTemplate, recordId) {
 
 const viewer = document.querySelector('#floor-plan');
 const mapStage = document.querySelector('#map-stage');
+const shouldRenderFloorPlan = Boolean(viewer && mapStage);
 const cveLoader = document.querySelector('[data-cve-loader]');
 const cveLoaderMessage = cveLoader?.querySelector('[data-cve-loader-message]');
 const landingOrbit = document.querySelector('.landing-orbit');
@@ -173,22 +173,14 @@ chatbotForm?.addEventListener('submit', async (event) => {
     }
 });
 
-if (viewer && mapStage && ['admin', 'creator'].includes(document.body.dataset.userRole)) {
-    const fastNotice = document.createElement('p');
-    fastNotice.className = 'map-data-note map-fast-mode';
-    fastNotice.textContent = 'Floor plan preview is available to students. Use room data and reservations below.';
-    viewer.replaceChildren(fastNotice);
-}
-
 function startStudentFloorPlan() {
     if (!viewer || !mapStage) return;
 
     showCveLoader('Preparing the interactive floor plan…');
     Promise.all([
         import('three'),
-        import('three/addons/loaders/GLTFLoader.js'),
-        import('three/addons/loaders/DRACOLoader.js'),
-    ]).then(([THREE, { GLTFLoader }, { DRACOLoader }]) => {
+        import('./npc-floor-plan.js'),
+    ]).then(([THREE, { createNpcSecondFloor }]) => {
     const scene = new THREE.Scene();
     scene.background = new THREE.Color('#f0f8ff');
     const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 1000);
@@ -205,13 +197,6 @@ function startStudentFloorPlan() {
     scene.add(keyLight);
     const modelRoot = new THREE.Group();
     scene.add(modelRoot);
-    const dracoLoader = new DRACOLoader();
-    dracoLoader.setDecoderPath(`${viewer.dataset.dracoUrl}/`);
-    const loader = new GLTFLoader();
-    loader.setDRACOLoader(dracoLoader);
-    const floorBack = document.querySelector('#floor-back');
-    const floorSelect = document.querySelector('#floor-select');
-    const floorLabel = document.querySelector('#map-floor-label');
     const roomList = document.querySelector('#room-status-list');
     const endpoint = roomList?.dataset.endpoint;
     const upcomingList = document.querySelector('#upcoming-list');
@@ -220,14 +205,10 @@ function startStudentFloorPlan() {
     const floorDataEndpoint = viewer.dataset.floorDataEndpoint || endpoint;
     const roomDetail = document.querySelector('#room-detail');
     const statusLabels = { available: 'Available', occupied: 'Occupied', reserved: 'Reserved', maintenance: 'Maintenance', unavailable: 'Unavailable' };
-    let floorGroups = [];
-    let hoveredFloor = null;
-    let selectedFloor = null;
     let dragging = false;
     let lastPointer = null;
     let zoom = 1;
     let viewpointMode = '3d';
-    const floorModels = JSON.parse(viewer.dataset.floorModels || '[]');
     const mapStageActions = document.querySelectorAll('[data-map-action]');
     const viewpointButton = document.querySelector('[data-map-action="viewpoint"]');
 
@@ -348,49 +329,6 @@ function startStudentFloorPlan() {
         renderer.setSize(Math.max(bounds.width, 1), Math.max(bounds.height, 1), false);
     }
 
-    function setMaterialHighlight(root, active) {
-        root.traverse((node) => {
-            if (!node.isMesh || !node.material) return;
-            const materials = Array.isArray(node.material) ? node.material : [node.material];
-            materials.forEach((material) => {
-                if (!material.emissive) return;
-                if (!material.userData.cveBaseEmissive) material.userData.cveBaseEmissive = material.emissive.clone();
-                material.emissive.copy(active ? new THREE.Color('#a43d43') : material.userData.cveBaseEmissive);
-                material.emissiveIntensity = active ? 0.45 : 0.08;
-            });
-        });
-    }
-
-    function showAllFloors() {
-        selectedFloor = null;
-        modelRoot.children.forEach((group) => { group.visible = true; setMaterialHighlight(group, group === hoveredFloor); });
-        if (floorLabel) floorLabel.textContent = 'ALL FLOORS';
-        floorBack?.setAttribute('hidden', '');
-    }
-
-    function focusFloor(group, index = floorGroups.indexOf(group)) {
-        selectedFloor = group;
-        if (hoveredFloor) {
-            setMaterialHighlight(hoveredFloor, false);
-            hoveredFloor = null;
-        }
-        // Always apply visibility to the model root's direct children. This prevents a
-        // previously selected floor from remaining visible when the dropdown changes.
-        modelRoot.children.forEach((candidate) => {
-            const isSelected = candidate === group;
-            candidate.visible = isSelected;
-            setMaterialHighlight(candidate, false);
-        });
-        if (floorLabel) floorLabel.textContent = index === 3 ? 'ROOF' : `FLOOR ${index + 2}`;
-        floorBack?.removeAttribute('hidden');
-    }
-
-    function getFloorGroup(object) {
-        let current = object;
-        while (current && current.parent && current.parent !== modelRoot) current = current.parent;
-        return current?.parent === modelRoot ? current : null;
-    }
-
     function render() {
         requestAnimationFrame(render);
         if (viewpointMode === '2d') {
@@ -460,68 +398,43 @@ function startStudentFloorPlan() {
         });
     });
     updateViewpointLabel();
-    const rooftopLayoutPromise = fetch(viewer.dataset.rooftopLayoutUrl, {
+    fetch(viewer.dataset.floorPlanJsonUrl, {
         headers: { Accept: 'application/json' },
     }).then(async (response) => {
         if (!response.ok) {
-            throw new Error(`Rooftop layout request failed with status ${response.status}.`);
+            throw new Error('The 2F floor-plan data could not be loaded (HTTP ' + response.status + ').');
         }
-
         return response.json();
-    }).catch((error) => {
-        console.warn('The rooftop layout could not be loaded; using the existing roof model.', error);
-        return null;
-    });
-    Promise.all([
-        Promise.all(floorModels.map((url) => loader.loadAsync(url))),
-        rooftopLayoutPromise,
-    ]).then(([assets, rooftopLayout]) => {
+    }).then((plan) => {
         modelRoot.clear();
-        const roofAsset = assets[assets.length - 1];
-        let roofGroup = roofAsset.scene;
-        if (rooftopLayout) {
-            try {
-                const roofBounds = new THREE.Box3().setFromObject(roofAsset.scene);
-                roofGroup = createRooftopFloor(THREE, rooftopLayout, roofBounds);
-            } catch (error) {
-                console.warn('The rooftop model could not be created; using the existing roof model.', error);
-            }
-        }
-        floorGroups = assets.slice(0, -1).map((asset) => asset.scene);
-        floorGroups.push(roofGroup);
-        floorGroups.forEach((group) => modelRoot.add(group));
+        const floorGroup = createNpcSecondFloor(THREE, plan.floor);
+        modelRoot.add(floorGroup);
         const box = new THREE.Box3().setFromObject(modelRoot);
+        if (box.isEmpty()) {
+            throw new Error('The 2F floor-plan data produced no visible geometry.');
+        }
         const center = box.getCenter(new THREE.Vector3());
         const size = box.getSize(new THREE.Vector3());
-        const modelScale = 6 / Math.max(size.x, size.y, size.z, 1);
-        floorGroups.forEach((group) => group.position.sub(center));
-        modelRoot.scale.setScalar(modelScale);
-        modelRoot.position.set(0, 0, 0);
+        floorGroup.position.sub(center);
+        modelRoot.scale.setScalar(6 / Math.max(size.x, size.y, size.z, 1));
         const framedBox = new THREE.Box3().setFromObject(modelRoot);
         const framedSphere = framedBox.getBoundingSphere(new THREE.Sphere());
         cameraTarget.set(0, 0, 0);
         const distance = Math.max(framedSphere.radius * 2.4, 8);
-        camera.position.set(distance * 0.82, distance * 0.64, distance).add(cameraTarget);
+        camera.position.set(distance * 0.82, distance * 0.64, distance);
         camera.near = Math.max(0.01, distance / 100);
         camera.far = distance * 100;
         camera.updateProjectionMatrix();
-        const selectedValue = floorSelect?.value || 'all';
-        const selectedIndex = Math.max(0, Number(selectedValue) - 1);
-        if (selectedValue !== 'all' && floorGroups[selectedIndex]) {
-            focusFloor(floorGroups[selectedIndex], selectedIndex);
-        } else {
-            showAllFloors();
-        }
-    }).catch(() => {
+    }).catch((error) => {
+        console.error('The NPC 2F floor plan could not be rendered.', error);
         const message = document.createElement('p');
         message.className = 'map-data-note';
-        message.textContent = 'The NPC 3D model could not be loaded.';
+        message.textContent = error instanceof Error ? error.message : 'The NPC 2F floor plan could not be loaded.';
         mapStage.append(message);
     }).finally(() => {
         hideCveLoader();
-        loadFloorData(floorSelect?.value || 'all');
+        loadFloorData('1');
     });
-
     viewer.addEventListener('pointerdown', (event) => { dragging = true; lastPointer = { x: event.clientX, y: event.clientY }; viewer.setPointerCapture(event.pointerId); });
     viewer.addEventListener('pointermove', (event) => {
         if (!dragging || !lastPointer) return;
@@ -539,26 +452,6 @@ function startStudentFloorPlan() {
     });
     viewer.addEventListener('pointerup', (event) => { dragging = false; lastPointer = null; viewer.releasePointerCapture(event.pointerId); });
     viewer.addEventListener('wheel', (event) => { event.preventDefault(); setZoom(zoom * (event.deltaY < 0 ? 1.12 : 0.89)); }, { passive: false });
-    viewer.addEventListener('click', (event) => {
-        const bounds = viewer.getBoundingClientRect();
-        const pointer = new THREE.Vector2(((event.clientX - bounds.left) / bounds.width) * 2 - 1, -((event.clientY - bounds.top) / bounds.height) * 2 + 1);
-        const raycaster = new THREE.Raycaster();
-        raycaster.setFromCamera(pointer, camera);
-        const hit = raycaster.intersectObjects(floorGroups.filter((group) => group.visible), true)[0];
-        const group = hit ? getFloorGroup(hit.object) : null;
-        if (group) focusFloor(group);
-    });
-    viewer.addEventListener('mousemove', (event) => {
-        if (selectedFloor) return;
-        const bounds = viewer.getBoundingClientRect();
-        const pointer = new THREE.Vector2(((event.clientX - bounds.left) / bounds.width) * 2 - 1, -((event.clientY - bounds.top) / bounds.height) * 2 + 1);
-        const raycaster = new THREE.Raycaster();
-        raycaster.setFromCamera(pointer, camera);
-        const hit = raycaster.intersectObjects(floorGroups.filter((group) => group.visible), true)[0];
-        const group = hit ? getFloorGroup(hit.object) : null;
-        if (group !== hoveredFloor) { if (hoveredFloor) setMaterialHighlight(hoveredFloor, false); hoveredFloor = group; if (hoveredFloor) setMaterialHighlight(hoveredFloor, true); }
-    });
-    floorBack?.addEventListener('click', showAllFloors);
     roomList?.addEventListener('click', (event) => {
         const row = event.target.closest('[data-room-id]');
         if (!row) return;
@@ -573,12 +466,6 @@ function startStudentFloorPlan() {
         });
     });
     document.querySelector('#close-room-detail')?.addEventListener('click', () => { if (roomDetail) roomDetail.hidden = true; });
-    floorSelect?.addEventListener('change', () => {
-        const selected = Math.max(0, Number(floorSelect.value) - 1);
-        if (floorSelect.value === 'all') showAllFloors();
-        else if (floorGroups[selected]) focusFloor(floorGroups[selected], selected);
-        loadFloorData(floorSelect.value);
-    });
     new ResizeObserver(resize).observe(viewer);
     resize();
     render();
@@ -591,7 +478,7 @@ function startStudentFloorPlan() {
     });
 }
 
-if (viewer && mapStage && !['admin', 'creator'].includes(document.body.dataset.userRole)) {
+if (shouldRenderFloorPlan) {
     if (typeof IntersectionObserver === 'undefined') {
         startStudentFloorPlan();
     } else {
@@ -2349,11 +2236,15 @@ function renderAvailabilityResults(rooms) {
         const facts = document.createElement('p');
         facts.className = 'directory-facts';
         facts.textContent = `${formatFloor(room.floor)} · ${room.capacity} seats · Next: ${room.next}`;
-        const action = document.createElement('a');
-        action.className = 'secondary-button';
-        action.href = `/floor-plan?floor=${room.floor}`;
-        action.textContent = 'View on floor plan';
-        card.append(top, facts, action);
+        if (Number(room.floor) === 1) {
+            const action = document.createElement('a');
+            action.className = 'secondary-button';
+            action.href = '/floor-plan';
+            action.textContent = 'View on floor plan';
+            card.append(top, facts, action);
+        } else {
+            card.append(top, facts);
+        }
         availabilityResults.append(card);
     });
 }
@@ -2497,13 +2388,13 @@ if (directoryMessage && directoryGrid) {
 
             const actions = document.createElement('div');
             actions.className = 'room-card-actions';
-            const floorPlanLink = document.createElement('a');
-            floorPlanLink.className = 'text-link';
-            floorPlanLink.textContent = 'View in 3D';
-            const floorPlanUrl = new URL(directoryGrid.dataset.floorPlanUrl, window.location.origin);
-            floorPlanUrl.searchParams.set('floor', room.floor_number);
-            floorPlanLink.href = floorPlanUrl.toString();
-
+            let floorPlanLink = null;
+            if (Number(room.floor_number) === 1) {
+                floorPlanLink = document.createElement('a');
+                floorPlanLink.className = 'text-link';
+                floorPlanLink.href = directoryGrid.dataset.floorPlanUrl;
+                floorPlanLink.textContent = 'View in 3D';
+            }
             const reservationLink = document.createElement('a');
             reservationLink.className = 'text-link';
             reservationLink.href = directoryGrid.dataset.reservationsUrl;
@@ -2513,7 +2404,8 @@ if (directoryMessage && directoryGrid) {
             scheduleLink.className = 'text-link';
             scheduleLink.href = directoryGrid.dataset.scheduleUrl;
             scheduleLink.textContent = 'View schedule';
-            actions.append(floorPlanLink, reservationLink, scheduleLink);
+            if (floorPlanLink) actions.append(floorPlanLink);
+            actions.append(reservationLink, scheduleLink);
 
             card.append(top, facts, actions);
             directoryGrid.append(card);
