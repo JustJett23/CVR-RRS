@@ -484,10 +484,10 @@ function startStudentFloorPlan() {
     });
     updateViewpointLabel();
     const floorSources = [
-        { label: '2F', url: viewer.dataset.floorPlanJsonUrl },
-        { label: '3F', url: viewer.dataset.thirdFloorPlanJsonUrl },
-        { label: '4F', url: viewer.dataset.fourthFloorPlanJsonUrl },
-        { label: 'RD', url: viewer.dataset.roofDeckPlanJsonUrl },
+        { label: '2F', floorKey: '2F', url: viewer.dataset.floorPlanJsonUrl },
+        { label: '3F', floorKey: '2F', url: viewer.dataset.thirdFloorPlanJsonUrl },
+        { label: '4F', floorKey: '2F', url: viewer.dataset.fourthFloorPlanJsonUrl },
+        { label: 'RD', floorKey: 'RD', url: viewer.dataset.roofDeckPlanJsonUrl },
     ];
     Promise.all(floorSources.map(async (source) => {
         if (!source.url) {
@@ -498,9 +498,9 @@ function startStudentFloorPlan() {
             throw new Error('The ' + source.label + ' floor-plan data could not be loaded (HTTP ' + response.status + ').');
         }
         const planData = await response.json();
-        const floor = planData.floors?.[source.label] ?? planData.floor;
+        const floor = planData.floors?.[source.floorKey];
         if (!floor) {
-            throw new Error('The ' + source.label + ' floor data is missing from its JSON file.');
+            throw new Error('The ' + source.floorKey + ' floor data is missing from the ' + source.label + ' JSON file.');
         }
         return { ...source, plan: { ...planData, floor, floorLabel: source.label } };
     })).then((plans) => {
