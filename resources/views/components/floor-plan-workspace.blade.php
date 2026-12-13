@@ -21,7 +21,6 @@
                         <button type="button" data-floor-plan-view="4F" aria-pressed="false">4F</button>
                         <button type="button" data-floor-plan-view="RD" aria-pressed="false">RD</button>
                     </div>
-                    <button type="button" class="floor-plan-mode-toggle" data-map-action="viewpoint" aria-label="Turn into 2D" title="Turn into 2D" aria-pressed="false">Turn into 2D</button>
                     <label class="select-wrap select-status"><span class="sr-only">Filter rooms by status</span><select id="status-select" aria-label="Filter rooms by status"><option value="all">All statuses</option><option value="available">Available</option><option value="occupied">Occupied</option><option value="reserved">Reserved</option><option value="maintenance">Maintenance</option><option value="unavailable">Unavailable</option></select><span aria-hidden="true">⌄</span></label>
                 </div>
             </div>
@@ -37,6 +36,7 @@
                     <span class="control-rule"></span>
                     <x-map-control action="center" label="Recenter floor plan" icon="center" />
                     <x-map-control action="rotate" label="Rotate floor plan" icon="rotate" />
+                    <x-map-control action="viewpoint" label="Turn into 2D" icon="layers" aria-pressed="false" />
                     <x-map-control action="fullscreen" label="View floor plan fullscreen" icon="maximize" />
                 </div>
                 <div class="map-help"><span class="drag-mark" aria-hidden="true">↔</span> Drag to rotate <span class="help-separator">·</span> Shift/Ctrl + drag to pan <span class="help-separator">·</span> Scroll to zoom</div>

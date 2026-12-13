@@ -243,10 +243,19 @@ function startStudentFloorPlan() {
         floorPlan2DView.style.transform = `translate(${floorPlan2DOffset.x}px, ${floorPlan2DOffset.y}px) scale(${zoom}) rotate(${floorPlan2DRotation}deg)`;
     }
 
+    function setFloorPlan2DVisible(isVisible) {
+        if (!floorPlan2DView) return;
+        if (isVisible) {
+            floorPlan2DView.removeAttribute('hidden');
+        } else {
+            floorPlan2DView.setAttribute('hidden', '');
+        }
+    }
+
     function syncFloorPlanViewMode() {
         const isTwoDimensional = viewpointMode === '2d';
         renderer.domElement.hidden = isTwoDimensional;
-        if (floorPlan2DView) floorPlan2DView.hidden = !isTwoDimensional;
+        setFloorPlan2DVisible(isTwoDimensional);
         if (mapHelp) mapHelp.textContent = isTwoDimensional
             ? 'Drag to pan · Scroll to zoom · Turn into 3D to rotate the model'
             : 'Drag to rotate · Shift/Ctrl + drag to pan · Scroll to zoom';
@@ -401,9 +410,9 @@ function startStudentFloorPlan() {
     function updateViewpointLabel() {
         if (!viewpointButton) return;
         const label = viewpointMode === '2d' ? 'Turn into 3D' : 'Turn into 2D';
-        viewpointButton.textContent = label;
         viewpointButton.setAttribute('aria-label', label);
         viewpointButton.setAttribute('title', label);
+        viewpointButton.setAttribute('data-tooltip', label);
         viewpointButton.setAttribute('aria-pressed', String(viewpointMode === '2d'));
     }
 
@@ -524,7 +533,7 @@ function startStudentFloorPlan() {
             modelRoot.add(floorGroup);
             floorPlan2DView?.remove();
             floorPlan2DView = createNpcFloor2D(plan.floor, plan.floorLabel || label);
-            floorPlan2DView.hidden = viewpointMode !== '2d';
+            setFloorPlan2DVisible(viewpointMode === '2d');
             viewer.append(floorPlan2DView);
             floorPlan2DOffset = { x: 0, y: 0 };
             floorPlan2DRotation = 0;

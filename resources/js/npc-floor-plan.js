@@ -46,6 +46,19 @@ function list(value) {
     return Array.isArray(value) ? value : [];
 }
 
+function normalizeFloorBlock(block) {
+    const name = String(block.name || '');
+    let type = block.type;
+
+    if (/\bbasketball\s+court\b/i.test(name)) {
+        type = 'basketball-court';
+    } else if (/\b(?:volleyball|badminton)\b.*\bcourt\b/i.test(name)) {
+        type = 'volleyball-badminton-court';
+    }
+
+    return type === block.type ? block : { ...block, type };
+}
+
 function restroomVariant(name) {
     const title = String(name || '');
     const isFemale = /\b(f|female|women|woman|girls?)\b/i.test(title);
@@ -66,6 +79,7 @@ function makeRegions(floor) {
 
         parts.forEach((part) => {
             const isPart = part !== block;
+            const floorBlock = normalizeFloorBlock(part);
             const x0 = blockX + (isPart ? Number(part.x || 0) * blockWidth : 0);
             const z0 = blockZ + (isPart ? Number(part.y || 0) * blockDepth : 0);
             const width = blockWidth * (isPart ? Number(part.width || 0) : 1);
@@ -76,7 +90,7 @@ function makeRegions(floor) {
             }
 
             regions.push({
-                block: part,
+                block: floorBlock,
                 x0,
                 z0,
                 x1: x0 + width,
