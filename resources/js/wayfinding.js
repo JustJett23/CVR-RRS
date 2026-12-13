@@ -277,7 +277,7 @@ if (viewer) {
             const direction = Math.abs(deltaX) >= Math.abs(deltaZ)
                 ? (deltaX >= 0 ? 'right' : 'left')
                 : (deltaZ >= 0 ? 'bottom' : 'top');
-            const previousDirection = instructions[instructions.length - 1].direction;
+            const previousDirection = instructions[instructions.length - 1]?.direction || null;
             const turn = previousDirection && previousDirection !== direction ? 'Turn and continue' : 'Continue';
             const distance = Math.hypot(current.x - previous.x, current.z - previous.z);
             if (distance < 0.25) continue;
