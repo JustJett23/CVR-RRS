@@ -193,11 +193,17 @@ function startStudentFloorPlan() {
     scene.background = new THREE.Color('#f3f5f7');
     const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 5000);
     const cameraTarget = new THREE.Vector3(0, 0, 0);
-    const cameraDirection = new THREE.Vector3(
-        Math.sin(1) * Math.sin(Math.PI / 4),
-        Math.cos(1),
-        Math.sin(1) * Math.cos(Math.PI / 4),
-    ).normalize();
+    const cameraAzimuthAngle = Math.PI / 4;
+    let cameraPolarAngle = 1;
+    const cameraDirection = new THREE.Vector3();
+    const updateCameraDirection = () => {
+        cameraDirection.set(
+            Math.sin(cameraPolarAngle) * Math.sin(cameraAzimuthAngle),
+            Math.cos(cameraPolarAngle),
+            Math.sin(cameraPolarAngle) * Math.cos(cameraAzimuthAngle),
+        ).normalize();
+    };
+    updateCameraDirection();
     let cameraDistance = 15;
     camera.position.copy(cameraDirection).multiplyScalar(cameraDistance).add(cameraTarget);
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
@@ -400,6 +406,8 @@ function startStudentFloorPlan() {
     function recenter() {
         modelRoot.rotation.set(0, 0, 0);
         modelRoot.scale.setScalar(1);
+        cameraPolarAngle = 1;
+        updateCameraDirection();
         floorPlan2DOffset = { x: 0, y: 0 };
         floorPlan2DRotation = 0;
         setZoom(1);
@@ -473,7 +481,7 @@ function startStudentFloorPlan() {
                     }
                     updateViewpointLabel();
                     syncFloorPlanViewMode();
-                    setFloorPlanStatus('loaded', (viewpointMode === '2d' ? '2D plan loaded · ' : '3D model loaded · ') + currentFloorView + ' · ' + (modelRoot.children[0]?.userData.roomRegionCount || 0) + ' spaces');
+                    setFloorPlanStatus('loaded', (viewpointMode === '2d' ? '2D plan loaded · ' : '3D model loaded · ') + currentFloorView + ' · ' + (modelRoot.children[0]?.userData.roomCount ?? 0) + ' rooms');
                     break;
                 case 'fullscreen':
                     await toggleFullscreen();
@@ -552,7 +560,7 @@ function startStudentFloorPlan() {
             camera.updateProjectionMatrix();
             updateFloorPlan2DTransform();
 
-            setFloorPlanStatus('loaded', (viewpointMode === '2d' ? '2D plan loaded · ' : '3D model loaded · ') + label + ' · ' + floorGroup.userData.roomRegionCount + ' spaces');
+            setFloorPlanStatus('loaded', (viewpointMode === '2d' ? '2D plan loaded · ' : '3D model loaded · ') + label + ' · ' + floorGroup.userData.roomCount + ' rooms');
         };
         renderFloorView(currentFloorView);
     }).catch((error) => {
@@ -582,7 +590,8 @@ function startStudentFloorPlan() {
             return;
         }
         modelRoot.rotation.y += (event.clientX - lastPointer.x) * 0.008;
-        modelRoot.rotation.x = Math.max(-0.65, Math.min(0.65, modelRoot.rotation.x + (event.clientY - lastPointer.y) * 0.006));
+        cameraPolarAngle = Math.max(0.25, Math.min(1.45, cameraPolarAngle + (event.clientY - lastPointer.y) * 0.006));
+        updateCameraDirection();
         lastPointer = { x: event.clientX, y: event.clientY };
     });
     viewer.addEventListener('pointerup', (event) => { dragging = false; lastPointer = null; viewer.releasePointerCapture(event.pointerId); });

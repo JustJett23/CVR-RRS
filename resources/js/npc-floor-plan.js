@@ -32,6 +32,8 @@ const FLOOR_TYPE_LABELS = {
     blank: 'Blank block / open space',
 };
 
+const ROOM_BLOCK_TYPES = new Set(['room', 'office', 'restroom']);
+
 const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
 
 function sum(values) {
@@ -161,6 +163,11 @@ function createMaterials(THREE) {
             color: '#d45b26',
             roughness: 0.72,
         }),
+        anchor: new THREE.MeshStandardMaterial({
+            color: '#59636c',
+            roughness: 0.72,
+            metalness: 0.18,
+        }),
     };
 }
 
@@ -180,6 +187,40 @@ function createFloorTile(THREE, group, materials, region) {
     tile.name = region.block.name || region.block.type || 'Floor area';
     tile.userData.roomName = region.block.name || '';
     group.add(tile);
+}
+
+function createFloorAnchorPoints(THREE, group, floor, materials) {
+    const width = sum(floor.colWidths);
+    const depth = sum(floor.rowHeights);
+    const supportHeight = 1.5;
+    const floorBottom = -0.035;
+    const anchorPoints = [
+        { x: width / 2, z: -0.2 },
+        { x: width + 0.2, z: depth / 2 },
+        { x: width / 2, z: depth + 0.2 },
+        { x: -0.2, z: depth / 2 },
+    ];
+    const supports = new THREE.Group();
+    supports.name = 'Four side anchor supports';
+
+    anchorPoints.forEach(({ x, z }) => {
+        const post = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.12, 0.16, supportHeight, 8),
+            materials.anchor,
+        );
+        post.position.set(x, floorBottom - supportHeight / 2, z);
+        supports.add(post);
+
+        const foot = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.24, 0.24, 0.1, 8),
+            materials.anchor,
+        );
+        foot.position.set(x, floorBottom - supportHeight - 0.05, z);
+        supports.add(foot);
+    });
+
+    supports.userData.anchorPointCount = anchorPoints.length;
+    group.add(supports);
 }
 
 function blockDisplayName(block) {
@@ -589,6 +630,10 @@ function groupFloorLabelRegions(regions) {
     });
 }
 
+function countRooms(regions) {
+    return groupFloorLabelRegions(regions.filter((region) => ROOM_BLOCK_TYPES.has(region.block.type))).length;
+}
+
 function sharedRegionEdge(first, second) {
     const epsilon = 1e-8;
     let start;
@@ -968,8 +1013,10 @@ export function createNpcFloor(THREE, floor, floorLabel) {
         });
     });
     collectWalls(regions).forEach((wall) => createWall(THREE, group, materials, wall));
+    createFloorAnchorPoints(THREE, group, floor, materials);
 
-    group.userData.roomRegionCount = regions.filter((region) => region.block.type !== 'blank').length;
+    group.userData.roomCount = countRooms(regions);
+    group.userData.anchorPointCount = 4;
 
     return group;
 }
