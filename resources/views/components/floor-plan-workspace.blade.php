@@ -39,7 +39,7 @@
                     <x-map-control action="viewpoint" label="Turn into 2D" icon="layers" aria-pressed="false" />
                     <x-map-control action="fullscreen" label="View floor plan fullscreen" icon="maximize" />
                 </div>
-                <div class="map-help"><span class="drag-mark" aria-hidden="true">↔</span> Left-drag to rotate <span class="help-separator">·</span> Right-drag to pan <span class="help-separator">·</span> Scroll to zoom</div>
+                <div class="map-help"><span class="drag-mark" aria-hidden="true">↔</span> Drag to pan <span class="help-separator">·</span> Right-drag to rotate <span class="help-separator">·</span> Scroll to zoom</div>
             </div>
 
             <div class="map-legend" aria-label="Room status legend">

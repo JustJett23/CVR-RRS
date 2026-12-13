@@ -206,6 +206,9 @@ function startStudentFloorPlan() {
     updateCameraDirection();
     const roomRaycaster = new THREE.Raycaster();
     const pointerCoordinates = new THREE.Vector2();
+    const cameraPanRight = new THREE.Vector3();
+    const cameraPanUp = new THREE.Vector3();
+    const cameraViewDirection = new THREE.Vector3();
     let cameraDistance = 15;
     camera.position.copy(cameraDirection).multiplyScalar(cameraDistance).add(cameraTarget);
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
@@ -272,7 +275,7 @@ function startStudentFloorPlan() {
         setFloorPlan2DVisible(isTwoDimensional);
         if (mapHelp) mapHelp.textContent = isTwoDimensional
             ? 'Drag to pan · Scroll to zoom · Turn into 3D to rotate the model'
-            : 'Left-drag to rotate · Right-drag or Shift/Ctrl + drag to pan · Scroll to zoom';
+            : 'Drag to pan · Right-drag to rotate · Scroll to zoom';
         updateFloorPlan2DTransform();
     }
 
@@ -709,7 +712,7 @@ function startStudentFloorPlan() {
         lastPointer = { x: event.clientX, y: event.clientY };
         pointerDownPosition = { x: event.clientX, y: event.clientY };
         pointerMoved = false;
-        dragMode = event.button === 1 || event.button === 2 || event.shiftKey || event.ctrlKey ? 'pan' : 'rotate';
+        dragMode = event.button === 2 && !event.shiftKey && !event.ctrlKey ? 'rotate' : 'pan';
         viewer.setPointerCapture(event.pointerId);
     });
     viewer.addEventListener('pointermove', (event) => {
@@ -729,9 +732,16 @@ function startStudentFloorPlan() {
         }
         const panGesture = dragMode === 'pan' || event.shiftKey || event.ctrlKey;
         if (panGesture) {
-            const panScale = 0.012 / zoom;
-            cameraTarget.x -= (event.clientX - lastPointer.x) * panScale;
-            cameraTarget.z += (event.clientY - lastPointer.y) * panScale;
+            const deltaX = event.clientX - lastPointer.x;
+            const deltaY = event.clientY - lastPointer.y;
+            const viewerHeight = Math.max(viewer.getBoundingClientRect().height, 1);
+            const viewDistance = camera.position.distanceTo(cameraTarget);
+            const worldUnitsPerPixel = 2 * viewDistance * Math.tan(camera.fov * Math.PI / 360) / viewerHeight;
+            cameraViewDirection.copy(cameraDirection).negate();
+            cameraPanRight.crossVectors(cameraViewDirection, camera.up).normalize();
+            cameraPanUp.crossVectors(cameraPanRight, cameraViewDirection).normalize();
+            cameraTarget.addScaledVector(cameraPanRight, -deltaX * worldUnitsPerPixel);
+            cameraTarget.addScaledVector(cameraPanUp, deltaY * worldUnitsPerPixel);
             lastPointer = { x: event.clientX, y: event.clientY };
             return;
         }
@@ -741,7 +751,7 @@ function startStudentFloorPlan() {
         lastPointer = { x: event.clientX, y: event.clientY };
     });
     viewer.addEventListener('pointerup', (event) => {
-        if (!pointerMoved && viewpointMode === '3d' && dragMode === 'rotate') {
+        if (!pointerMoved && viewpointMode === '3d' && event.button === 0) {
             const room = roomAtPointer(event);
             if (room) selectRoom(room);
         } else if (!pointerMoved && viewpointMode === '2d') {
