@@ -13,17 +13,23 @@
     <div class="workspace-grid">
         <article class="map-card">
             <div class="map-toolbar">
-                <div class="map-title-group"><span class="map-title-mark" aria-hidden="true"><x-icon name="building" /></span><div><h3>NPC floors · 2F + 3F</h3><p>Stacked 3D plan · live data for 2F</p></div></div>
+                <div class="map-title-group"><span class="map-title-mark" aria-hidden="true"><x-icon name="building" /></span><div><h3>NPC floors · 2F–RD</h3><p>Live availability · editor-matched floor geometry</p></div></div>
                 <div class="map-filters">
-                    <span class="building-label" aria-label="Floors 2 and 3">2F + 3F</span>
+                    <div class="floor-plan-switcher" role="group" aria-label="Choose floors to display">
+                        <button type="button" data-floor-plan-view="2F" aria-pressed="false">2F</button>
+                        <button type="button" data-floor-plan-view="3F" aria-pressed="false">3F</button>
+                        <button type="button" data-floor-plan-view="4F" aria-pressed="false">4F</button>
+                        <button type="button" data-floor-plan-view="RD" aria-pressed="false">RD</button>
+                        <button type="button" data-floor-plan-view="all" aria-pressed="true">Stack</button>
+                    </div>
                     <label class="select-wrap select-status"><span class="sr-only">Filter rooms by status</span><select id="status-select" aria-label="Filter rooms by status"><option value="all">All statuses</option><option value="available">Available</option><option value="occupied">Occupied</option><option value="reserved">Reserved</option><option value="maintenance">Maintenance</option><option value="unavailable">Unavailable</option></select><span aria-hidden="true">⌄</span></label>
                 </div>
             </div>
 
             <div class="map-stage" id="map-stage">
-                <div class="map-caption"><span class="map-caption-kicker">NPC · MAIN BUILDING · LIVE DATA</span><span class="map-caption-floor" id="map-floor-label">FLOORS 2F + 3F</span></div>
-                <div class="map-model-status" id="floor-plan-status" data-state="loading" role="status" aria-live="polite">Loading 2F + 3F model…</div>
-                <div id="floor-plan" data-floor-plan-json-url="{{ asset('assets/npc-floor-plan-2f.json') }}" data-third-floor-plan-json-url="{{ asset('assets/npc-floor-plan-3f.json') }}" data-floor-data-endpoint="{{ route('dashboard.floor-plan-data') }}" aria-label="Interactive stacked 3D model of the NPC second and third floors. Drag to rotate and scroll to zoom." role="application" tabindex="0"></div>
+                <div class="map-caption"><span class="map-caption-kicker">NPC · MAIN BUILDING · LIVE DATA</span><span class="map-caption-floor" id="map-floor-label">STACKED · 2F–RD</span></div>
+                <div class="map-model-status" id="floor-plan-status" data-state="loading" role="status" aria-live="polite">Loading NPC floor plans…</div>
+                <div id="floor-plan" data-floor-plan-json-url="{{ asset('assets/npc-floor-plan-2f.json') }}" data-third-floor-plan-json-url="{{ asset('assets/npc-floor-plan-3f.json') }}" data-fourth-floor-plan-json-url="{{ asset('assets/npc-floor-plan-4f.json') }}" data-roof-deck-plan-json-url="{{ asset('assets/npc-floor-plan-rd.json') }}" data-floor-data-endpoint="{{ route('dashboard.floor-plan-data') }}" aria-label="Interactive 3D model of NPC floors 2F through RD. Choose a floor or stack, drag to rotate, and scroll to zoom." role="application" tabindex="0"></div>
                 <div class="map-tooltip" id="map-tooltip" role="status" aria-live="polite" hidden></div>
                 <div class="map-controls" aria-label="Floor plan view controls">
                     <x-map-control action="zoom-in" label="Zoom in" icon="plus" />
@@ -45,7 +51,7 @@
                 <span class="legend-item"><i class="legend-dot maintenance"></i>Maintenance</span>
                 <span class="legend-item"><i class="legend-dot unavailable"></i>Unavailable</span>
             </div>
-            <p class="map-data-note">Live room status and reservations are shown for 2F. The 3D model includes both 2F and 3F.</p>
+            <p class="map-data-note">The model uses the editor’s 2F, 3F, 4F, and RD floor data, preserving split blocks, doors, and windows. Choose one floor or stack all four with a small separation.</p>
         </article>
 
         <aside class="snapshot-side" aria-label="Current room status and upcoming reservations">

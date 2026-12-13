@@ -1,5 +1,6 @@
 {
   "schemaVersion": 1,
+  "projectName": "Building Floor Plan",
   "floorLabel": "3F",
   "floor": {
     "columns": [

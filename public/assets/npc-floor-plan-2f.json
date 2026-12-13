@@ -1,5 +1,6 @@
 {
   "schemaVersion": 1,
+  "projectName": "Building Floor Plan",
   "floorLabel": "2F",
   "floor": {
     "columns": [
@@ -26,7 +27,7 @@
       "1"
     ],
     "colWidths": [
-      5.5,
+      7,
       7,
       5.5,
       6.667,
@@ -48,164 +49,6 @@
     ],
     "blocks": [
       {
-        "id": "b-22c9vz52-mxfty624",
-        "type": "room",
-        "name": "Store 4",
-        "stairStart": false,
-        "stairEnd": false,
-        "stairDirection": "up",
-        "stairStartSide": "south",
-        "stairEndSide": "north",
-        "doors": [
-          {
-            "side": "south",
-            "position": 0.5,
-            "width": 0.9
-          }
-        ],
-        "windows": [],
-        "openWalls": [],
-        "addedWalls": [],
-        "col": 1,
-        "row": 1,
-        "spanCols": 1,
-        "spanRows": 1,
-        "parts": [
-          {
-            "id": "b-0qu4ufrn-mxkktj9l",
-            "type": "room",
-            "name": "Electric RM 2",
-            "stairStart": false,
-            "stairEnd": false,
-            "stairDirection": "up",
-            "stairStartSide": "south",
-            "stairEndSide": "north",
-            "doors": [
-              {
-                "side": "east",
-                "position": 0.5,
-                "width": 0.9
-              }
-            ],
-            "windows": [],
-            "openWalls": [],
-            "addedWalls": [],
-            "x": 0,
-            "y": 0,
-            "width": 0.5,
-            "height": 0.5
-          },
-          {
-            "id": "b-rle9oyz2-mxkkto2a",
-            "type": "room",
-            "name": "Store 4 · Left half · Bottom half",
-            "stairStart": false,
-            "stairEnd": false,
-            "stairDirection": "up",
-            "stairStartSide": "south",
-            "stairEndSide": "north",
-            "doors": [
-              {
-                "side": "east",
-                "position": 0.5,
-                "width": 0.9
-              }
-            ],
-            "windows": [],
-            "openWalls": [],
-            "addedWalls": [],
-            "x": 0,
-            "y": 0.5,
-            "width": 0.5,
-            "height": 0.5
-          },
-          {
-            "id": "b-mguk335o-mxkktj9l",
-            "type": "hallway",
-            "name": "",
-            "stairStart": false,
-            "stairEnd": false,
-            "stairDirection": "up",
-            "stairStartSide": "south",
-            "stairEndSide": "north",
-            "doors": [],
-            "windows": [],
-            "openWalls": [],
-            "addedWalls": [],
-            "x": 0.5,
-            "y": 0,
-            "width": 0.5,
-            "height": 1
-          }
-        ]
-      },
-      {
-        "id": "b-8132nhbf-mxfty624",
-        "type": "restroom",
-        "name": "Toilets · Men / women",
-        "stairStart": false,
-        "stairEnd": false,
-        "stairDirection": "up",
-        "stairStartSide": "south",
-        "stairEndSide": "north",
-        "doors": [],
-        "windows": [],
-        "openWalls": [],
-        "addedWalls": [],
-        "col": 2,
-        "row": 0,
-        "spanCols": 1,
-        "spanRows": 1
-      },
-      {
-        "id": "b-ixhwlhqi-mxfty624",
-        "type": "room",
-        "name": "Computer Laboratory 2 · 2F-11",
-        "stairStart": false,
-        "stairEnd": false,
-        "stairDirection": "up",
-        "stairStartSide": "south",
-        "stairEndSide": "north",
-        "doors": [
-          {
-            "side": "south",
-            "position": 0.5,
-            "width": 0.9
-          }
-        ],
-        "windows": [],
-        "openWalls": [],
-        "addedWalls": [],
-        "col": 3,
-        "row": 0,
-        "spanCols": 2,
-        "spanRows": 1
-      },
-      {
-        "id": "b-qqx0g9qy-mxfty625",
-        "type": "room",
-        "name": "Computer · Laboratory 3 · 2F-15",
-        "stairStart": false,
-        "stairEnd": false,
-        "stairDirection": "up",
-        "stairStartSide": "south",
-        "stairEndSide": "north",
-        "doors": [
-          {
-            "side": "south",
-            "position": 0.5,
-            "width": 0.9
-          }
-        ],
-        "windows": [],
-        "openWalls": [],
-        "addedWalls": [],
-        "col": 5,
-        "row": 0,
-        "spanCols": 1,
-        "spanRows": 1
-      },
-      {
         "id": "b-2fhjhlv2-mxfty625",
         "type": "room",
         "name": "Computer · Laboratory 4 · 2F-17",
@@ -217,39 +60,26 @@
         "doors": [
           {
             "side": "south",
-            "position": 0.5,
+            "position": 0.75,
+            "width": 0.9
+          },
+          {
+            "side": "south",
+            "position": 0.25,
             "width": 0.9
           }
         ],
-        "windows": [],
+        "windows": [
+          {
+            "side": "north",
+            "position": 0.5,
+            "width": 2.5
+          }
+        ],
         "openWalls": [],
         "addedWalls": [],
         "col": 6,
         "row": 0,
-        "spanCols": 1,
-        "spanRows": 1
-      },
-      {
-        "id": "b-vyezh67c-mxfty625",
-        "type": "room",
-        "name": "Computer Store · 2F-19",
-        "stairStart": false,
-        "stairEnd": false,
-        "stairDirection": "up",
-        "stairStartSide": "south",
-        "stairEndSide": "north",
-        "doors": [
-          {
-            "side": "south",
-            "position": 0.5,
-            "width": 0.9
-          }
-        ],
-        "windows": [],
-        "openWalls": [],
-        "addedWalls": [],
-        "col": 8,
-        "row": 1,
         "spanCols": 1,
         "spanRows": 1
       },
@@ -274,7 +104,7 @@
           {
             "id": "b-ler4z9gi-mxkmbmxu",
             "type": "hallway",
-            "name": "",
+            "name": "Hallway",
             "stairStart": false,
             "stairEnd": false,
             "stairDirection": "up",
@@ -287,12 +117,14 @@
             "x": 0,
             "y": 0,
             "width": 1,
-            "height": 0.5
+            "height": 0.25,
+            "mergeGroupName": "Hallway",
+            "mergeGroupId": "b-8ytx0r43-mxlc8edr"
           },
           {
-            "id": "b-ex2wszsr-mxkmbmxu",
-            "type": "hallway",
-            "name": "",
+            "id": "b-xla3qz7v-mxla988n",
+            "type": "office",
+            "name": "Academic Affairs/Coordinator Office",
             "stairStart": false,
             "stairEnd": false,
             "stairDirection": "up",
@@ -300,25 +132,83 @@
             "stairEndSide": "north",
             "doors": [],
             "windows": [],
-            "openWalls": [],
+            "openWalls": [
+              "east",
+              "west"
+            ],
             "addedWalls": [],
             "x": 0,
-            "y": 0.5,
+            "y": 0.25,
             "width": 0.5,
-            "height": 0.5
+            "height": 0.25,
+            "mergeGroupName": "Academic Affairs/Coordinator Office",
+            "mergeGroupId": "b-4tgr865f-mxlaaedm"
           },
           {
-            "id": "b-mb3tit5n-mxkmbvvv",
-            "type": "stairs",
-            "name": "Stair 4 · Bottom half · Right half",
-            "stairStart": true,
-            "stairEnd": true,
+            "id": "b-rh3e264d-mxla9gay",
+            "type": "office",
+            "name": "Academic Affairs/Coordinator Office",
+            "stairStart": false,
+            "stairEnd": false,
+            "stairDirection": "up",
+            "stairStartSide": "south",
+            "stairEndSide": "north",
+            "doors": [
+              {
+                "side": "north",
+                "position": 0.4,
+                "width": 0.9
+              }
+            ],
+            "windows": [],
+            "openWalls": [
+              "west",
+              "south"
+            ],
+            "addedWalls": [],
+            "x": 0.5,
+            "y": 0.25,
+            "width": 0.5,
+            "height": 0.25
+          },
+          {
+            "id": "b-ex2wszsr-mxkmbmxu",
+            "type": "office",
+            "name": "Academic Affairs/Coordinator Office",
+            "stairStart": false,
+            "stairEnd": false,
             "stairDirection": "up",
             "stairStartSide": "south",
             "stairEndSide": "north",
             "doors": [],
             "windows": [],
-            "openWalls": [],
+            "openWalls": [
+              "east",
+              "west"
+            ],
+            "addedWalls": [],
+            "x": 0,
+            "y": 0.5,
+            "width": 0.5,
+            "height": 0.5,
+            "mergeGroupName": "Academic Affairs/Coordinator Office",
+            "mergeGroupId": "b-4tgr865f-mxlaaedm"
+          },
+          {
+            "id": "b-mb3tit5n-mxkmbvvv",
+            "type": "office",
+            "name": "Academic Affairs/Coordinator Office",
+            "stairStart": false,
+            "stairEnd": false,
+            "stairDirection": "up",
+            "stairStartSide": "south",
+            "stairEndSide": "north",
+            "doors": [],
+            "windows": [],
+            "openWalls": [
+              "west",
+              "north"
+            ],
             "addedWalls": [],
             "x": 0.5,
             "y": 0.5,
@@ -354,7 +244,7 @@
           {
             "id": "b-7axf32sv-mxkm7dz9",
             "type": "hallway",
-            "name": "",
+            "name": "Hallway",
             "stairStart": false,
             "stairEnd": false,
             "stairDirection": "up",
@@ -367,36 +257,14 @@
             "x": 0,
             "y": 0,
             "width": 1,
-            "height": 0.5
+            "height": 0.25,
+            "mergeGroupName": "Hallway",
+            "mergeGroupId": "b-8ytx0r43-mxlc8edr"
           },
           {
-            "id": "b-daz1cudw-mxkm7dz9",
-            "type": "office",
-            "name": "Academic Affairs / · Coordinator Office · 2F-12 · Bottom half · Left half",
-            "stairStart": false,
-            "stairEnd": false,
-            "stairDirection": "up",
-            "stairStartSide": "south",
-            "stairEndSide": "north",
-            "doors": [
-              {
-                "side": "north",
-                "position": 0.5,
-                "width": 0.9
-              }
-            ],
-            "windows": [],
-            "openWalls": [],
-            "addedWalls": [],
-            "x": 0,
-            "y": 0.5,
-            "width": 0.5,
-            "height": 0.5
-          },
-          {
-            "id": "b-vvb8bvp8-mxkmagl8",
+            "id": "b-iibueule-mxla99qj",
             "type": "hallway",
-            "name": "",
+            "name": "Hallway",
             "stairStart": false,
             "stairEnd": false,
             "stairDirection": "up",
@@ -405,6 +273,70 @@
             "doors": [],
             "windows": [],
             "openWalls": [],
+            "addedWalls": [],
+            "x": 0,
+            "y": 0.25,
+            "width": 0.5,
+            "height": 0.25,
+            "mergeGroupName": "Hallway",
+            "mergeGroupId": "b-8ytx0r43-mxlc8edr"
+          },
+          {
+            "id": "b-vvmifvga-mxlah4ua",
+            "type": "office",
+            "name": "MIS",
+            "stairStart": false,
+            "stairEnd": false,
+            "stairDirection": "up",
+            "stairStartSide": "south",
+            "stairEndSide": "north",
+            "doors": [],
+            "windows": [],
+            "openWalls": [
+              "south",
+              "east"
+            ],
+            "addedWalls": [],
+            "x": 0.5,
+            "y": 0.25,
+            "width": 0.5,
+            "height": 0.25
+          },
+          {
+            "id": "b-daz1cudw-mxkm7dz9",
+            "type": "hallway",
+            "name": "Hallway",
+            "stairStart": false,
+            "stairEnd": false,
+            "stairDirection": "up",
+            "stairStartSide": "south",
+            "stairEndSide": "north",
+            "doors": [],
+            "windows": [],
+            "openWalls": [],
+            "addedWalls": [],
+            "x": 0,
+            "y": 0.5,
+            "width": 0.5,
+            "height": 0.5,
+            "mergeGroupName": "Hallway",
+            "mergeGroupId": "b-8ytx0r43-mxlc8edr"
+          },
+          {
+            "id": "b-vvb8bvp8-mxkmagl8",
+            "type": "office",
+            "name": "MIS",
+            "stairStart": false,
+            "stairEnd": false,
+            "stairDirection": "up",
+            "stairStartSide": "south",
+            "stairEndSide": "north",
+            "doors": [],
+            "windows": [],
+            "openWalls": [
+              "north",
+              "east"
+            ],
             "addedWalls": [],
             "x": 0.5,
             "y": 0.5,
@@ -434,7 +366,7 @@
           {
             "id": "b-g7xxgezt-mxkm52f9",
             "type": "hallway",
-            "name": "",
+            "name": "Hallway",
             "stairStart": false,
             "stairEnd": false,
             "stairDirection": "up",
@@ -447,10 +379,12 @@
             "x": 0,
             "y": 0,
             "width": 1,
-            "height": 0.5
+            "height": 0.25,
+            "mergeGroupName": "Hallway",
+            "mergeGroupId": "b-8ytx0r43-mxlc8edr"
           },
           {
-            "id": "b-7725i1vv-mxkm52f9",
+            "id": "b-4m8ehlca-mxla9aws",
             "type": "office",
             "name": "MIS",
             "stairStart": false,
@@ -461,13 +395,39 @@
             "doors": [
               {
                 "side": "north",
-                "position": 0.5,
+                "position": 0.8,
                 "width": 0.9
               }
             ],
             "windows": [],
-            "openWalls": [],
+            "openWalls": [
+              "west",
+              "south"
+            ],
             "addedWalls": [],
+            "x": 0,
+            "y": 0.25,
+            "width": 1,
+            "height": 0.25
+          },
+          {
+            "id": "b-7725i1vv-mxkm52f9",
+            "type": "office",
+            "name": "MIS",
+            "stairStart": false,
+            "stairEnd": false,
+            "stairDirection": "up",
+            "stairStartSide": "south",
+            "stairEndSide": "north",
+            "doors": [],
+            "windows": [],
+            "openWalls": [
+              "west",
+              "north"
+            ],
+            "addedWalls": [
+              "south"
+            ],
             "x": 0,
             "y": 0.5,
             "width": 1,
@@ -502,7 +462,7 @@
           {
             "id": "b-imupgg01-mxkm48h2",
             "type": "hallway",
-            "name": "",
+            "name": "Hallway",
             "stairStart": false,
             "stairEnd": false,
             "stairDirection": "up",
@@ -515,12 +475,14 @@
             "x": 0,
             "y": 0,
             "width": 1,
-            "height": 0.5
+            "height": 0.25,
+            "mergeGroupName": "Hallway",
+            "mergeGroupId": "b-8ytx0r43-mxlc8edr"
           },
           {
-            "id": "b-q2fqfngw-mxkm48h2",
+            "id": "b-v31o7vzw-mxlaizct",
             "type": "office",
-            "name": "NSTI",
+            "name": "NSTI Office",
             "stairStart": false,
             "stairEnd": false,
             "stairDirection": "up",
@@ -529,16 +491,83 @@
             "doors": [
               {
                 "side": "north",
-                "position": 0.5,
+                "position": 0.3,
                 "width": 0.9
               }
             ],
             "windows": [],
+            "openWalls": [
+              "south"
+            ],
+            "addedWalls": [
+              "east",
+              "west"
+            ],
+            "x": 0,
+            "y": 0.25,
+            "width": 0.5,
+            "height": 0.25
+          },
+          {
+            "id": "b-kp1ozmib-mxlaj0y0",
+            "type": "hallway",
+            "name": "Hallway",
+            "stairStart": false,
+            "stairEnd": false,
+            "stairDirection": "up",
+            "stairStartSide": "south",
+            "stairEndSide": "north",
+            "doors": [],
+            "windows": [],
             "openWalls": [],
             "addedWalls": [],
+            "x": 0.5,
+            "y": 0.25,
+            "width": 0.5,
+            "height": 0.25,
+            "mergeGroupName": "Hallway",
+            "mergeGroupId": "b-8ytx0r43-mxlc8edr"
+          },
+          {
+            "id": "b-q2fqfngw-mxkm48h2",
+            "type": "office",
+            "name": "NSTI Office",
+            "stairStart": false,
+            "stairEnd": false,
+            "stairDirection": "up",
+            "stairStartSide": "south",
+            "stairEndSide": "north",
+            "doors": [],
+            "windows": [],
+            "openWalls": [
+              "north"
+            ],
+            "addedWalls": [
+              "east",
+              "south",
+              "west"
+            ],
             "x": 0,
             "y": 0.5,
-            "width": 1,
+            "width": 0.5,
+            "height": 0.5
+          },
+          {
+            "id": "b-lhuxx4f3-mxlajiij",
+            "type": "stairs",
+            "name": "Stairs-3",
+            "stairStart": true,
+            "stairEnd": true,
+            "stairDirection": "down",
+            "stairStartSide": "south",
+            "stairEndSide": "north",
+            "doors": [],
+            "windows": [],
+            "openWalls": [],
+            "addedWalls": [],
+            "x": 0.5,
+            "y": 0.5,
+            "width": 0.5,
             "height": 0.5
           }
         ]
@@ -570,7 +599,7 @@
           {
             "id": "b-cvev3iz3-mxkm3msj",
             "type": "hallway",
-            "name": "",
+            "name": "Hallway",
             "stairStart": false,
             "stairEnd": false,
             "stairDirection": "up",
@@ -583,14 +612,16 @@
             "x": 0,
             "y": 0,
             "width": 0.5,
-            "height": 0.5
+            "height": 0.5,
+            "mergeGroupName": "Hallway",
+            "mergeGroupId": "b-8ytx0r43-mxlc8edr"
           },
           {
             "id": "b-6p8gc37c-mxkm3wy0",
-            "type": "stairs",
-            "name": "Stairs",
-            "stairStart": true,
-            "stairEnd": true,
+            "type": "hallway",
+            "name": "Hallway",
+            "stairStart": false,
+            "stairEnd": false,
             "stairDirection": "up",
             "stairStartSide": "north",
             "stairEndSide": "south",
@@ -601,12 +632,14 @@
             "x": 0,
             "y": 0.5,
             "width": 0.5,
-            "height": 0.5
+            "height": 0.5,
+            "mergeGroupName": "Hallway",
+            "mergeGroupId": "b-8ytx0r43-mxlc8edr"
           },
           {
             "id": "b-vno92qqn-mxkm3msj",
             "type": "hallway",
-            "name": "",
+            "name": "Hallway",
             "stairStart": false,
             "stairEnd": false,
             "stairDirection": "up",
@@ -619,27 +652,83 @@
             "x": 0.5,
             "y": 0,
             "width": 0.5,
-            "height": 1
+            "height": 0.25,
+            "mergeGroupName": "Hallway",
+            "mergeGroupId": "b-8ytx0r43-mxlc8edr"
+          },
+          {
+            "id": "b-nlw6epbu-mxlbmyb7",
+            "type": "restroom",
+            "name": "Toilet-4/M",
+            "stairStart": false,
+            "stairEnd": false,
+            "stairDirection": "up",
+            "stairStartSide": "south",
+            "stairEndSide": "north",
+            "doors": [
+              {
+                "side": "north",
+                "position": 0.5,
+                "width": 0.9
+              }
+            ],
+            "windows": [],
+            "openWalls": [],
+            "addedWalls": [],
+            "x": 0.5,
+            "y": 0.25,
+            "width": 0.5,
+            "height": 0.25,
+            "mergeGroupName": "Toilet-4/M",
+            "mergeGroupId": "b-pgf23v1q-mxlbp5hu"
+          },
+          {
+            "id": "b-c4e0vhzy-mxlbmvk1",
+            "type": "restroom",
+            "name": "Toilet-4/F",
+            "stairStart": false,
+            "stairEnd": false,
+            "stairDirection": "up",
+            "stairStartSide": "south",
+            "stairEndSide": "north",
+            "doors": [
+              {
+                "side": "south",
+                "position": 0.5,
+                "width": 0.9
+              }
+            ],
+            "windows": [],
+            "openWalls": [],
+            "addedWalls": [],
+            "x": 0.5,
+            "y": 0.5,
+            "width": 0.5,
+            "height": 0.25,
+            "mergeGroupName": "Toilet-4/F",
+            "mergeGroupId": "b-thoouuj6-mxlbnzmv"
+          },
+          {
+            "id": "b-1nr4mnxn-mxlbmx8w",
+            "type": "hallway",
+            "name": "Hallway",
+            "stairStart": false,
+            "stairEnd": false,
+            "stairDirection": "up",
+            "stairStartSide": "south",
+            "stairEndSide": "north",
+            "doors": [],
+            "windows": [],
+            "openWalls": [],
+            "addedWalls": [],
+            "x": 0.5,
+            "y": 0.75,
+            "width": 0.5,
+            "height": 0.25,
+            "mergeGroupName": "Hallway",
+            "mergeGroupId": "b-8ytx0r43-mxlc8edr"
           }
         ]
-      },
-      {
-        "id": "b-y13ke4j4-mxfty627",
-        "type": "restroom",
-        "name": "Toilets · Men / women",
-        "stairStart": false,
-        "stairEnd": false,
-        "stairDirection": "up",
-        "stairStartSide": "south",
-        "stairEndSide": "north",
-        "doors": [],
-        "windows": [],
-        "openWalls": [],
-        "addedWalls": [],
-        "col": 8,
-        "row": 2,
-        "spanCols": 1,
-        "spanRows": 1
       },
       {
         "id": "b-b5ugfs2j-mxfty627",
@@ -650,44 +739,18 @@
         "stairDirection": "up",
         "stairStartSide": "south",
         "stairEndSide": "north",
-        "doors": [
-          {
-            "side": "west",
-            "position": 0.5,
-            "width": 0.9
-          }
-        ],
+        "doors": [],
         "windows": [],
         "openWalls": [],
-        "addedWalls": [],
+        "addedWalls": [
+          "north"
+        ],
+        "mergeGroupName": "Classroom 6 · 2F-08",
         "col": 2,
         "row": 2,
         "spanCols": 1,
-        "spanRows": 1
-      },
-      {
-        "id": "b-67w2ikr7-mxfty627",
-        "type": "room",
-        "name": "Classroom 7 · 2F-18",
-        "stairStart": false,
-        "stairEnd": false,
-        "stairDirection": "up",
-        "stairStartSide": "south",
-        "stairEndSide": "north",
-        "doors": [
-          {
-            "side": "east",
-            "position": 0.5,
-            "width": 0.9
-          }
-        ],
-        "windows": [],
-        "openWalls": [],
-        "addedWalls": [],
-        "col": 6,
-        "row": 3,
-        "spanCols": 1,
-        "spanRows": 1
+        "spanRows": 1,
+        "mergeGroupId": "b-ooqu3ili-mxl9o46u"
       },
       {
         "id": "b-iarygg1s-mxfty627",
@@ -716,26 +779,28 @@
           {
             "id": "b-nphxvm5a-mxklxp2r",
             "type": "room",
-            "name": "Classroom 8 · 2F-20 · Top half",
+            "name": "Classroom 10· 2F-22",
             "stairStart": false,
             "stairEnd": false,
             "stairDirection": "up",
             "stairStartSide": "south",
             "stairEndSide": "north",
-            "doors": [
+            "doors": [],
+            "windows": [
               {
-                "side": "west",
-                "position": 1,
-                "width": 0.9
+                "side": "east",
+                "position": 0.5,
+                "width": 2.5
               }
             ],
-            "windows": [],
             "openWalls": [],
             "addedWalls": [],
             "x": 0,
             "y": 0,
             "width": 1,
-            "height": 0.5
+            "height": 0.5,
+            "mergeGroupName": "Classroom 10· 2F-22",
+            "mergeGroupId": "b-xa9a36n0-mxlbjqf8"
           },
           {
             "id": "b-n0m7wqvr-mxklxp2r",
@@ -747,13 +812,21 @@
             "stairStartSide": "south",
             "stairEndSide": "north",
             "doors": [],
-            "windows": [],
+            "windows": [
+              {
+                "side": "east",
+                "position": 0.5,
+                "width": 2.5
+              }
+            ],
             "openWalls": [],
             "addedWalls": [],
             "x": 0,
             "y": 0.5,
             "width": 1,
-            "height": 0.5
+            "height": 0.5,
+            "mergeGroupName": "Classroom 10· 2F-22",
+            "mergeGroupId": "b-xa9a36n0-mxlbjqf8"
           }
         ]
       },
@@ -766,20 +839,27 @@
         "stairDirection": "up",
         "stairStartSide": "south",
         "stairEndSide": "north",
-        "doors": [
+        "doors": [],
+        "windows": [
           {
-            "side": "west",
-            "position": 0.5,
-            "width": 0.9
+            "side": "east",
+            "position": 0.25,
+            "width": 2.5
+          },
+          {
+            "side": "east",
+            "position": 0.75,
+            "width": 2.5
           }
         ],
-        "windows": [],
         "openWalls": [],
         "addedWalls": [],
+        "mergeGroupName": "Classroom 4 · 2F-06",
         "col": 2,
         "row": 3,
         "spanCols": 1,
-        "spanRows": 1
+        "spanRows": 1,
+        "mergeGroupId": "b-patclrzr-mxl9ndna"
       },
       {
         "id": "b-pinc8hp7-mxfty628",
@@ -814,38 +894,67 @@
             "stairDirection": "up",
             "stairStartSide": "south",
             "stairEndSide": "north",
-            "doors": [
+            "doors": [],
+            "windows": [
               {
-                "side": "west",
-                "position": 1,
-                "width": 0.9
+                "side": "east",
+                "position": 0.8,
+                "width": 2.5
               }
             ],
-            "windows": [],
             "openWalls": [],
             "addedWalls": [],
             "x": 0,
             "y": 0,
             "width": 1,
-            "height": 0.5
+            "height": 0.5,
+            "mergeGroupName": "Guidance Office",
+            "mergeGroupId": "b-1fadpmam-mxlbat62"
           },
           {
             "id": "b-s2huezdw-mxklxh0t",
-            "type": "stairs",
-            "name": "Fire Escape",
-            "stairStart": true,
-            "stairEnd": true,
+            "type": "office",
+            "name": "Guidance Office",
+            "stairStart": false,
+            "stairEnd": false,
             "stairDirection": "up",
-            "stairStartSide": "east",
-            "stairEndSide": "west",
+            "stairStartSide": "south",
+            "stairEndSide": "north",
             "doors": [],
             "windows": [],
             "openWalls": [],
-            "addedWalls": [],
+            "addedWalls": [
+              "south"
+            ],
             "x": 0,
             "y": 0.5,
             "width": 1,
-            "height": 0.5
+            "height": 0.25,
+            "mergeGroupName": "Guidance Office",
+            "mergeGroupId": "b-1fadpmam-mxlbat62"
+          },
+          {
+            "id": "b-0fhoaspx-mxlbag73",
+            "type": "stairs",
+            "name": "Fire Escape · Bottom half",
+            "stairStart": true,
+            "stairEnd": true,
+            "stairDirection": "up",
+            "stairStartSide": "west",
+            "stairEndSide": "east",
+            "doors": [],
+            "windows": [],
+            "openWalls": [],
+            "addedWalls": [
+              "north",
+              "south",
+              "east",
+              "west"
+            ],
+            "x": 0,
+            "y": 0.75,
+            "width": 1,
+            "height": 0.25
           }
         ]
       },
@@ -876,7 +985,7 @@
           {
             "id": "b-h0d3cks9-mxkm1ajg",
             "type": "room",
-            "name": "Classroom 9 · 2F-19 · Top half",
+            "name": "Classroom 11 · 2F-23",
             "stairStart": false,
             "stairEnd": false,
             "stairDirection": "up",
@@ -885,7 +994,7 @@
             "doors": [
               {
                 "side": "east",
-                "position": 0.5,
+                "position": 0.25,
                 "width": 0.9
               }
             ],
@@ -895,7 +1004,9 @@
             "x": 0,
             "y": 0,
             "width": 1,
-            "height": 0.5
+            "height": 0.5,
+            "mergeGroupName": "Classroom 11 · 2F-23",
+            "mergeGroupId": "b-ixhhi4st-mxlbhazq"
           },
           {
             "id": "b-ccifh6cv-mxkm1ajg",
@@ -909,17 +1020,21 @@
             "doors": [
               {
                 "side": "east",
-                "position": 0.5,
+                "position": 0.75,
                 "width": 0.9
               }
             ],
             "windows": [],
             "openWalls": [],
-            "addedWalls": [],
+            "addedWalls": [
+              "south"
+            ],
             "x": 0,
             "y": 0.5,
             "width": 1,
-            "height": 0.5
+            "height": 0.5,
+            "mergeGroupName": "Classroom 11 · 2F-23",
+            "mergeGroupId": "b-ixhhi4st-mxlbhazq"
           }
         ]
       },
@@ -956,25 +1071,53 @@
             "stairDirection": "up",
             "stairStartSide": "south",
             "stairEndSide": "north",
-            "doors": [
+            "doors": [],
+            "windows": [
               {
-                "side": "west",
-                "position": 0.5,
-                "width": 0.9
+                "side": "east",
+                "position": 0.75,
+                "width": 2.5
               }
             ],
-            "windows": [],
-            "openWalls": [],
-            "addedWalls": [],
+            "openWalls": [
+              "west"
+            ],
+            "addedWalls": [
+              "north"
+            ],
             "x": 0,
             "y": 0,
             "width": 1,
-            "height": 0.5
+            "height": 0.5,
+            "mergeGroupName": "SAO Office",
+            "mergeGroupId": "b-6klsafmj-mxlb9oqg"
           },
           {
             "id": "b-6asq2dzs-mxklv6vn",
+            "type": "office",
+            "name": "SAO Office",
+            "stairStart": false,
+            "stairEnd": false,
+            "stairDirection": "up",
+            "stairStartSide": "south",
+            "stairEndSide": "north",
+            "doors": [],
+            "windows": [],
+            "openWalls": [
+              "west"
+            ],
+            "addedWalls": [],
+            "x": 0,
+            "y": 0.5,
+            "width": 0.5,
+            "height": 0.25,
+            "mergeGroupName": "SAO Office",
+            "mergeGroupId": "b-6klsafmj-mxlb9oqg"
+          },
+          {
+            "id": "b-43hxafb6-mxl9biu2",
             "type": "hallway",
-            "name": "",
+            "name": "Hallway",
             "stairStart": false,
             "stairEnd": false,
             "stairDirection": "up",
@@ -985,9 +1128,57 @@
             "openWalls": [],
             "addedWalls": [],
             "x": 0,
+            "y": 0.75,
+            "width": 0.5,
+            "height": 0.25,
+            "mergeGroupName": "Hallway",
+            "mergeGroupId": "b-8ytx0r43-mxlc8edr"
+          },
+          {
+            "id": "b-gq8p35oo-mxl9avq4",
+            "type": "office",
+            "name": "SAO Office",
+            "stairStart": false,
+            "stairEnd": false,
+            "stairDirection": "up",
+            "stairStartSide": "south",
+            "stairEndSide": "north",
+            "doors": [],
+            "windows": [],
+            "openWalls": [],
+            "addedWalls": [],
+            "x": 0.5,
             "y": 0.5,
-            "width": 1,
-            "height": 0.5
+            "width": 0.5,
+            "height": 0.25,
+            "mergeGroupName": "SAO Office",
+            "mergeGroupId": "b-6klsafmj-mxlb9oqg"
+          },
+          {
+            "id": "b-xalggqz3-mxlb90y3",
+            "type": "office",
+            "name": "Student's Org. Office 2 · Bottom half",
+            "stairStart": false,
+            "stairEnd": false,
+            "stairDirection": "up",
+            "stairStartSide": "south",
+            "stairEndSide": "north",
+            "doors": [
+              {
+                "side": "west",
+                "position": 0.5,
+                "width": 0.9
+              }
+            ],
+            "windows": [],
+            "openWalls": [],
+            "addedWalls": [],
+            "x": 0.5,
+            "y": 0.75,
+            "width": 0.5,
+            "height": 0.25,
+            "mergeGroupName": "Student's Org. Office 2",
+            "mergeGroupId": "b-ewfhjbfa-mxlb9qkb"
           }
         ]
       },
@@ -1012,55 +1203,47 @@
           {
             "id": "b-ukemp8hv-mxkl0h9b",
             "type": "restroom",
-            "name": "Toilets 2M",
+            "name": "Toilet-2/M",
             "stairStart": false,
             "stairEnd": false,
             "stairDirection": "up",
             "stairStartSide": "south",
             "stairEndSide": "north",
-            "doors": [
-              {
-                "side": "east",
-                "position": 0.7,
-                "width": 0.9
-              }
-            ],
+            "doors": [],
             "windows": [],
             "openWalls": [],
             "addedWalls": [],
+            "mergeGroupName": "Toilet-2/M",
             "x": 0,
             "y": 0,
             "width": 0.5,
-            "height": 0.5
+            "height": 0.5,
+            "mergeGroupId": "b-jwn91ll9-mxl9zd4v"
           },
           {
             "id": "b-gayd31db-mxkl0ie4",
             "type": "restroom",
-            "name": "Toilets 2F",
+            "name": "Toilet-2/F",
             "stairStart": false,
             "stairEnd": false,
             "stairDirection": "up",
             "stairStartSide": "south",
             "stairEndSide": "north",
-            "doors": [
-              {
-                "side": "east",
-                "position": 0.5,
-                "width": 0.9
-              }
-            ],
+            "doors": [],
             "windows": [],
             "openWalls": [],
             "addedWalls": [],
+            "mergeGroupName": "Toilet-2/F",
             "x": 0,
             "y": 0.5,
             "width": 0.5,
-            "height": 0.5
+            "height": 0.5,
+            "mergeGroupId": "b-qeid9tcm-mxl9v195"
           },
           {
             "id": "b-cxvuyh3r-mxkl0h9b",
             "type": "restroom",
-            "name": "PWD Toilets 2",
+            "name": "Toilet-2/M",
             "stairStart": false,
             "stairEnd": false,
             "stairDirection": "up",
@@ -1069,22 +1252,24 @@
             "doors": [
               {
                 "side": "east",
-                "position": 0.5,
+                "position": 1,
                 "width": 0.9
               }
             ],
             "windows": [],
             "openWalls": [],
             "addedWalls": [],
+            "mergeGroupName": "Toilet-2/M",
             "x": 0.5,
             "y": 0,
             "width": 0.5,
-            "height": 0.25
+            "height": 0.25,
+            "mergeGroupId": "b-jwn91ll9-mxl9zd4v"
           },
           {
             "id": "b-dm3l9bzp-mxkl2vtb",
-            "type": "hallway",
-            "name": "",
+            "type": "restroom",
+            "name": "Toilet-2/M",
             "stairStart": false,
             "stairEnd": false,
             "stairDirection": "up",
@@ -1094,15 +1279,17 @@
             "windows": [],
             "openWalls": [],
             "addedWalls": [],
+            "mergeGroupName": "Toilet-2/M",
             "x": 0.5,
             "y": 0.25,
             "width": 0.5,
-            "height": 0.25
+            "height": 0.25,
+            "mergeGroupId": "b-jwn91ll9-mxl9zd4v"
           },
           {
             "id": "b-dzsycqh8-mxkl2pn5",
-            "type": "hallway",
-            "name": "",
+            "type": "restroom",
+            "name": "Toilet-2/F",
             "stairStart": false,
             "stairEnd": false,
             "stairDirection": "up",
@@ -1110,38 +1297,18 @@
             "stairEndSide": "north",
             "doors": [],
             "windows": [],
-            "openWalls": [],
+            "openWalls": [
+              "east"
+            ],
             "addedWalls": [],
+            "mergeGroupName": "Toilet-2/F",
             "x": 0.5,
             "y": 0.5,
             "width": 0.5,
-            "height": 0.5
+            "height": 0.5,
+            "mergeGroupId": "b-qeid9tcm-mxl9v195"
           }
         ]
-      },
-      {
-        "id": "b-kkm4xthl-mxfty628",
-        "type": "office",
-        "name": "Registrar's Office 2 · 2F-02",
-        "stairStart": false,
-        "stairEnd": false,
-        "stairDirection": "up",
-        "stairStartSide": "south",
-        "stairEndSide": "north",
-        "doors": [
-          {
-            "side": "south",
-            "position": 0.5,
-            "width": 0.9
-          }
-        ],
-        "windows": [],
-        "openWalls": [],
-        "addedWalls": [],
-        "col": 1,
-        "row": 7,
-        "spanCols": 2,
-        "spanRows": 1
       },
       {
         "id": "b-b4adq83j-mxfty628",
@@ -1170,182 +1337,64 @@
           {
             "id": "b-othirtvw-mxkl80wj",
             "type": "office",
-            "name": "Student Org. Office 1",
+            "name": "Student's Org. Office 1",
             "stairStart": false,
             "stairEnd": false,
             "stairDirection": "up",
             "stairStartSide": "south",
             "stairEndSide": "north",
-            "doors": [
-              {
-                "side": "north",
-                "position": 1,
-                "width": 0.9
-              }
-            ],
+            "doors": [],
             "windows": [],
             "openWalls": [],
             "addedWalls": [],
             "x": 0,
             "y": 0,
-            "width": 0.5,
-            "height": 1
+            "width": 0.25,
+            "height": 1,
+            "mergeGroupName": "Student's Org. Office 1",
+            "mergeGroupId": "b-xm156deo-mxlb6brz"
           },
           {
-            "id": "b-4rn8bovp-mxkl80wj",
+            "id": "b-o96hcbnj-mxlb4m20",
             "type": "office",
-            "name": "Student Org. Office 2",
+            "name": "Student's Org. Office 2",
             "stairStart": false,
             "stairEnd": false,
             "stairDirection": "up",
             "stairStartSide": "south",
             "stairEndSide": "north",
-            "doors": [
-              {
-                "side": "north",
-                "position": 0.5,
-                "width": 0.9
-              }
-            ],
+            "doors": [],
+            "windows": [],
+            "openWalls": [],
+            "addedWalls": [],
+            "x": 0.25,
+            "y": 0,
+            "width": 0.25,
+            "height": 1,
+            "mergeGroupName": "Student's Org. Office 2",
+            "mergeGroupId": "b-ewfhjbfa-mxlb9qkb"
+          },
+          {
+            "id": "b-4rn8bovp-mxkl80wj",
+            "type": "office",
+            "name": "Student's Org. Office 2",
+            "stairStart": false,
+            "stairEnd": false,
+            "stairDirection": "up",
+            "stairStartSide": "south",
+            "stairEndSide": "north",
+            "doors": [],
             "windows": [],
             "openWalls": [],
             "addedWalls": [],
             "x": 0.5,
             "y": 0,
             "width": 0.5,
-            "height": 1
+            "height": 1,
+            "mergeGroupName": "Student's Org. Office 2",
+            "mergeGroupId": "b-ewfhjbfa-mxlb9qkb"
           }
         ]
-      },
-      {
-        "id": "b-k9iev4ys-mxfty628",
-        "type": "office",
-        "name": "AVF Office",
-        "stairStart": false,
-        "stairEnd": false,
-        "stairDirection": "up",
-        "stairStartSide": "south",
-        "stairEndSide": "north",
-        "doors": [
-          {
-            "side": "south",
-            "position": 0.5,
-            "width": 0.9
-          }
-        ],
-        "windows": [],
-        "openWalls": [],
-        "addedWalls": [],
-        "col": 5,
-        "row": 7,
-        "spanCols": 2,
-        "spanRows": 1
-      },
-      {
-        "id": "b-avu0pd6f-mxfty628",
-        "type": "office",
-        "name": "Student Organizations · Office 1 · 2F-27",
-        "stairStart": false,
-        "stairEnd": false,
-        "stairDirection": "up",
-        "stairStartSide": "south",
-        "stairEndSide": "north",
-        "doors": [
-          {
-            "side": "south",
-            "position": 0.5,
-            "width": 0.9
-          }
-        ],
-        "windows": [],
-        "openWalls": [],
-        "addedWalls": [],
-        "col": 7,
-        "row": 7,
-        "spanCols": 1,
-        "spanRows": 1
-      },
-      {
-        "id": "b-loisikld-mxkkjjvx",
-        "type": "stairs",
-        "name": "Stairs 2",
-        "stairStart": true,
-        "stairEnd": true,
-        "stairDirection": "up",
-        "stairStartSide": "east",
-        "stairEndSide": "west",
-        "doors": [
-          {
-            "side": "east",
-            "position": 0.5,
-            "width": 0.9
-          }
-        ],
-        "windows": [],
-        "openWalls": [],
-        "addedWalls": [],
-        "col": 0,
-        "row": 0,
-        "spanCols": 1,
-        "spanRows": 1
-      },
-      {
-        "id": "b-hopod4ib-mxkkm58z",
-        "type": "room",
-        "name": "Computer Laboratory 1",
-        "stairStart": false,
-        "stairEnd": false,
-        "stairDirection": "up",
-        "stairStartSide": "south",
-        "stairEndSide": "north",
-        "doors": [
-          {
-            "side": "east",
-            "position": 0.7,
-            "width": 0.9
-          },
-          {
-            "side": "east",
-            "position": 0.8,
-            "width": 0.9
-          }
-        ],
-        "windows": [],
-        "openWalls": [],
-        "addedWalls": [],
-        "col": 0,
-        "row": 1,
-        "spanCols": 1,
-        "spanRows": 2
-      },
-      {
-        "id": "b-qis76m3k-mxkkw7le",
-        "type": "room",
-        "name": "Classroom 5",
-        "stairStart": false,
-        "stairEnd": false,
-        "stairDirection": "up",
-        "stairStartSide": "south",
-        "stairEndSide": "north",
-        "doors": [
-          {
-            "side": "east",
-            "position": 0.2,
-            "width": 0.9
-          },
-          {
-            "side": "east",
-            "position": 0.8,
-            "width": 0.9
-          }
-        ],
-        "windows": [],
-        "openWalls": [],
-        "addedWalls": [],
-        "col": 0,
-        "row": 3,
-        "spanCols": 1,
-        "spanRows": 1
       },
       {
         "id": "b-51q7vgin-mxfty627",
@@ -1359,122 +1408,34 @@
         "doors": [
           {
             "side": "east",
-            "position": 0.2,
+            "position": 0.25,
             "width": 0.9
           },
           {
             "side": "east",
-            "position": 0.8,
+            "position": 0.75,
             "width": 0.9
           }
         ],
-        "windows": [],
+        "windows": [
+          {
+            "side": "west",
+            "position": 0.25,
+            "width": 2.5
+          },
+          {
+            "side": "west",
+            "position": 0.75,
+            "width": 2.5
+          }
+        ],
         "openWalls": [],
-        "addedWalls": [],
+        "addedWalls": [
+          "south"
+        ],
         "col": 0,
         "row": 4,
         "spanCols": 1,
-        "spanRows": 1
-      },
-      {
-        "id": "b-3ehy4z1f-mxfty628",
-        "type": "room",
-        "name": "Classroom 1 · 2F-03",
-        "stairStart": false,
-        "stairEnd": false,
-        "stairDirection": "up",
-        "stairStartSide": "south",
-        "stairEndSide": "north",
-        "doors": [
-          {
-            "side": "east",
-            "position": 0.2,
-            "width": 0.9
-          },
-          {
-            "side": "east",
-            "position": 0.8,
-            "width": 0.9
-          }
-        ],
-        "windows": [],
-        "openWalls": [],
-        "addedWalls": [],
-        "col": 0,
-        "row": 5,
-        "spanCols": 1,
-        "spanRows": 1
-      },
-      {
-        "id": "b-hr4ct3ej-mxkla2lu",
-        "type": "room",
-        "name": "AVR",
-        "stairStart": false,
-        "stairEnd": false,
-        "stairDirection": "up",
-        "stairStartSide": "south",
-        "stairEndSide": "north",
-        "doors": [
-          {
-            "side": "north",
-            "position": 0.5,
-            "width": 0.9
-          }
-        ],
-        "windows": [],
-        "openWalls": [],
-        "addedWalls": [],
-        "col": 6,
-        "row": 6,
-        "spanCols": 2,
-        "spanRows": 1
-      },
-      {
-        "id": "b-tmoyffll-mxklbz1l",
-        "type": "office",
-        "name": "Registar's Office 2",
-        "stairStart": false,
-        "stairEnd": false,
-        "stairDirection": "up",
-        "stairStartSide": "south",
-        "stairEndSide": "north",
-        "doors": [
-          {
-            "side": "north",
-            "position": 0.8,
-            "width": 0.9
-          }
-        ],
-        "windows": [],
-        "openWalls": [],
-        "addedWalls": [],
-        "col": 2,
-        "row": 6,
-        "spanCols": 2,
-        "spanRows": 1
-      },
-      {
-        "id": "b-8y93z86q-mxklavrz",
-        "type": "office",
-        "name": "Cashier Office",
-        "stairStart": false,
-        "stairEnd": false,
-        "stairDirection": "up",
-        "stairStartSide": "south",
-        "stairEndSide": "north",
-        "doors": [
-          {
-            "side": "north",
-            "position": 0.8,
-            "width": 0.9
-          }
-        ],
-        "windows": [],
-        "openWalls": [],
-        "addedWalls": [],
-        "col": 4,
-        "row": 6,
-        "spanCols": 2,
         "spanRows": 1
       },
       {
@@ -1497,10 +1458,36 @@
         "parts": [
           {
             "id": "b-ui3z4mgu-mxklgh6f",
-            "type": "stairs",
-            "name": "Stairs",
-            "stairStart": true,
-            "stairEnd": true,
+            "type": "hallway",
+            "name": "Hallway",
+            "stairStart": false,
+            "stairEnd": false,
+            "stairDirection": "down",
+            "stairStartSide": "east",
+            "stairEndSide": "east",
+            "doors": [],
+            "windows": [
+              {
+                "side": "north",
+                "position": 0.9,
+                "width": 3
+              }
+            ],
+            "openWalls": [],
+            "addedWalls": [],
+            "x": 0,
+            "y": 0,
+            "width": 0.5,
+            "height": 0.5,
+            "mergeGroupName": "Hallway",
+            "mergeGroupId": "b-8ytx0r43-mxlc8edr"
+          },
+          {
+            "id": "b-cch392jb-mxl90kh6",
+            "type": "hallway",
+            "name": "Hallway",
+            "stairStart": false,
+            "stairEnd": false,
             "stairDirection": "up",
             "stairStartSide": "east",
             "stairEndSide": "west",
@@ -1508,15 +1495,17 @@
             "windows": [],
             "openWalls": [],
             "addedWalls": [],
-            "x": 0,
+            "mergeGroupName": "Hallway",
+            "x": 0.5,
             "y": 0,
-            "width": 1,
-            "height": 0.5
+            "width": 0.5,
+            "height": 0.5,
+            "mergeGroupId": "b-8ytx0r43-mxlc8edr"
           },
           {
             "id": "b-mdxww5l3-mxklgh6f",
-            "type": "blank",
-            "name": "Waiting Area",
+            "type": "hallway",
+            "name": "Hallway",
             "stairStart": false,
             "stairEnd": false,
             "stairDirection": "up",
@@ -1526,10 +1515,12 @@
             "windows": [],
             "openWalls": [],
             "addedWalls": [],
+            "mergeGroupName": "Hallway",
             "x": 0,
             "y": 0.5,
             "width": 1,
-            "height": 0.5
+            "height": 0.5,
+            "mergeGroupId": "b-8ytx0r43-mxlc8edr"
           }
         ]
       },
@@ -1553,66 +1544,8 @@
         "parts": [
           {
             "id": "b-kzdvb8v6-mxkli30r",
-            "type": "elevator",
-            "name": "E PIT",
-            "stairStart": false,
-            "stairEnd": false,
-            "stairDirection": "up",
-            "stairStartSide": "south",
-            "stairEndSide": "north",
-            "doors": [
-              {
-                "side": "south",
-                "position": 0.2,
-                "width": 0.9
-              },
-              {
-                "side": "south",
-                "position": 0.8,
-                "width": 0.9
-              }
-            ],
-            "windows": [],
-            "openWalls": [],
-            "addedWalls": [],
-            "x": 0,
-            "y": 0,
-            "width": 0.5,
-            "height": 0.5
-          },
-          {
-            "id": "b-vegp7o5k-mxkljyuw",
-            "type": "elevator",
-            "name": "E PIT",
-            "stairStart": false,
-            "stairEnd": false,
-            "stairDirection": "up",
-            "stairStartSide": "south",
-            "stairEndSide": "north",
-            "doors": [
-              {
-                "side": "south",
-                "position": 0.2,
-                "width": 0.9
-              },
-              {
-                "side": "south",
-                "position": 0.8,
-                "width": 0.9
-              }
-            ],
-            "windows": [],
-            "openWalls": [],
-            "addedWalls": [],
-            "x": 0.5,
-            "y": 0,
-            "width": 0.5,
-            "height": 0.5
-          },
-          {
-            "id": "b-svtqmo2w-mxkli30r",
             "type": "hallway",
-            "name": "Blank block / open space · Bottom half",
+            "name": "Hallway",
             "stairStart": false,
             "stairEnd": false,
             "stairDirection": "up",
@@ -1623,9 +1556,119 @@
             "openWalls": [],
             "addedWalls": [],
             "x": 0,
+            "y": 0,
+            "width": 0.25,
+            "height": 0.25,
+            "mergeGroupName": "Hallway",
+            "mergeGroupId": "b-8ytx0r43-mxlc8edr"
+          },
+          {
+            "id": "b-6arcpjjf-mxl90vr0",
+            "type": "elevator",
+            "name": "Elevator",
+            "stairStart": false,
+            "stairEnd": false,
+            "stairDirection": "up",
+            "stairStartSide": "south",
+            "stairEndSide": "north",
+            "doors": [
+              {
+                "side": "south",
+                "position": 0.5,
+                "width": 0.9
+              }
+            ],
+            "windows": [],
+            "openWalls": [],
+            "addedWalls": [],
+            "x": 0.25,
+            "y": 0,
+            "width": 0.25,
+            "height": 0.25
+          },
+          {
+            "id": "b-vegp7o5k-mxkljyuw",
+            "type": "elevator",
+            "name": "Elevator",
+            "stairStart": false,
+            "stairEnd": false,
+            "stairDirection": "up",
+            "stairStartSide": "south",
+            "stairEndSide": "north",
+            "doors": [
+              {
+                "side": "south",
+                "position": 0.5,
+                "width": 0.9
+              }
+            ],
+            "windows": [],
+            "openWalls": [],
+            "addedWalls": [],
+            "x": 0.5,
+            "y": 0,
+            "width": 0.25,
+            "height": 0.25
+          },
+          {
+            "id": "b-27dwdtff-mxl90ykx",
+            "type": "hallway",
+            "name": "Hallway",
+            "stairStart": false,
+            "stairEnd": false,
+            "stairDirection": "up",
+            "stairStartSide": "south",
+            "stairEndSide": "north",
+            "doors": [],
+            "windows": [],
+            "openWalls": [],
+            "addedWalls": [],
+            "x": 0.75,
+            "y": 0,
+            "width": 0.25,
+            "height": 0.25,
+            "mergeGroupName": "Hallway",
+            "mergeGroupId": "b-8ytx0r43-mxlc8edr"
+          },
+          {
+            "id": "b-svtqmo2w-mxkli30r",
+            "type": "hallway",
+            "name": "Hallway",
+            "stairStart": false,
+            "stairEnd": false,
+            "stairDirection": "up",
+            "stairStartSide": "south",
+            "stairEndSide": "north",
+            "doors": [],
+            "windows": [],
+            "openWalls": [],
+            "addedWalls": [],
+            "mergeGroupName": "Hallway",
+            "x": 0,
             "y": 0.5,
             "width": 1,
-            "height": 0.5
+            "height": 0.5,
+            "mergeGroupId": "b-8ytx0r43-mxlc8edr"
+          },
+          {
+            "id": "b-gk0nyt3z-mxl90xrt",
+            "type": "hallway",
+            "name": "Hallway",
+            "stairStart": false,
+            "stairEnd": false,
+            "stairDirection": "up",
+            "stairStartSide": "south",
+            "stairEndSide": "north",
+            "doors": [],
+            "windows": [],
+            "openWalls": [],
+            "addedWalls": [],
+            "x": 0,
+            "y": 0.25,
+            "width": 1,
+            "height": 0.25,
+            "mergeGroupName": "Hallway",
+            "mergeGroupId": "b-8ytx0r43-mxlc8edr"
           }
         ]
       },
@@ -1649,26 +1692,54 @@
         "parts": [
           {
             "id": "b-sumqqzqi-mxklmtqq",
-            "type": "stairs",
-            "name": "Stairs",
-            "stairStart": true,
-            "stairEnd": true,
+            "type": "hallway",
+            "name": "Hallway",
+            "stairStart": false,
+            "stairEnd": false,
             "stairDirection": "up",
             "stairStartSide": "east",
+            "stairEndSide": "west",
+            "doors": [],
+            "windows": [
+              {
+                "side": "north",
+                "position": 0.5,
+                "width": 3
+              }
+            ],
+            "openWalls": [],
+            "addedWalls": [],
+            "mergeGroupName": "Hallway",
+            "x": 0,
+            "y": 0,
+            "width": 0.5,
+            "height": 0.5,
+            "mergeGroupId": "b-8ytx0r43-mxlc8edr"
+          },
+          {
+            "id": "b-ulc2al8c-mxl931s7",
+            "type": "hallway",
+            "name": "Hallway",
+            "stairStart": false,
+            "stairEnd": false,
+            "stairDirection": "down",
+            "stairStartSide": "west",
             "stairEndSide": "west",
             "doors": [],
             "windows": [],
             "openWalls": [],
             "addedWalls": [],
-            "x": 0,
+            "x": 0.5,
             "y": 0,
-            "width": 1,
-            "height": 0.5
+            "width": 0.5,
+            "height": 0.5,
+            "mergeGroupName": "Hallway",
+            "mergeGroupId": "b-8ytx0r43-mxlc8edr"
           },
           {
             "id": "b-ogetdl80-mxklmtqq",
-            "type": "blank",
-            "name": "Waiting",
+            "type": "hallway",
+            "name": "Hallway",
             "stairStart": false,
             "stairEnd": false,
             "stairDirection": "up",
@@ -1678,10 +1749,12 @@
             "windows": [],
             "openWalls": [],
             "addedWalls": [],
+            "mergeGroupName": "Hallway",
             "x": 0,
             "y": 0.5,
             "width": 1,
-            "height": 0.5
+            "height": 0.5,
+            "mergeGroupId": "b-8ytx0r43-mxlc8edr"
           }
         ]
       },
@@ -1701,7 +1774,65 @@
         "col": 5,
         "row": 3,
         "spanCols": 1,
-        "spanRows": 1
+        "spanRows": 1,
+        "parts": [
+          {
+            "id": "b-azwx9815-mxlcl243",
+            "type": "blank",
+            "name": "Garden · Left half",
+            "stairStart": false,
+            "stairEnd": false,
+            "stairDirection": "up",
+            "stairStartSide": "south",
+            "stairEndSide": "north",
+            "doors": [],
+            "windows": [],
+            "openWalls": [],
+            "addedWalls": [],
+            "x": 0,
+            "y": 0,
+            "width": 0.5,
+            "height": 1
+          },
+          {
+            "id": "b-76c338zh-mxlcl243",
+            "type": "blank",
+            "name": "Garden",
+            "stairStart": false,
+            "stairEnd": false,
+            "stairDirection": "up",
+            "stairStartSide": "south",
+            "stairEndSide": "north",
+            "doors": [],
+            "windows": [],
+            "openWalls": [],
+            "addedWalls": [],
+            "x": 0.5,
+            "y": 0,
+            "width": 0.25,
+            "height": 1
+          },
+          {
+            "id": "b-paq2i4hv-mxlclfqy",
+            "type": "room",
+            "name": "Classroom 9 · 2F-21",
+            "stairStart": false,
+            "stairEnd": false,
+            "stairDirection": "up",
+            "stairStartSide": "south",
+            "stairEndSide": "north",
+            "doors": [],
+            "windows": [],
+            "openWalls": [],
+            "addedWalls": [],
+            "x": 0.75,
+            "y": 0,
+            "width": 0.25,
+            "height": 1,
+            "mergeGroupName": "Classroom 9 · 2F-21",
+            "mergeGroupId": "b-9fwgkpv8-mxlcmd5g"
+          }
+        ]
       },
       {
         "id": "b-bfkck4tk-mxfty627",
@@ -1751,48 +1882,6 @@
         "spanRows": 1
       },
       {
-        "id": "b-qpjjpe87-mxfty627",
-        "type": "room",
-        "name": "Canteen · 2F-13",
-        "stairStart": false,
-        "stairEnd": false,
-        "stairDirection": "up",
-        "stairStartSide": "south",
-        "stairEndSide": "north",
-        "doors": [
-          {
-            "side": "east",
-            "position": 0.5,
-            "width": 0.9
-          }
-        ],
-        "windows": [],
-        "openWalls": [],
-        "addedWalls": [],
-        "col": 3,
-        "row": 2,
-        "spanCols": 3,
-        "spanRows": 1
-      },
-      {
-        "id": "b-x5zjxp76-mxklt7as",
-        "type": "stairs",
-        "name": "Stairs 5",
-        "stairStart": true,
-        "stairEnd": true,
-        "stairDirection": "up",
-        "stairStartSide": "south",
-        "stairEndSide": "north",
-        "doors": [],
-        "windows": [],
-        "openWalls": [],
-        "addedWalls": [],
-        "col": 6,
-        "row": 2,
-        "spanCols": 1,
-        "spanRows": 1
-      },
-      {
         "id": "b-x7o7og4m-mxfty625",
         "type": "stairs",
         "name": "Fire escape · stair",
@@ -1808,301 +1897,86 @@
         "col": 8,
         "row": 0,
         "spanCols": 1,
-        "spanRows": 1
-      },
-      {
-        "id": "b-d7upn0kx-mxfty621",
-        "type": "hallway",
-        "name": "",
-        "stairStart": false,
-        "stairEnd": false,
-        "stairDirection": "up",
-        "stairStartSide": "south",
-        "stairEndSide": "north",
-        "doors": [],
-        "windows": [],
-        "openWalls": [],
-        "addedWalls": [],
-        "col": 1,
-        "row": 2,
-        "spanCols": 1,
-        "spanRows": 1
-      },
-      {
-        "id": "b-5l2fafg7-mxfty621",
-        "type": "hallway",
-        "name": "",
-        "stairStart": false,
-        "stairEnd": false,
-        "stairDirection": "up",
-        "stairStartSide": "south",
-        "stairEndSide": "north",
-        "doors": [],
-        "windows": [],
-        "openWalls": [],
-        "addedWalls": [],
-        "col": 1,
-        "row": 3,
-        "spanCols": 1,
-        "spanRows": 1
-      },
-      {
-        "id": "b-czeevoq9-mxfty621",
-        "type": "hallway",
-        "name": "",
-        "stairStart": false,
-        "stairEnd": false,
-        "stairDirection": "up",
-        "stairStartSide": "south",
-        "stairEndSide": "north",
-        "doors": [],
-        "windows": [],
-        "openWalls": [],
-        "addedWalls": [],
-        "col": 1,
-        "row": 4,
-        "spanCols": 1,
-        "spanRows": 1
-      },
-      {
-        "id": "b-cb0j6m52-mxkmdskd",
-        "type": "hallway",
-        "name": "",
-        "stairStart": false,
-        "stairEnd": false,
-        "stairDirection": "up",
-        "stairStartSide": "south",
-        "stairEndSide": "north",
-        "doors": [],
-        "windows": [],
-        "openWalls": [],
-        "addedWalls": [],
-        "col": 1,
-        "row": 5,
-        "spanCols": 1,
-        "spanRows": 1
-      },
-      {
-        "id": "b-py5pjhk9-mxkmdyeo",
-        "type": "hallway",
-        "name": "",
-        "stairStart": false,
-        "stairEnd": false,
-        "stairDirection": "up",
-        "stairStartSide": "south",
-        "stairEndSide": "north",
-        "doors": [],
-        "windows": [],
-        "openWalls": [],
-        "addedWalls": [],
-        "col": 1,
-        "row": 6,
-        "spanCols": 1,
-        "spanRows": 1
-      },
-      {
-        "id": "b-q5u7zo1v-mxkmeeua",
-        "type": "hallway",
-        "name": "",
-        "stairStart": false,
-        "stairEnd": false,
-        "stairDirection": "up",
-        "stairStartSide": "south",
-        "stairEndSide": "north",
-        "doors": [],
-        "windows": [],
-        "openWalls": [],
-        "addedWalls": [],
-        "col": 1,
-        "row": 0,
-        "spanCols": 1,
-        "spanRows": 1
-      },
-      {
-        "id": "b-a04uo0gw-mxkmejcl",
-        "type": "hallway",
-        "name": "",
-        "stairStart": false,
-        "stairEnd": false,
-        "stairDirection": "up",
-        "stairStartSide": "south",
-        "stairEndSide": "north",
-        "doors": [],
-        "windows": [],
-        "openWalls": [],
-        "addedWalls": [],
-        "col": 2,
-        "row": 1,
-        "spanCols": 1,
-        "spanRows": 1
-      },
-      {
-        "id": "b-o6h7f4gn-mxkmevgs",
-        "type": "hallway",
-        "name": "",
-        "stairStart": false,
-        "stairEnd": false,
-        "stairDirection": "up",
-        "stairStartSide": "south",
-        "stairEndSide": "north",
-        "doors": [],
-        "windows": [],
-        "openWalls": [],
-        "addedWalls": [],
-        "col": 2,
-        "row": 5,
-        "spanCols": 1,
-        "spanRows": 1
-      },
-      {
-        "id": "b-oofvt79f-mxkmfe0u",
-        "type": "hallway",
-        "name": "",
-        "stairStart": false,
-        "stairEnd": false,
-        "stairDirection": "up",
-        "stairStartSide": "south",
-        "stairEndSide": "north",
-        "doors": [],
-        "windows": [],
-        "openWalls": [],
-        "addedWalls": [],
-        "col": 6,
-        "row": 5,
-        "spanCols": 1,
-        "spanRows": 1
-      },
-      {
-        "id": "b-60j1528g-mxkmfjko",
-        "type": "hallway",
-        "name": "",
-        "stairStart": false,
-        "stairEnd": false,
-        "stairDirection": "up",
-        "stairStartSide": "south",
-        "stairEndSide": "north",
-        "doors": [],
-        "windows": [],
-        "openWalls": [],
-        "addedWalls": [],
-        "col": 7,
-        "row": 5,
-        "spanCols": 1,
-        "spanRows": 1
-      },
-      {
-        "id": "b-f20u97qs-mxfty621",
-        "type": "hallway",
-        "name": "",
-        "stairStart": false,
-        "stairEnd": false,
-        "stairDirection": "up",
-        "stairStartSide": "south",
-        "stairEndSide": "north",
-        "doors": [],
-        "windows": [],
-        "openWalls": [],
-        "addedWalls": [],
-        "col": 7,
-        "row": 4,
-        "spanCols": 1,
-        "spanRows": 1
-      },
-      {
-        "id": "b-k543g1lu-mxfty621",
-        "type": "hallway",
-        "name": "",
-        "stairStart": false,
-        "stairEnd": false,
-        "stairDirection": "up",
-        "stairStartSide": "south",
-        "stairEndSide": "north",
-        "doors": [],
-        "windows": [],
-        "openWalls": [],
-        "addedWalls": [],
-        "col": 7,
-        "row": 3,
-        "spanCols": 1,
-        "spanRows": 1
-      },
-      {
-        "id": "b-mmxvejgh-mxfty621",
-        "type": "hallway",
-        "name": "",
-        "stairStart": false,
-        "stairEnd": false,
-        "stairDirection": "up",
-        "stairStartSide": "south",
-        "stairEndSide": "north",
-        "doors": [],
-        "windows": [],
-        "openWalls": [],
-        "addedWalls": [],
-        "col": 7,
-        "row": 2,
-        "spanCols": 1,
-        "spanRows": 1
-      },
-      {
-        "id": "b-d39qr2t4-mxkmgeb8",
-        "type": "hallway",
-        "name": "",
-        "stairStart": false,
-        "stairEnd": false,
-        "stairDirection": "up",
-        "stairStartSide": "south",
-        "stairEndSide": "north",
-        "doors": [],
-        "windows": [],
-        "openWalls": [],
-        "addedWalls": [],
-        "col": 7,
-        "row": 0,
-        "spanCols": 1,
-        "spanRows": 1
-      },
-      {
-        "id": "b-gm6x9s14-mxfty628",
-        "type": "hallway",
-        "name": "Classroom 2 · 2F-04",
-        "stairStart": false,
-        "stairEnd": false,
-        "stairDirection": "up",
-        "stairStartSide": "south",
-        "stairEndSide": "north",
-        "doors": [
+        "spanRows": 1,
+        "parts": [
           {
-            "side": "west",
-            "position": 0.5,
-            "width": 0.9
+            "id": "b-0vxq9y0r-mxlbpjjn",
+            "type": "stairs",
+            "name": "Fire Escape Stairs 3",
+            "stairStart": true,
+            "stairEnd": true,
+            "stairDirection": "up",
+            "stairStartSide": "west",
+            "stairEndSide": "east",
+            "doors": [],
+            "windows": [],
+            "openWalls": [],
+            "addedWalls": [
+              "north",
+              "south",
+              "east",
+              "west"
+            ],
+            "x": 0,
+            "y": 0,
+            "width": 1,
+            "height": 0.25
+          },
+          {
+            "id": "b-gxf3rvbi-mxlbpst9",
+            "type": "office",
+            "name": "Computer Storage",
+            "stairStart": false,
+            "stairEnd": false,
+            "stairDirection": "up",
+            "stairStartSide": "south",
+            "stairEndSide": "north",
+            "doors": [],
+            "windows": [
+              {
+                "side": "east",
+                "position": 0.6,
+                "width": 2
+              }
+            ],
+            "openWalls": [],
+            "addedWalls": [
+              "north"
+            ],
+            "x": 0,
+            "y": 0.25,
+            "width": 1,
+            "height": 0.25,
+            "mergeGroupName": "Computer Storage",
+            "mergeGroupId": "b-ywfbah7z-mxlbsqfj"
+          },
+          {
+            "id": "b-kh7pxjf4-mxlbpjjn",
+            "type": "office",
+            "name": "Computer Storage",
+            "stairStart": false,
+            "stairEnd": false,
+            "stairDirection": "up",
+            "stairStartSide": "south",
+            "stairEndSide": "north",
+            "doors": [],
+            "windows": [
+              {
+                "side": "east",
+                "position": 0.5,
+                "width": 2
+              }
+            ],
+            "openWalls": [],
+            "addedWalls": [],
+            "x": 0,
+            "y": 0.5,
+            "width": 1,
+            "height": 0.5,
+            "mergeGroupName": "Computer Storage",
+            "mergeGroupId": "b-ywfbah7z-mxlbsqfj"
           }
-        ],
-        "windows": [],
-        "openWalls": [],
-        "addedWalls": [],
-        "col": 2,
-        "row": 4,
-        "spanCols": 1,
-        "spanRows": 1
-      },
-      {
-        "id": "b-qpblau8w-mxklont8",
-        "type": "hallway",
-        "name": "Open Above",
-        "stairStart": false,
-        "stairEnd": false,
-        "stairDirection": "up",
-        "stairStartSide": "south",
-        "stairEndSide": "north",
-        "doors": [],
-        "windows": [],
-        "openWalls": [],
-        "addedWalls": [],
-        "col": 3,
-        "row": 4,
-        "spanCols": 3,
-        "spanRows": 1
+        ]
       },
       {
         "id": "b-v9gs3uma-mxkmm94x",
@@ -2139,6 +2013,2888 @@
         "row": 7,
         "spanCols": 1,
         "spanRows": 1
+      },
+      {
+        "id": "b-0h288j04-mxl5t1nr",
+        "type": "room",
+        "name": "",
+        "stairStart": false,
+        "stairEnd": false,
+        "stairDirection": "up",
+        "stairStartSide": "south",
+        "stairEndSide": "north",
+        "doors": [],
+        "windows": [],
+        "openWalls": [],
+        "addedWalls": [],
+        "col": 1,
+        "row": 1,
+        "spanCols": 1,
+        "spanRows": 1,
+        "parts": [
+          {
+            "id": "b-4g9xrsvb-mxl5uyf2",
+            "type": "hallway",
+            "name": "Hallway",
+            "stairStart": false,
+            "stairEnd": false,
+            "stairDirection": "up",
+            "stairStartSide": "south",
+            "stairEndSide": "north",
+            "doors": [],
+            "windows": [],
+            "openWalls": [],
+            "addedWalls": [],
+            "x": 0,
+            "y": 0,
+            "width": 0.5,
+            "height": 1,
+            "mergeGroupName": "Hallway",
+            "mergeGroupId": "b-8ytx0r43-mxlc8edr"
+          },
+          {
+            "id": "b-b7uajj1w-mxl5uyf2",
+            "type": "hallway",
+            "name": "Hallway",
+            "stairStart": false,
+            "stairEnd": false,
+            "stairDirection": "up",
+            "stairStartSide": "south",
+            "stairEndSide": "north",
+            "doors": [],
+            "windows": [],
+            "openWalls": [],
+            "addedWalls": [],
+            "x": 0.5,
+            "y": 0,
+            "width": 0.5,
+            "height": 0.25,
+            "mergeGroupName": "Hallway",
+            "mergeGroupId": "b-8ytx0r43-mxlc8edr"
+          },
+          {
+            "id": "b-3sgymdye-mxla978t",
+            "type": "hallway",
+            "name": "Hallway",
+            "stairStart": false,
+            "stairEnd": false,
+            "stairDirection": "up",
+            "stairStartSide": "south",
+            "stairEndSide": "north",
+            "doors": [],
+            "windows": [],
+            "openWalls": [],
+            "addedWalls": [],
+            "x": 0.5,
+            "y": 0.25,
+            "width": 0.5,
+            "height": 0.25,
+            "mergeGroupName": "Hallway",
+            "mergeGroupId": "b-8ytx0r43-mxlc8edr"
+          },
+          {
+            "id": "b-t1k821lj-mxl8gpl8",
+            "type": "hallway",
+            "name": "Hallway",
+            "stairStart": false,
+            "stairEnd": false,
+            "stairDirection": "down",
+            "stairStartSide": "north",
+            "stairEndSide": "east",
+            "doors": [],
+            "windows": [],
+            "openWalls": [],
+            "addedWalls": [],
+            "x": 0.5,
+            "y": 0.5,
+            "width": 0.5,
+            "height": 0.5,
+            "mergeGroupName": "Hallway",
+            "mergeGroupId": "b-8ytx0r43-mxlc8edr"
+          }
+        ]
+      },
+      {
+        "id": "b-gpxis3nq-mxl5u4w9",
+        "type": "hallway",
+        "name": "Hallway",
+        "stairStart": false,
+        "stairEnd": false,
+        "stairDirection": "up",
+        "stairStartSide": "south",
+        "stairEndSide": "north",
+        "doors": [],
+        "windows": [],
+        "openWalls": [],
+        "addedWalls": [],
+        "col": 2,
+        "row": 1,
+        "spanCols": 1,
+        "spanRows": 1,
+        "parts": [
+          {
+            "id": "b-a5bx9pvb-mxl5u7sf",
+            "type": "hallway",
+            "name": "Hallway",
+            "stairStart": false,
+            "stairEnd": false,
+            "stairDirection": "up",
+            "stairStartSide": "south",
+            "stairEndSide": "north",
+            "doors": [],
+            "windows": [],
+            "openWalls": [],
+            "addedWalls": [],
+            "x": 0,
+            "y": 0,
+            "width": 1,
+            "height": 0.25,
+            "mergeGroupName": "Hallway",
+            "mergeGroupId": "b-8ytx0r43-mxlc8edr"
+          },
+          {
+            "id": "b-iisedsq5-mxla968q",
+            "type": "hallway",
+            "name": "Hallway",
+            "stairStart": false,
+            "stairEnd": false,
+            "stairDirection": "up",
+            "stairStartSide": "south",
+            "stairEndSide": "north",
+            "doors": [],
+            "windows": [],
+            "openWalls": [],
+            "addedWalls": [],
+            "mergeGroupName": "Hallway",
+            "x": 0,
+            "y": 0.25,
+            "width": 0.5,
+            "height": 0.25,
+            "mergeGroupId": "b-8ytx0r43-mxlc8edr"
+          },
+          {
+            "id": "b-xg3y4yh1-mxlbx3ln",
+            "type": "office",
+            "name": "Academic Affairs/Coordinator Office",
+            "stairStart": false,
+            "stairEnd": false,
+            "stairDirection": "up",
+            "stairStartSide": "south",
+            "stairEndSide": "north",
+            "doors": [
+              {
+                "side": "north",
+                "position": 0.5,
+                "width": 0.9
+              }
+            ],
+            "windows": [],
+            "openWalls": [
+              "east",
+              "south"
+            ],
+            "addedWalls": [
+              "west"
+            ],
+            "mergeGroupName": "Academic Affairs/Coordinator Office",
+            "x": 0.5,
+            "y": 0.25,
+            "width": 0.5,
+            "height": 0.25
+          },
+          {
+            "id": "b-9yc5erwz-mxl5u7sf",
+            "type": "stairs",
+            "name": "Stair-4",
+            "stairStart": true,
+            "stairEnd": true,
+            "stairDirection": "down",
+            "stairStartSide": "south",
+            "stairEndSide": "north",
+            "doors": [],
+            "windows": [],
+            "openWalls": [],
+            "addedWalls": [],
+            "x": 0,
+            "y": 0.5,
+            "width": 0.5,
+            "height": 0.5,
+            "mergeGroupName": "Academic Affairs/Coordinator Office"
+          },
+          {
+            "id": "b-e3o4f4yh-mxl5x896",
+            "type": "office",
+            "name": "Academic Affairs/Coordinator Office",
+            "stairStart": false,
+            "stairEnd": false,
+            "stairDirection": "up",
+            "stairStartSide": "south",
+            "stairEndSide": "north",
+            "doors": [],
+            "windows": [],
+            "openWalls": [
+              "east",
+              "north"
+            ],
+            "addedWalls": [
+              "west"
+            ],
+            "x": 0.5,
+            "y": 0.5,
+            "width": 0.5,
+            "height": 0.5,
+            "mergeGroupName": "Academic Affairs/Coordinator Office"
+          }
+        ]
+      },
+      {
+        "id": "b-lo0rxx4f-mxl5v5n1",
+        "type": "blank",
+        "name": "",
+        "stairStart": false,
+        "stairEnd": false,
+        "stairDirection": "up",
+        "stairStartSide": "south",
+        "stairEndSide": "north",
+        "doors": [],
+        "windows": [],
+        "openWalls": [],
+        "addedWalls": [],
+        "col": 1,
+        "row": 0,
+        "spanCols": 1,
+        "spanRows": 1,
+        "parts": [
+          {
+            "id": "b-3f20cd8w-mxl5v5n2",
+            "type": "hallway",
+            "name": "Hallway",
+            "stairStart": false,
+            "stairEnd": false,
+            "stairDirection": "up",
+            "stairStartSide": "south",
+            "stairEndSide": "north",
+            "doors": [],
+            "windows": [
+              {
+                "side": "north",
+                "position": 0.75,
+                "width": 3
+              }
+            ],
+            "openWalls": [],
+            "addedWalls": [],
+            "x": 0,
+            "y": 0,
+            "width": 0.5,
+            "height": 1,
+            "mergeGroupName": "Hallway",
+            "mergeGroupId": "b-8ytx0r43-mxlc8edr"
+          },
+          {
+            "id": "b-xfqmog1b-mxl5v5n2",
+            "type": "hallway",
+            "name": "Hallway",
+            "stairStart": false,
+            "stairEnd": false,
+            "stairDirection": "up",
+            "stairStartSide": "south",
+            "stairEndSide": "north",
+            "doors": [],
+            "windows": [],
+            "openWalls": [],
+            "addedWalls": [],
+            "x": 0.5,
+            "y": 0,
+            "width": 0.5,
+            "height": 0.25,
+            "mergeGroupName": "Hallway",
+            "mergeGroupId": "b-8ytx0r43-mxlc8edr"
+          },
+          {
+            "id": "b-steclr15-mxl609s2",
+            "type": "restroom",
+            "name": "Toilet-3/M",
+            "stairStart": false,
+            "stairEnd": false,
+            "stairDirection": "up",
+            "stairStartSide": "south",
+            "stairEndSide": "north",
+            "doors": [
+              {
+                "side": "north",
+                "position": 0.5,
+                "width": 0.9
+              }
+            ],
+            "windows": [],
+            "openWalls": [],
+            "addedWalls": [],
+            "x": 0.5,
+            "y": 0.25,
+            "width": 0.5,
+            "height": 0.25,
+            "mergeGroupName": "Toilet-3/M",
+            "mergeGroupId": "b-8vwawbtw-mxld7xto"
+          },
+          {
+            "id": "b-x4hqsy2k-mxl603zy",
+            "type": "restroom",
+            "name": "Toilet-3/F",
+            "stairStart": false,
+            "stairEnd": false,
+            "stairDirection": "up",
+            "stairStartSide": "south",
+            "stairEndSide": "north",
+            "doors": [
+              {
+                "side": "south",
+                "position": 0.5,
+                "width": 0.9
+              }
+            ],
+            "windows": [],
+            "openWalls": [],
+            "addedWalls": [],
+            "x": 0.5,
+            "y": 0.5,
+            "width": 0.5,
+            "height": 0.25,
+            "mergeGroupName": "Toilet-3/F",
+            "mergeGroupId": "b-q4kyzhwf-mxld7yzx"
+          },
+          {
+            "id": "b-7eswy57c-mxl608eu",
+            "type": "hallway",
+            "name": "Hallway",
+            "stairStart": false,
+            "stairEnd": false,
+            "stairDirection": "up",
+            "stairStartSide": "south",
+            "stairEndSide": "north",
+            "doors": [],
+            "windows": [],
+            "openWalls": [],
+            "addedWalls": [
+              "south"
+            ],
+            "x": 0.5,
+            "y": 0.75,
+            "width": 0.5,
+            "height": 0.25,
+            "mergeGroupName": "Hallway",
+            "mergeGroupId": "b-8ytx0r43-mxlc8edr"
+          }
+        ]
+      },
+      {
+        "id": "b-3z81xipu-mxl5w4fb",
+        "type": "blank",
+        "name": "",
+        "stairStart": false,
+        "stairEnd": false,
+        "stairDirection": "up",
+        "stairStartSide": "south",
+        "stairEndSide": "north",
+        "doors": [],
+        "windows": [],
+        "openWalls": [],
+        "addedWalls": [],
+        "col": 0,
+        "row": 0,
+        "spanCols": 1,
+        "spanRows": 1,
+        "parts": [
+          {
+            "id": "b-hz0tf9iw-mxl5w4fc",
+            "type": "stairs",
+            "name": "Fire Escape Stairs-2",
+            "stairStart": true,
+            "stairEnd": true,
+            "stairDirection": "down",
+            "stairStartSide": "east",
+            "stairEndSide": "west",
+            "doors": [
+              {
+                "side": "east",
+                "position": 0.5,
+                "width": 0.9
+              }
+            ],
+            "windows": [],
+            "openWalls": [],
+            "addedWalls": [
+              "south",
+              "north",
+              "west",
+              "east"
+            ],
+            "x": 0,
+            "y": 0,
+            "width": 1,
+            "height": 0.25
+          },
+          {
+            "id": "b-3gvxs15a-mxl7z3nn",
+            "type": "office",
+            "name": "Elec.RM.-2",
+            "stairStart": false,
+            "stairEnd": false,
+            "stairDirection": "up",
+            "stairStartSide": "south",
+            "stairEndSide": "north",
+            "doors": [],
+            "windows": [],
+            "openWalls": [],
+            "addedWalls": [
+              "north",
+              "west"
+            ],
+            "x": 0.5,
+            "y": 0.25,
+            "width": 0.5,
+            "height": 0.25
+          },
+          {
+            "id": "b-iwrevmx2-mxl7z6hv",
+            "type": "office",
+            "name": "Sto.-4",
+            "stairStart": false,
+            "stairEnd": false,
+            "stairDirection": "up",
+            "stairStartSide": "south",
+            "stairEndSide": "north",
+            "doors": [],
+            "windows": [],
+            "openWalls": [],
+            "addedWalls": [],
+            "x": 0.5,
+            "y": 0.5,
+            "width": 0.5,
+            "height": 0.25
+          },
+          {
+            "id": "b-r9lqmio3-mxl7z5pj",
+            "type": "room",
+            "name": "Comlab 1",
+            "stairStart": false,
+            "stairEnd": false,
+            "stairDirection": "up",
+            "stairStartSide": "south",
+            "stairEndSide": "north",
+            "doors": [
+              {
+                "side": "east",
+                "position": 0.9,
+                "width": 0.9
+              }
+            ],
+            "windows": [],
+            "openWalls": [],
+            "addedWalls": [],
+            "x": 0,
+            "y": 0.75,
+            "width": 1,
+            "height": 0.25,
+            "mergeGroupId": "b-987cx5xl-mxl81iav"
+          },
+          {
+            "id": "b-goy9uqsr-mxl7z2c5",
+            "type": "room",
+            "name": "Comlab 1",
+            "stairStart": false,
+            "stairEnd": false,
+            "stairDirection": "up",
+            "stairStartSide": "south",
+            "stairEndSide": "north",
+            "doors": [],
+            "windows": [
+              {
+                "side": "west",
+                "position": 0.5,
+                "width": 2.5
+              }
+            ],
+            "openWalls": [],
+            "addedWalls": [],
+            "x": 0,
+            "y": 0.25,
+            "width": 0.5,
+            "height": 0.5,
+            "mergeGroupId": "b-987cx5xl-mxl81iav"
+          }
+        ]
+      },
+      {
+        "id": "b-csss3b05-mxl5zz4q",
+        "type": "blank",
+        "name": "",
+        "stairStart": false,
+        "stairEnd": false,
+        "stairDirection": "up",
+        "stairStartSide": "south",
+        "stairEndSide": "north",
+        "doors": [],
+        "windows": [],
+        "openWalls": [],
+        "addedWalls": [],
+        "col": 2,
+        "row": 0,
+        "spanCols": 1,
+        "spanRows": 1,
+        "parts": [
+          {
+            "id": "b-8xg0oh0e-mxl5zz4q",
+            "type": "restroom",
+            "name": "Toilet-3/M",
+            "stairStart": false,
+            "stairEnd": false,
+            "stairDirection": "up",
+            "stairStartSide": "south",
+            "stairEndSide": "north",
+            "doors": [],
+            "windows": [],
+            "openWalls": [],
+            "addedWalls": [],
+            "x": 0,
+            "y": 0,
+            "width": 1,
+            "height": 0.5,
+            "mergeGroupName": "Toilet-3/M",
+            "mergeGroupId": "b-8vwawbtw-mxld7xto"
+          },
+          {
+            "id": "b-923acjwd-mxl5zz4q",
+            "type": "restroom",
+            "name": "Toilet-3/F",
+            "stairStart": false,
+            "stairEnd": false,
+            "stairDirection": "up",
+            "stairStartSide": "south",
+            "stairEndSide": "north",
+            "doors": [],
+            "windows": [],
+            "openWalls": [],
+            "addedWalls": [],
+            "x": 0,
+            "y": 0.5,
+            "width": 1,
+            "height": 0.5,
+            "mergeGroupName": "Toilet-3/F",
+            "mergeGroupId": "b-q4kyzhwf-mxld7yzx"
+          }
+        ]
+      },
+      {
+        "id": "b-tsogm8nt-mxl80til",
+        "type": "room",
+        "name": "Comlab 1",
+        "stairStart": false,
+        "stairEnd": false,
+        "stairDirection": "up",
+        "stairStartSide": "south",
+        "stairEndSide": "north",
+        "doors": [
+          {
+            "side": "east",
+            "position": 0.85,
+            "width": 0.9
+          }
+        ],
+        "windows": [
+          {
+            "side": "west",
+            "position": 0.5,
+            "width": 2.5
+          }
+        ],
+        "openWalls": [],
+        "addedWalls": [],
+        "col": 0,
+        "row": 1,
+        "spanCols": 1,
+        "spanRows": 1,
+        "mergeGroupId": "b-987cx5xl-mxl81iav"
+      },
+      {
+        "id": "b-ztbbrg4y-mxl8yvvh",
+        "type": "blank",
+        "name": "",
+        "stairStart": false,
+        "stairEnd": false,
+        "stairDirection": "up",
+        "stairStartSide": "south",
+        "stairEndSide": "north",
+        "doors": [],
+        "windows": [],
+        "openWalls": [],
+        "addedWalls": [],
+        "col": 1,
+        "row": 2,
+        "spanCols": 1,
+        "spanRows": 1,
+        "parts": [
+          {
+            "id": "b-c1oiwyxp-mxl8yvvi",
+            "type": "hallway",
+            "name": "Hallway",
+            "stairStart": false,
+            "stairEnd": false,
+            "stairDirection": "up",
+            "stairStartSide": "south",
+            "stairEndSide": "north",
+            "doors": [],
+            "windows": [],
+            "openWalls": [],
+            "addedWalls": [],
+            "x": 0,
+            "y": 0,
+            "width": 0.5,
+            "height": 1,
+            "mergeGroupName": "Hallway",
+            "mergeGroupId": "b-8ytx0r43-mxlc8edr"
+          },
+          {
+            "id": "b-zccpjeya-mxl8yvvi",
+            "type": "room",
+            "name": "Classroom 6 · 2F-08",
+            "stairStart": false,
+            "stairEnd": false,
+            "stairDirection": "up",
+            "stairStartSide": "south",
+            "stairEndSide": "north",
+            "doors": [
+              {
+                "side": "west",
+                "position": 0.25,
+                "width": 0.9
+              },
+              {
+                "side": "west",
+                "position": 0.75,
+                "width": 0.9
+              }
+            ],
+            "windows": [],
+            "openWalls": [],
+            "addedWalls": [],
+            "mergeGroupName": "Classroom 6 · 2F-08",
+            "x": 0.5,
+            "y": 0,
+            "width": 0.5,
+            "height": 1,
+            "mergeGroupId": "b-ooqu3ili-mxl9o46u"
+          }
+        ]
+      },
+      {
+        "id": "b-pstwtkwk-mxl8yx4h",
+        "type": "blank",
+        "name": "",
+        "stairStart": false,
+        "stairEnd": false,
+        "stairDirection": "up",
+        "stairStartSide": "south",
+        "stairEndSide": "north",
+        "doors": [],
+        "windows": [],
+        "openWalls": [],
+        "addedWalls": [],
+        "col": 1,
+        "row": 3,
+        "spanCols": 1,
+        "spanRows": 1,
+        "parts": [
+          {
+            "id": "b-7m0shfq8-mxl8yx4h",
+            "type": "hallway",
+            "name": "Hallway",
+            "stairStart": false,
+            "stairEnd": false,
+            "stairDirection": "up",
+            "stairStartSide": "south",
+            "stairEndSide": "north",
+            "doors": [],
+            "windows": [],
+            "openWalls": [],
+            "addedWalls": [],
+            "x": 0,
+            "y": 0,
+            "width": 0.5,
+            "height": 1,
+            "mergeGroupName": "Hallway",
+            "mergeGroupId": "b-8ytx0r43-mxlc8edr"
+          },
+          {
+            "id": "b-bwr6pmgl-mxl8yx4h",
+            "type": "room",
+            "name": "Classroom 4 · 2F-06",
+            "stairStart": false,
+            "stairEnd": false,
+            "stairDirection": "up",
+            "stairStartSide": "south",
+            "stairEndSide": "north",
+            "doors": [
+              {
+                "side": "west",
+                "position": 0.25,
+                "width": 0.9
+              },
+              {
+                "side": "west",
+                "position": 0.75,
+                "width": 0.9
+              }
+            ],
+            "windows": [],
+            "openWalls": [],
+            "addedWalls": [],
+            "mergeGroupName": "Classroom 4 · 2F-06",
+            "x": 0.5,
+            "y": 0,
+            "width": 0.5,
+            "height": 1,
+            "mergeGroupId": "b-patclrzr-mxl9ndna"
+          }
+        ]
+      },
+      {
+        "id": "b-suzmv00i-mxl8yyyl",
+        "type": "blank",
+        "name": "",
+        "stairStart": false,
+        "stairEnd": false,
+        "stairDirection": "up",
+        "stairStartSide": "south",
+        "stairEndSide": "north",
+        "doors": [],
+        "windows": [],
+        "openWalls": [],
+        "addedWalls": [],
+        "col": 1,
+        "row": 4,
+        "spanCols": 1,
+        "spanRows": 1,
+        "parts": [
+          {
+            "id": "b-esw9yae5-mxl8yyyl",
+            "type": "hallway",
+            "name": "Hallway",
+            "stairStart": false,
+            "stairEnd": false,
+            "stairDirection": "up",
+            "stairStartSide": "south",
+            "stairEndSide": "north",
+            "doors": [],
+            "windows": [],
+            "openWalls": [],
+            "addedWalls": [],
+            "x": 0,
+            "y": 0,
+            "width": 0.5,
+            "height": 1,
+            "mergeGroupName": "Hallway",
+            "mergeGroupId": "b-8ytx0r43-mxlc8edr"
+          },
+          {
+            "id": "b-skgiplp7-mxl8yyyl",
+            "type": "room",
+            "name": "Classroom 2 · 2F-04",
+            "stairStart": false,
+            "stairEnd": false,
+            "stairDirection": "up",
+            "stairStartSide": "south",
+            "stairEndSide": "north",
+            "doors": [
+              {
+                "side": "west",
+                "position": 0.25,
+                "width": 0.9
+              },
+              {
+                "side": "west",
+                "position": 0.75,
+                "width": 0.9
+              }
+            ],
+            "windows": [],
+            "openWalls": [],
+            "addedWalls": [],
+            "mergeGroupName": "Classroom 2 · 2F-04",
+            "x": 0.5,
+            "y": 0,
+            "width": 0.5,
+            "height": 1,
+            "mergeGroupId": "b-czta80cj-mxl9lru6"
+          }
+        ]
+      },
+      {
+        "id": "b-sjyyj00l-mxl8z8tl",
+        "type": "blank",
+        "name": "",
+        "stairStart": false,
+        "stairEnd": false,
+        "stairDirection": "up",
+        "stairStartSide": "south",
+        "stairEndSide": "north",
+        "doors": [],
+        "windows": [],
+        "openWalls": [],
+        "addedWalls": [],
+        "col": 1,
+        "row": 6,
+        "spanCols": 1,
+        "spanRows": 1,
+        "parts": [
+          {
+            "id": "b-435a9ht8-mxl8z8tm",
+            "type": "hallway",
+            "name": "Hallway",
+            "stairStart": false,
+            "stairEnd": false,
+            "stairDirection": "up",
+            "stairStartSide": "south",
+            "stairEndSide": "north",
+            "doors": [],
+            "windows": [],
+            "openWalls": [],
+            "addedWalls": [],
+            "x": 0,
+            "y": 0,
+            "width": 0.5,
+            "height": 0.5,
+            "mergeGroupName": "Hallway",
+            "mergeGroupId": "b-8ytx0r43-mxlc8edr"
+          },
+          {
+            "id": "b-3hdanmqe-mxl9v9or",
+            "type": "restroom",
+            "name": "Toilet-2/F",
+            "stairStart": false,
+            "stairEnd": false,
+            "stairDirection": "up",
+            "stairStartSide": "south",
+            "stairEndSide": "north",
+            "doors": [
+              {
+                "side": "north",
+                "position": 0.5,
+                "width": 0.9
+              }
+            ],
+            "windows": [],
+            "openWalls": [
+              "south"
+            ],
+            "addedWalls": [],
+            "mergeGroupName": "Toilet-2/F",
+            "x": 0,
+            "y": 0.5,
+            "width": 0.5,
+            "height": 0.5,
+            "mergeGroupId": "b-qeid9tcm-mxl9v195"
+          },
+          {
+            "id": "b-y6asebgm-mxl8z8tm",
+            "type": "office",
+            "name": "Registar's Office 2 · Top half",
+            "stairStart": false,
+            "stairEnd": false,
+            "stairDirection": "up",
+            "stairStartSide": "south",
+            "stairEndSide": "north",
+            "doors": [],
+            "windows": [],
+            "openWalls": [
+              "east"
+            ],
+            "addedWalls": [],
+            "mergeGroupName": "Registar's Office 2",
+            "x": 0.5,
+            "y": 0,
+            "width": 0.5,
+            "height": 0.5,
+            "mergeGroupId": "b-xnn8k6w9-mxlar5xf"
+          },
+          {
+            "id": "b-ng0n1qfr-mxlau6n3",
+            "type": "office",
+            "name": "Registar's Office 2 · Bottom half",
+            "stairStart": false,
+            "stairEnd": false,
+            "stairDirection": "up",
+            "stairStartSide": "south",
+            "stairEndSide": "north",
+            "doors": [
+              {
+                "side": "north",
+                "position": 0.8,
+                "width": 0.9
+              }
+            ],
+            "windows": [],
+            "openWalls": [],
+            "addedWalls": [
+              "north",
+              "east"
+            ],
+            "mergeGroupName": "Registar's Office 2",
+            "x": 0.5,
+            "y": 0.5,
+            "width": 0.5,
+            "height": 0.5,
+            "mergeGroupId": "b-xnn8k6w9-mxlar5xf"
+          }
+        ]
+      },
+      {
+        "id": "b-16m1uw2t-mxl9aeix",
+        "type": "blank",
+        "name": "",
+        "stairStart": false,
+        "stairEnd": false,
+        "stairDirection": "up",
+        "stairStartSide": "south",
+        "stairEndSide": "north",
+        "doors": [],
+        "windows": [],
+        "openWalls": [],
+        "addedWalls": [],
+        "col": 7,
+        "row": 2,
+        "spanCols": 1,
+        "spanRows": 1,
+        "parts": [
+          {
+            "id": "b-t6el43j9-mxl9aeiy",
+            "type": "hallway",
+            "name": "Hallway",
+            "stairStart": false,
+            "stairEnd": false,
+            "stairDirection": "up",
+            "stairStartSide": "south",
+            "stairEndSide": "north",
+            "doors": [],
+            "windows": [],
+            "openWalls": [],
+            "addedWalls": [],
+            "x": 0,
+            "y": 0,
+            "width": 0.5,
+            "height": 1,
+            "mergeGroupName": "Hallway",
+            "mergeGroupId": "b-8ytx0r43-mxlc8edr"
+          },
+          {
+            "id": "b-kaly1jms-mxl9aeiy",
+            "type": "room",
+            "name": "Classroom 8· 2F-20",
+            "stairStart": false,
+            "stairEnd": false,
+            "stairDirection": "up",
+            "stairStartSide": "south",
+            "stairEndSide": "north",
+            "doors": [
+              {
+                "side": "west",
+                "position": 0.75,
+                "width": 0.9
+              },
+              {
+                "side": "west",
+                "position": 0.25,
+                "width": 0.9
+              }
+            ],
+            "windows": [],
+            "openWalls": [],
+            "addedWalls": [],
+            "x": 0.5,
+            "y": 0,
+            "width": 0.5,
+            "height": 1,
+            "mergeGroupName": "Classroom 8· 2F-20",
+            "mergeGroupId": "b-8y9icawq-mxlbm3ms"
+          }
+        ]
+      },
+      {
+        "id": "b-83d2y83z-mxl9ag9f",
+        "type": "blank",
+        "name": "",
+        "stairStart": false,
+        "stairEnd": false,
+        "stairDirection": "up",
+        "stairStartSide": "south",
+        "stairEndSide": "north",
+        "doors": [],
+        "windows": [],
+        "openWalls": [],
+        "addedWalls": [],
+        "col": 7,
+        "row": 3,
+        "spanCols": 1,
+        "spanRows": 1,
+        "parts": [
+          {
+            "id": "b-8k2lrfu3-mxl9ag9g",
+            "type": "hallway",
+            "name": "Hallway",
+            "stairStart": false,
+            "stairEnd": false,
+            "stairDirection": "up",
+            "stairStartSide": "south",
+            "stairEndSide": "north",
+            "doors": [],
+            "windows": [],
+            "openWalls": [],
+            "addedWalls": [],
+            "x": 0,
+            "y": 0,
+            "width": 0.5,
+            "height": 1,
+            "mergeGroupName": "Hallway",
+            "mergeGroupId": "b-8ytx0r43-mxlc8edr"
+          },
+          {
+            "id": "b-o3z3xmfd-mxl9ag9g",
+            "type": "room",
+            "name": "Classroom 10· 2F-22",
+            "stairStart": false,
+            "stairEnd": false,
+            "stairDirection": "up",
+            "stairStartSide": "south",
+            "stairEndSide": "north",
+            "doors": [
+              {
+                "side": "west",
+                "position": 0.75,
+                "width": 0.9
+              },
+              {
+                "side": "west",
+                "position": 0.25,
+                "width": 0.9
+              }
+            ],
+            "windows": [],
+            "openWalls": [],
+            "addedWalls": [],
+            "x": 0.5,
+            "y": 0,
+            "width": 0.5,
+            "height": 1,
+            "mergeGroupName": "Classroom 10· 2F-22",
+            "mergeGroupId": "b-xa9a36n0-mxlbjqf8"
+          }
+        ]
+      },
+      {
+        "id": "b-5kfpg049-mxl9ahad",
+        "type": "blank",
+        "name": "",
+        "stairStart": false,
+        "stairEnd": false,
+        "stairDirection": "up",
+        "stairStartSide": "south",
+        "stairEndSide": "north",
+        "doors": [],
+        "windows": [],
+        "openWalls": [],
+        "addedWalls": [],
+        "col": 7,
+        "row": 4,
+        "spanCols": 1,
+        "spanRows": 1,
+        "parts": [
+          {
+            "id": "b-xmz1vlhh-mxl9ahad",
+            "type": "hallway",
+            "name": "Hallway",
+            "stairStart": false,
+            "stairEnd": false,
+            "stairDirection": "up",
+            "stairStartSide": "south",
+            "stairEndSide": "north",
+            "doors": [],
+            "windows": [],
+            "openWalls": [],
+            "addedWalls": [],
+            "x": 0,
+            "y": 0,
+            "width": 0.5,
+            "height": 1,
+            "mergeGroupName": "Hallway",
+            "mergeGroupId": "b-8ytx0r43-mxlc8edr"
+          },
+          {
+            "id": "b-30a7xo1g-mxl9ahad",
+            "type": "office",
+            "name": "Guidance Office",
+            "stairStart": false,
+            "stairEnd": false,
+            "stairDirection": "up",
+            "stairStartSide": "south",
+            "stairEndSide": "north",
+            "doors": [
+              {
+                "side": "west",
+                "position": 0.25,
+                "width": 0.9
+              }
+            ],
+            "windows": [],
+            "openWalls": [],
+            "addedWalls": [],
+            "x": 0.5,
+            "y": 0,
+            "width": 0.5,
+            "height": 0.5,
+            "mergeGroupName": "Guidance Office",
+            "mergeGroupId": "b-1fadpmam-mxlbat62"
+          },
+          {
+            "id": "b-4tmpr7qm-mxlbdz41",
+            "type": "office",
+            "name": "Guidance Office",
+            "stairStart": false,
+            "stairEnd": false,
+            "stairDirection": "up",
+            "stairStartSide": "south",
+            "stairEndSide": "north",
+            "doors": [],
+            "windows": [],
+            "openWalls": [],
+            "addedWalls": [
+              "south"
+            ],
+            "x": 0.5,
+            "y": 0.5,
+            "width": 0.5,
+            "height": 0.25,
+            "mergeGroupName": "Guidance Office",
+            "mergeGroupId": "b-1fadpmam-mxlbat62"
+          },
+          {
+            "id": "b-6bjm7wn0-mxlbe0x0",
+            "type": "stairs",
+            "name": "Blank block / open space · Bottom half · Bottom half",
+            "stairStart": false,
+            "stairEnd": false,
+            "stairDirection": "up",
+            "stairStartSide": "west",
+            "stairEndSide": "east",
+            "doors": [
+              {
+                "side": "west",
+                "position": 0.5,
+                "width": 0.9
+              }
+            ],
+            "windows": [],
+            "openWalls": [],
+            "addedWalls": [
+              "west",
+              "north",
+              "south",
+              "east"
+            ],
+            "x": 0.5,
+            "y": 0.75,
+            "width": 0.5,
+            "height": 0.25
+          }
+        ]
+      },
+      {
+        "id": "b-gm6x9s14-mxfty628",
+        "type": "room",
+        "name": "Classroom 2 · 2F-04",
+        "stairStart": false,
+        "stairEnd": false,
+        "stairDirection": "up",
+        "stairStartSide": "south",
+        "stairEndSide": "north",
+        "doors": [],
+        "windows": [
+          {
+            "side": "east",
+            "position": 0.25,
+            "width": 2.5
+          },
+          {
+            "side": "east",
+            "position": 0.75,
+            "width": 2.5
+          }
+        ],
+        "openWalls": [],
+        "addedWalls": [
+          "south"
+        ],
+        "mergeGroupName": "Classroom 2 · 2F-04",
+        "col": 2,
+        "row": 4,
+        "spanCols": 1,
+        "spanRows": 1,
+        "mergeGroupId": "b-czta80cj-mxl9lru6"
+      },
+      {
+        "id": "b-9zvfer97-mxl9pywi",
+        "type": "room",
+        "name": "Classroom 5 - 2F-07",
+        "stairStart": false,
+        "stairEnd": false,
+        "stairDirection": "up",
+        "stairStartSide": "south",
+        "stairEndSide": "north",
+        "doors": [
+          {
+            "side": "east",
+            "position": 0.25,
+            "width": 0.9
+          },
+          {
+            "side": "east",
+            "position": 0.75,
+            "width": 0.9
+          }
+        ],
+        "windows": [
+          {
+            "side": "west",
+            "position": 0.25,
+            "width": 2.5
+          },
+          {
+            "side": "west",
+            "position": 0.75,
+            "width": 2.5
+          }
+        ],
+        "openWalls": [],
+        "addedWalls": [],
+        "col": 0,
+        "row": 2,
+        "spanCols": 1,
+        "spanRows": 1
+      },
+      {
+        "id": "b-nmupgnmc-mxl9xjw7",
+        "type": "blank",
+        "name": "",
+        "stairStart": false,
+        "stairEnd": false,
+        "stairDirection": "up",
+        "stairStartSide": "south",
+        "stairEndSide": "north",
+        "doors": [],
+        "windows": [],
+        "openWalls": [],
+        "addedWalls": [],
+        "col": 1,
+        "row": 7,
+        "spanCols": 1,
+        "spanRows": 1,
+        "parts": [
+          {
+            "id": "b-41ats2nh-mxl9xjw8",
+            "type": "restroom",
+            "name": "Toilet-2/F",
+            "stairStart": false,
+            "stairEnd": false,
+            "stairDirection": "up",
+            "stairStartSide": "south",
+            "stairEndSide": "north",
+            "doors": [],
+            "windows": [],
+            "openWalls": [
+              "west",
+              "north"
+            ],
+            "addedWalls": [],
+            "x": 0,
+            "y": 0,
+            "width": 0.5,
+            "height": 1
+          },
+          {
+            "id": "b-oxv0ikan-mxl9xjw8",
+            "type": "blank",
+            "name": "Blank block / open space · Right half",
+            "stairStart": false,
+            "stairEnd": false,
+            "stairDirection": "up",
+            "stairStartSide": "south",
+            "stairEndSide": "north",
+            "doors": [],
+            "windows": [],
+            "openWalls": [],
+            "addedWalls": [],
+            "x": 0.5,
+            "y": 0,
+            "width": 0.5,
+            "height": 1
+          }
+        ]
+      },
+      {
+        "id": "b-mytpkgh0-mxl9yzjd",
+        "type": "blank",
+        "name": "",
+        "stairStart": false,
+        "stairEnd": false,
+        "stairDirection": "up",
+        "stairStartSide": "south",
+        "stairEndSide": "north",
+        "doors": [],
+        "windows": [],
+        "openWalls": [],
+        "addedWalls": [],
+        "col": 0,
+        "row": 5,
+        "spanCols": 1,
+        "spanRows": 1,
+        "parts": [
+          {
+            "id": "b-hyt0furk-mxl9yzje",
+            "type": "stairs",
+            "name": "Fire Escape Stairs 1",
+            "stairStart": false,
+            "stairEnd": false,
+            "stairDirection": "down",
+            "stairStartSide": "west",
+            "stairEndSide": "east",
+            "doors": [],
+            "windows": [],
+            "openWalls": [],
+            "addedWalls": [
+              "west"
+            ],
+            "x": 0,
+            "y": 0,
+            "width": 0.5,
+            "height": 0.5,
+            "mergeGroupName": "Fire Escape Stairs 1",
+            "mergeGroupId": "b-2ute5rw6-mxla2i4f"
+          },
+          {
+            "id": "b-c0tp3o32-mxl9z5dz",
+            "type": "restroom",
+            "name": "Toilet-2/M",
+            "stairStart": false,
+            "stairEnd": false,
+            "stairDirection": "up",
+            "stairStartSide": "south",
+            "stairEndSide": "north",
+            "doors": [],
+            "windows": [],
+            "openWalls": [],
+            "addedWalls": [
+              "north"
+            ],
+            "mergeGroupName": "Toilet-2/M",
+            "x": 0,
+            "y": 0.5,
+            "width": 0.5,
+            "height": 0.5,
+            "mergeGroupId": "b-jwn91ll9-mxl9zd4v"
+          },
+          {
+            "id": "b-zmjtlanw-mxl9yzje",
+            "type": "stairs",
+            "name": "Fire Escape Stairs 1",
+            "stairStart": true,
+            "stairEnd": true,
+            "stairDirection": "down",
+            "stairStartSide": "west",
+            "stairEndSide": "east",
+            "doors": [
+              {
+                "side": "east",
+                "position": 0.7,
+                "width": 0.9
+              }
+            ],
+            "windows": [],
+            "openWalls": [],
+            "addedWalls": [
+              "east"
+            ],
+            "x": 0.5,
+            "y": 0,
+            "width": 0.5,
+            "height": 0.5,
+            "mergeGroupName": "Fire Escape Stairs 1",
+            "mergeGroupId": "b-2ute5rw6-mxla2i4f"
+          },
+          {
+            "id": "b-kt6p94jx-mxl9z17y",
+            "type": "restroom",
+            "name": "PWD-Toilet-2",
+            "stairStart": false,
+            "stairEnd": false,
+            "stairDirection": "up",
+            "stairStartSide": "south",
+            "stairEndSide": "north",
+            "doors": [
+              {
+                "side": "east",
+                "position": 0.2,
+                "width": 0.9
+              }
+            ],
+            "windows": [],
+            "openWalls": [],
+            "addedWalls": [
+              "north"
+            ],
+            "x": 0.5,
+            "y": 0.5,
+            "width": 0.5,
+            "height": 0.5
+          }
+        ]
+      },
+      {
+        "id": "b-5j64cdqw-mxlaqxxc",
+        "type": "office",
+        "name": "Registar's Office 2",
+        "stairStart": false,
+        "stairEnd": false,
+        "stairDirection": "up",
+        "stairStartSide": "south",
+        "stairEndSide": "north",
+        "doors": [],
+        "windows": [
+          {
+            "side": "south",
+            "position": 0.5,
+            "width": 3
+          },
+          {
+            "side": "north",
+            "position": 0.2,
+            "width": 3
+          }
+        ],
+        "openWalls": [],
+        "addedWalls": [],
+        "mergeGroupName": "Registar's Office 2",
+        "col": 2,
+        "row": 6,
+        "spanCols": 1,
+        "spanRows": 1,
+        "mergeGroupId": "b-xnn8k6w9-mxlar5xf"
+      },
+      {
+        "id": "b-gi72fj80-mxlasycb",
+        "type": "blank",
+        "name": "",
+        "col": 4,
+        "row": 6,
+        "spanCols": 1,
+        "spanRows": 1,
+        "doors": [],
+        "windows": [],
+        "stairStart": false,
+        "stairEnd": false,
+        "parts": [
+          {
+            "id": "b-bbawtso6-mxlasycc",
+            "type": "office",
+            "name": "Registar's Office 2",
+            "stairStart": false,
+            "stairEnd": false,
+            "stairDirection": "up",
+            "stairStartSide": "south",
+            "stairEndSide": "north",
+            "doors": [
+              {
+                "side": "north",
+                "position": 0.25,
+                "width": 0.9
+              }
+            ],
+            "windows": [],
+            "openWalls": [],
+            "addedWalls": [],
+            "x": 0,
+            "y": 0,
+            "width": 0.25,
+            "height": 1,
+            "mergeGroupName": "Registar's Office 2",
+            "mergeGroupId": "b-xnn8k6w9-mxlar5xf"
+          },
+          {
+            "id": "b-mgs0po71-mxlasz93",
+            "type": "office",
+            "name": "Cashier's Office",
+            "stairStart": false,
+            "stairEnd": false,
+            "stairDirection": "up",
+            "stairStartSide": "south",
+            "stairEndSide": "north",
+            "doors": [
+              {
+                "side": "east",
+                "position": 0.75,
+                "width": 0.9
+              }
+            ],
+            "windows": [],
+            "openWalls": [],
+            "addedWalls": [
+              "east",
+              "south"
+            ],
+            "x": 0.25,
+            "y": 0,
+            "width": 0.25,
+            "height": 0.5,
+            "mergeGroupName": "Cashier's Office",
+            "mergeGroupId": "b-c829w6g4-mxlazakt"
+          },
+          {
+            "id": "b-en6q5oct-mxlay4i2",
+            "type": "office",
+            "name": "Cashier's Office",
+            "stairStart": false,
+            "stairEnd": false,
+            "stairDirection": "up",
+            "stairStartSide": "south",
+            "stairEndSide": "north",
+            "doors": [],
+            "windows": [],
+            "openWalls": [],
+            "addedWalls": [],
+            "x": 0.25,
+            "y": 0.5,
+            "width": 0.25,
+            "height": 0.5,
+            "mergeGroupName": "Cashier's Office",
+            "mergeGroupId": "b-c829w6g4-mxlazakt"
+          },
+          {
+            "id": "b-qxgnxokq-mxlasycc",
+            "type": "office",
+            "name": "Cashier's Office · Top half",
+            "stairStart": false,
+            "stairEnd": false,
+            "stairDirection": "up",
+            "stairStartSide": "south",
+            "stairEndSide": "north",
+            "doors": [],
+            "windows": [
+              {
+                "side": "north",
+                "position": 0.8,
+                "width": 3
+              }
+            ],
+            "openWalls": [],
+            "addedWalls": [
+              "north"
+            ],
+            "mergeGroupName": "Cashier's Office",
+            "x": 0.5,
+            "y": 0,
+            "width": 0.5,
+            "height": 0.5,
+            "mergeGroupId": "b-c829w6g4-mxlazakt"
+          },
+          {
+            "id": "b-seoul0p8-mxlazphq",
+            "type": "office",
+            "name": "Cashier's Office · Bottom half",
+            "stairStart": false,
+            "stairEnd": false,
+            "stairDirection": "up",
+            "stairStartSide": "south",
+            "stairEndSide": "north",
+            "doors": [
+              {
+                "side": "north",
+                "position": 0.65,
+                "width": 0.9
+              }
+            ],
+            "windows": [],
+            "openWalls": [],
+            "addedWalls": [
+              "north",
+              "east"
+            ],
+            "mergeGroupName": "Cashier's Office",
+            "x": 0.5,
+            "y": 0.5,
+            "width": 0.5,
+            "height": 0.5,
+            "mergeGroupId": "b-c829w6g4-mxlazakt"
+          }
+        ]
+      },
+      {
+        "id": "b-rowflvn1-mxlavusc",
+        "type": "blank",
+        "name": "",
+        "col": 2,
+        "row": 5,
+        "spanCols": 1,
+        "spanRows": 1,
+        "doors": [],
+        "windows": [],
+        "stairStart": false,
+        "stairEnd": false,
+        "parts": [
+          {
+            "id": "b-0auj2eea-mxlavusd",
+            "type": "hallway",
+            "name": "Hallway",
+            "stairStart": false,
+            "stairEnd": false,
+            "stairDirection": "up",
+            "stairStartSide": "south",
+            "stairEndSide": "north",
+            "doors": [],
+            "windows": [],
+            "openWalls": [],
+            "addedWalls": [],
+            "x": 0,
+            "y": 0,
+            "width": 0.25,
+            "height": 0.5,
+            "mergeGroupName": "Hallway",
+            "mergeGroupId": "b-8ytx0r43-mxlc8edr"
+          },
+          {
+            "id": "b-90zjjpi7-mxlaw0ym",
+            "type": "hallway",
+            "name": "Hallway",
+            "stairStart": false,
+            "stairEnd": false,
+            "stairDirection": "up",
+            "stairStartSide": "east",
+            "stairEndSide": "west",
+            "doors": [],
+            "windows": [],
+            "openWalls": [],
+            "addedWalls": [],
+            "x": 0.25,
+            "y": 0,
+            "width": 0.25,
+            "height": 0.5,
+            "mergeGroupName": "Hallway",
+            "mergeGroupId": "b-8ytx0r43-mxlc8edr"
+          },
+          {
+            "id": "b-4u1n0689-mxlavwsg",
+            "type": "stairs",
+            "name": "Stairs-1",
+            "stairStart": true,
+            "stairEnd": true,
+            "stairDirection": "up",
+            "stairStartSide": "east",
+            "stairEndSide": "west",
+            "doors": [],
+            "windows": [],
+            "openWalls": [],
+            "addedWalls": [],
+            "x": 0.5,
+            "y": 0,
+            "width": 0.5,
+            "height": 0.5,
+            "mergeGroupName": "Stairs-1"
+          },
+          {
+            "id": "b-6w434wtt-mxlavusd",
+            "type": "hallway",
+            "name": "Hallway",
+            "stairStart": false,
+            "stairEnd": false,
+            "stairDirection": "up",
+            "stairStartSide": "south",
+            "stairEndSide": "north",
+            "doors": [],
+            "windows": [],
+            "openWalls": [],
+            "addedWalls": [],
+            "x": 0,
+            "y": 0.5,
+            "width": 1,
+            "height": 0.5,
+            "mergeGroupName": "Hallway",
+            "mergeGroupId": "b-8ytx0r43-mxlc8edr"
+          }
+        ]
+      },
+      {
+        "id": "b-3z4j0spl-mxlayfp4",
+        "type": "office",
+        "name": "Cashier's Office",
+        "stairStart": false,
+        "stairEnd": false,
+        "stairDirection": "up",
+        "stairStartSide": "south",
+        "stairEndSide": "north",
+        "doors": [
+          {
+            "side": "north",
+            "position": 0.8,
+            "width": 0.9
+          }
+        ],
+        "windows": [
+          {
+            "side": "south",
+            "position": 0.5,
+            "width": 3
+          },
+          {
+            "side": "north",
+            "position": 0.4,
+            "width": 3
+          }
+        ],
+        "openWalls": [],
+        "addedWalls": [],
+        "mergeGroupName": "Cashier's Office",
+        "col": 5,
+        "row": 6,
+        "spanCols": 1,
+        "spanRows": 1,
+        "mergeGroupId": "b-c829w6g4-mxlazakt"
+      },
+      {
+        "id": "b-by4u25nl-mxlb3iv4",
+        "type": "blank",
+        "name": "",
+        "col": 7,
+        "row": 6,
+        "spanCols": 1,
+        "spanRows": 1,
+        "doors": [],
+        "windows": [],
+        "stairStart": false,
+        "stairEnd": false,
+        "parts": [
+          {
+            "id": "b-qs2mlzkz-mxlb3iv5",
+            "type": "room",
+            "name": "AVR",
+            "stairStart": false,
+            "stairEnd": false,
+            "stairDirection": "up",
+            "stairStartSide": "south",
+            "stairEndSide": "north",
+            "doors": [],
+            "windows": [
+              {
+                "side": "south",
+                "position": 0.3,
+                "width": 3
+              }
+            ],
+            "openWalls": [],
+            "addedWalls": [],
+            "x": 0,
+            "y": 0,
+            "width": 0.5,
+            "height": 1,
+            "mergeGroupName": "AVR",
+            "mergeGroupId": "b-ntm2xn33-mxlb425x"
+          },
+          {
+            "id": "b-tqlgpzou-mxlb3iv5",
+            "type": "office",
+            "name": "Student's Org. Office 1",
+            "stairStart": false,
+            "stairEnd": false,
+            "stairDirection": "up",
+            "stairStartSide": "south",
+            "stairEndSide": "north",
+            "doors": [
+              {
+                "side": "north",
+                "position": 1,
+                "width": 0.9
+              }
+            ],
+            "windows": [],
+            "openWalls": [],
+            "addedWalls": [],
+            "x": 0.5,
+            "y": 0,
+            "width": 0.5,
+            "height": 1,
+            "mergeGroupName": "Student's Org. Office 1",
+            "mergeGroupId": "b-xm156deo-mxlb6brz"
+          }
+        ]
+      },
+      {
+        "id": "b-h4aixx6u-mxlb3oqi",
+        "type": "room",
+        "name": "AVR",
+        "stairStart": false,
+        "stairEnd": false,
+        "stairDirection": "up",
+        "stairStartSide": "south",
+        "stairEndSide": "north",
+        "doors": [
+          {
+            "side": "north",
+            "position": 0.25,
+            "width": 0.9
+          }
+        ],
+        "windows": [
+          {
+            "side": "south",
+            "position": 0.4,
+            "width": 3
+          }
+        ],
+        "openWalls": [],
+        "addedWalls": [],
+        "mergeGroupName": "AVR",
+        "col": 6,
+        "row": 6,
+        "spanCols": 1,
+        "spanRows": 1,
+        "mergeGroupId": "b-ntm2xn33-mxlb425x"
+      },
+      {
+        "id": "b-oxh0umyp-mxlb63f4",
+        "type": "blank",
+        "name": "",
+        "col": 7,
+        "row": 7,
+        "spanCols": 1,
+        "spanRows": 1,
+        "doors": [],
+        "windows": [],
+        "stairStart": false,
+        "stairEnd": false,
+        "parts": [
+          {
+            "id": "b-gwu2act5-mxlb63f5",
+            "type": "blank",
+            "name": "Blank block / open space · Left half",
+            "stairStart": false,
+            "stairEnd": false,
+            "stairDirection": "up",
+            "stairStartSide": "south",
+            "stairEndSide": "north",
+            "doors": [],
+            "windows": [],
+            "openWalls": [],
+            "addedWalls": [],
+            "x": 0,
+            "y": 0,
+            "width": 0.5,
+            "height": 1
+          },
+          {
+            "id": "b-q32ik9w7-mxlb63f5",
+            "type": "office",
+            "name": "Student's Org. Office 1",
+            "stairStart": false,
+            "stairEnd": false,
+            "stairDirection": "up",
+            "stairStartSide": "south",
+            "stairEndSide": "north",
+            "doors": [],
+            "windows": [],
+            "openWalls": [],
+            "addedWalls": [],
+            "x": 0.5,
+            "y": 0,
+            "width": 0.5,
+            "height": 1,
+            "mergeGroupName": "Student's Org. Office 1",
+            "mergeGroupId": "b-xm156deo-mxlb6brz"
+          }
+        ]
+      },
+      {
+        "id": "b-6kdbcd44-mxlbbkzp",
+        "type": "blank",
+        "name": "",
+        "col": 7,
+        "row": 5,
+        "spanCols": 1,
+        "spanRows": 1,
+        "doors": [],
+        "windows": [],
+        "stairStart": false,
+        "stairEnd": false,
+        "parts": [
+          {
+            "id": "b-xw8gxlt8-mxlbbkzq",
+            "type": "hallway",
+            "name": "Hallway",
+            "stairStart": false,
+            "stairEnd": false,
+            "stairDirection": "up",
+            "stairStartSide": "south",
+            "stairEndSide": "north",
+            "doors": [],
+            "windows": [],
+            "openWalls": [],
+            "addedWalls": [],
+            "x": 0,
+            "y": 0,
+            "width": 0.5,
+            "height": 1,
+            "mergeGroupName": "Hallway",
+            "mergeGroupId": "b-8ytx0r43-mxlc8edr"
+          },
+          {
+            "id": "b-fompkklt-mxlbbkzq",
+            "type": "office",
+            "name": "SAO",
+            "stairStart": false,
+            "stairEnd": false,
+            "stairDirection": "up",
+            "stairStartSide": "south",
+            "stairEndSide": "north",
+            "doors": [
+              {
+                "side": "west",
+                "position": 0.4,
+                "width": 0.9
+              }
+            ],
+            "windows": [],
+            "openWalls": [
+              "east"
+            ],
+            "addedWalls": [
+              "north"
+            ],
+            "x": 0.5,
+            "y": 0,
+            "width": 0.5,
+            "height": 0.5,
+            "mergeGroupName": "SAO",
+            "mergeGroupId": "b-1zvewsmd-mxlbcq7w"
+          },
+          {
+            "id": "b-u2x6am32-mxlbbmxf",
+            "type": "office",
+            "name": "SAO",
+            "stairStart": false,
+            "stairEnd": false,
+            "stairDirection": "up",
+            "stairStartSide": "south",
+            "stairEndSide": "north",
+            "doors": [],
+            "windows": [],
+            "openWalls": [
+              "east"
+            ],
+            "addedWalls": [],
+            "x": 0.5,
+            "y": 0.5,
+            "width": 0.5,
+            "height": 0.25,
+            "mergeGroupName": "SAO",
+            "mergeGroupId": "b-1zvewsmd-mxlbcq7w"
+          },
+          {
+            "id": "b-893cxxwg-mxlbbq6o",
+            "type": "hallway",
+            "name": "Hallway",
+            "stairStart": false,
+            "stairEnd": false,
+            "stairDirection": "up",
+            "stairStartSide": "south",
+            "stairEndSide": "north",
+            "doors": [],
+            "windows": [],
+            "openWalls": [],
+            "addedWalls": [],
+            "x": 0.5,
+            "y": 0.75,
+            "width": 0.5,
+            "height": 0.25,
+            "mergeGroupName": "Hallway",
+            "mergeGroupId": "b-8ytx0r43-mxlc8edr"
+          }
+        ]
+      },
+      {
+        "id": "b-yurfv8ug-mxlbhx88",
+        "type": "room",
+        "name": "Classroom 7 · 2F-18",
+        "stairStart": false,
+        "stairEnd": false,
+        "stairDirection": "up",
+        "stairStartSide": "south",
+        "stairEndSide": "north",
+        "doors": [
+          {
+            "side": "east",
+            "position": 0.25,
+            "width": 0.9
+          },
+          {
+            "side": "east",
+            "position": 0.75,
+            "width": 0.9
+          }
+        ],
+        "windows": [],
+        "openWalls": [],
+        "addedWalls": [
+          "west",
+          "north"
+        ],
+        "col": 6,
+        "row": 2,
+        "spanCols": 1,
+        "spanRows": 1
+      },
+      {
+        "id": "b-67w2ikr7-mxfty627",
+        "type": "room",
+        "name": "Classroom 9 · 2F-21",
+        "stairStart": false,
+        "stairEnd": false,
+        "stairDirection": "up",
+        "stairStartSide": "south",
+        "stairEndSide": "north",
+        "doors": [
+          {
+            "side": "east",
+            "position": 0.75,
+            "width": 0.9
+          },
+          {
+            "side": "east",
+            "position": 0.25,
+            "width": 0.9
+          }
+        ],
+        "windows": [],
+        "openWalls": [],
+        "addedWalls": [],
+        "col": 6,
+        "row": 3,
+        "spanCols": 1,
+        "spanRows": 1,
+        "mergeGroupName": "Classroom 9 · 2F-21",
+        "mergeGroupId": "b-9fwgkpv8-mxlcmd5g"
+      },
+      {
+        "id": "b-y13ke4j4-mxfty627",
+        "type": "room",
+        "name": "Classroom 8· 2F-20",
+        "stairStart": false,
+        "stairEnd": false,
+        "stairDirection": "up",
+        "stairStartSide": "south",
+        "stairEndSide": "north",
+        "doors": [],
+        "windows": [
+          {
+            "side": "east",
+            "position": 0.25,
+            "width": 2.5
+          },
+          {
+            "side": "east",
+            "position": 0.75,
+            "width": 2.5
+          }
+        ],
+        "openWalls": [],
+        "addedWalls": [],
+        "mergeGroupName": "Classroom 8· 2F-20",
+        "col": 8,
+        "row": 2,
+        "spanCols": 1,
+        "spanRows": 1,
+        "mergeGroupId": "b-8y9icawq-mxlbm3ms"
+      },
+      {
+        "id": "b-45zoydwc-mxlbn7vd",
+        "type": "blank",
+        "name": "",
+        "col": 8,
+        "row": 1,
+        "spanCols": 1,
+        "spanRows": 1,
+        "doors": [],
+        "windows": [],
+        "stairStart": false,
+        "stairEnd": false,
+        "parts": [
+          {
+            "id": "b-02t604rk-mxlbn7ve",
+            "type": "restroom",
+            "name": "Toilet-4/M",
+            "stairStart": false,
+            "stairEnd": false,
+            "stairDirection": "up",
+            "stairStartSide": "south",
+            "stairEndSide": "north",
+            "doors": [],
+            "windows": [],
+            "openWalls": [],
+            "addedWalls": [],
+            "x": 0,
+            "y": 0,
+            "width": 1,
+            "height": 0.5,
+            "mergeGroupName": "Toilet-4/M",
+            "mergeGroupId": "b-pgf23v1q-mxlbp5hu"
+          },
+          {
+            "id": "b-c1dzhanu-mxlbn7ve",
+            "type": "restroom",
+            "name": "Toilet-4/F",
+            "stairStart": false,
+            "stairEnd": false,
+            "stairDirection": "up",
+            "stairStartSide": "south",
+            "stairEndSide": "north",
+            "doors": [],
+            "windows": [],
+            "openWalls": [],
+            "addedWalls": [],
+            "x": 0,
+            "y": 0.5,
+            "width": 1,
+            "height": 0.5,
+            "mergeGroupName": "Toilet-4/F",
+            "mergeGroupId": "b-thoouuj6-mxlbnzmv"
+          }
+        ]
+      },
+      {
+        "id": "b-ay1qcj80-mxlbpzi2",
+        "type": "blank",
+        "name": "",
+        "col": 7,
+        "row": 0,
+        "spanCols": 1,
+        "spanRows": 1,
+        "doors": [],
+        "windows": [],
+        "stairStart": false,
+        "stairEnd": false,
+        "parts": [
+          {
+            "id": "b-5vudoffa-mxlbpzi3",
+            "type": "hallway",
+            "name": "Hallway",
+            "stairStart": false,
+            "stairEnd": false,
+            "stairDirection": "up",
+            "stairStartSide": "south",
+            "stairEndSide": "north",
+            "doors": [],
+            "windows": [
+              {
+                "side": "north",
+                "position": 0.5,
+                "width": 2
+              }
+            ],
+            "openWalls": [],
+            "addedWalls": [],
+            "x": 0,
+            "y": 0,
+            "width": 0.5,
+            "height": 0.25,
+            "mergeGroupName": "Hallway",
+            "mergeGroupId": "b-8ytx0r43-mxlc8edr"
+          },
+          {
+            "id": "b-9vluuowa-mxlbq4gp",
+            "type": "stairs",
+            "name": "Fire Escape Stairs 3",
+            "stairStart": true,
+            "stairEnd": true,
+            "stairDirection": "up",
+            "stairStartSide": "west",
+            "stairEndSide": "east",
+            "doors": [
+              {
+                "side": "west",
+                "position": 0.25,
+                "width": 0.9
+              }
+            ],
+            "windows": [],
+            "openWalls": [],
+            "addedWalls": [
+              "north",
+              "south",
+              "east",
+              "west"
+            ],
+            "x": 0.5,
+            "y": 0,
+            "width": 0.5,
+            "height": 0.25
+          },
+          {
+            "id": "b-387to4rq-mxlbq0lt",
+            "type": "hallway",
+            "name": "Hallway",
+            "stairStart": false,
+            "stairEnd": false,
+            "stairDirection": "up",
+            "stairStartSide": "south",
+            "stairEndSide": "north",
+            "doors": [],
+            "windows": [],
+            "openWalls": [],
+            "addedWalls": [],
+            "x": 0,
+            "y": 0.25,
+            "width": 0.5,
+            "height": 0.25,
+            "mergeGroupName": "Hallway",
+            "mergeGroupId": "b-8ytx0r43-mxlc8edr"
+          },
+          {
+            "id": "b-phyy7dix-mxlbruaa",
+            "type": "office",
+            "name": "Computer Storage",
+            "stairStart": false,
+            "stairEnd": false,
+            "stairDirection": "up",
+            "stairStartSide": "south",
+            "stairEndSide": "north",
+            "doors": [],
+            "windows": [],
+            "openWalls": [],
+            "addedWalls": [
+              "north"
+            ],
+            "x": 0.5,
+            "y": 0.25,
+            "width": 0.5,
+            "height": 0.25,
+            "mergeGroupName": "Computer Storage",
+            "mergeGroupId": "b-ywfbah7z-mxlbsqfj"
+          },
+          {
+            "id": "b-dw4uzwun-mxlbpzi3",
+            "type": "hallway",
+            "name": "Hallway",
+            "stairStart": false,
+            "stairEnd": false,
+            "stairDirection": "up",
+            "stairStartSide": "south",
+            "stairEndSide": "north",
+            "doors": [],
+            "windows": [],
+            "openWalls": [],
+            "addedWalls": [],
+            "x": 0,
+            "y": 0.5,
+            "width": 0.5,
+            "height": 0.5,
+            "mergeGroupName": "Hallway",
+            "mergeGroupId": "b-8ytx0r43-mxlc8edr"
+          },
+          {
+            "id": "b-pgjzq4ka-mxlbrvh2",
+            "type": "office",
+            "name": "Computer Storage",
+            "stairStart": false,
+            "stairEnd": false,
+            "stairDirection": "up",
+            "stairStartSide": "south",
+            "stairEndSide": "north",
+            "doors": [
+              {
+                "side": "west",
+                "position": 0.75,
+                "width": 0.9
+              }
+            ],
+            "windows": [],
+            "openWalls": [],
+            "addedWalls": [],
+            "x": 0.5,
+            "y": 0.5,
+            "width": 0.5,
+            "height": 0.5,
+            "mergeGroupName": "Computer Storage",
+            "mergeGroupId": "b-ywfbah7z-mxlbsqfj"
+          }
+        ]
+      },
+      {
+        "id": "b-eljn1gc0-mxlbu56r",
+        "type": "blank",
+        "name": "",
+        "col": 4,
+        "row": 0,
+        "spanCols": 1,
+        "spanRows": 1,
+        "doors": [],
+        "windows": [],
+        "stairStart": false,
+        "stairEnd": false,
+        "parts": [
+          {
+            "id": "b-21toetf6-mxlbu56s",
+            "type": "room",
+            "name": "Computer · Laboratory 2 · 2F-11",
+            "stairStart": false,
+            "stairEnd": false,
+            "stairDirection": "up",
+            "stairStartSide": "south",
+            "stairEndSide": "north",
+            "doors": [
+              {
+                "side": "south",
+                "position": 0.5,
+                "width": 0.9
+              }
+            ],
+            "windows": [
+              {
+                "side": "north",
+                "position": 0.2,
+                "width": 2.5
+              }
+            ],
+            "openWalls": [],
+            "addedWalls": [],
+            "x": 0,
+            "y": 0,
+            "width": 0.5,
+            "height": 1,
+            "mergeGroupName": "Computer · Laboratory 2 · 2F-11",
+            "mergeGroupId": "b-vd1jjd65-mxlbw2o7"
+          },
+          {
+            "id": "b-g8blpvkf-mxlbu56s",
+            "type": "room",
+            "name": "Computer · Laboratory 3 · 2F-15",
+            "stairStart": false,
+            "stairEnd": false,
+            "stairDirection": "up",
+            "stairStartSide": "south",
+            "stairEndSide": "north",
+            "doors": [
+              {
+                "side": "south",
+                "position": 0.5,
+                "width": 0.9
+              }
+            ],
+            "windows": [
+              {
+                "side": "north",
+                "position": 0.7,
+                "width": 2.5
+              }
+            ],
+            "openWalls": [],
+            "addedWalls": [],
+            "x": 0.5,
+            "y": 0,
+            "width": 0.5,
+            "height": 1,
+            "mergeGroupName": "Computer · Laboratory 3 · 2F-15",
+            "mergeGroupId": "b-w6eotaug-mxlbuk7c"
+          }
+        ]
+      },
+      {
+        "id": "b-qqx0g9qy-mxfty625",
+        "type": "room",
+        "name": "Computer · Laboratory 3 · 2F-15",
+        "stairStart": false,
+        "stairEnd": false,
+        "stairDirection": "up",
+        "stairStartSide": "south",
+        "stairEndSide": "north",
+        "doors": [
+          {
+            "side": "south",
+            "position": 0.75,
+            "width": 0.9
+          }
+        ],
+        "windows": [
+          {
+            "side": "north",
+            "position": 0.6,
+            "width": 2.5
+          }
+        ],
+        "openWalls": [],
+        "addedWalls": [],
+        "mergeGroupName": "Computer · Laboratory 3 · 2F-15",
+        "col": 5,
+        "row": 0,
+        "spanCols": 1,
+        "spanRows": 1,
+        "mergeGroupId": "b-w6eotaug-mxlbuk7c"
+      },
+      {
+        "id": "b-gm3o0cse-mxlbvfit",
+        "type": "room",
+        "name": "Computer · Laboratory 2 · 2F-11",
+        "stairStart": false,
+        "stairEnd": false,
+        "stairDirection": "up",
+        "stairStartSide": "south",
+        "stairEndSide": "north",
+        "doors": [
+          {
+            "side": "south",
+            "position": 0.25,
+            "width": 0.9
+          }
+        ],
+        "windows": [
+          {
+            "side": "north",
+            "position": 0.4,
+            "width": 2.5
+          }
+        ],
+        "openWalls": [],
+        "addedWalls": [],
+        "col": 3,
+        "row": 0,
+        "spanCols": 1,
+        "spanRows": 1,
+        "mergeGroupName": "Computer · Laboratory 2 · 2F-11",
+        "mergeGroupId": "b-vd1jjd65-mxlbw2o7"
+      },
+      {
+        "id": "b-b1ppt5vi-mxlc0fv6",
+        "type": "blank",
+        "name": "",
+        "col": 5,
+        "row": 2,
+        "spanCols": 1,
+        "spanRows": 1,
+        "doors": [],
+        "windows": [],
+        "stairStart": false,
+        "stairEnd": false,
+        "parts": [
+          {
+            "id": "b-g3uffvvz-mxlc0fv7",
+            "type": "room",
+            "name": "Canteen · 2F-13",
+            "stairStart": false,
+            "stairEnd": false,
+            "stairDirection": "up",
+            "stairStartSide": "south",
+            "stairEndSide": "north",
+            "doors": [],
+            "windows": [],
+            "openWalls": [],
+            "addedWalls": [],
+            "x": 0,
+            "y": 0,
+            "width": 0.5,
+            "height": 1,
+            "mergeGroupName": "Canteen · 2F-13",
+            "mergeGroupId": "b-prw94gyx-mxlc2wdo"
+          },
+          {
+            "id": "b-py87z37z-mxlc0fv7",
+            "type": "stairs",
+            "name": "Stair-5",
+            "stairStart": true,
+            "stairEnd": true,
+            "stairDirection": "down",
+            "stairStartSide": "north",
+            "stairEndSide": "south",
+            "doors": [],
+            "windows": [],
+            "openWalls": [],
+            "addedWalls": [],
+            "x": 0.5,
+            "y": 0,
+            "width": 0.5,
+            "height": 0.5
+          },
+          {
+            "id": "b-tiaoqenf-mxlc0hub",
+            "type": "room",
+            "name": "Canteen · 2F-13",
+            "stairStart": false,
+            "stairEnd": false,
+            "stairDirection": "up",
+            "stairStartSide": "south",
+            "stairEndSide": "north",
+            "doors": [],
+            "windows": [],
+            "openWalls": [],
+            "addedWalls": [],
+            "x": 0.5,
+            "y": 0.5,
+            "width": 0.5,
+            "height": 0.5,
+            "mergeGroupName": "Canteen · 2F-13",
+            "mergeGroupId": "b-prw94gyx-mxlc2wdo"
+          }
+        ]
+      },
+      {
+        "id": "b-1f4wp2mb-mxlc2kl5",
+        "type": "room",
+        "name": "Canteen · 2F-13",
+        "stairStart": false,
+        "stairEnd": false,
+        "stairDirection": "up",
+        "stairStartSide": "south",
+        "stairEndSide": "north",
+        "doors": [],
+        "windows": [],
+        "openWalls": [],
+        "addedWalls": [],
+        "mergeGroupName": "Canteen · 2F-13",
+        "col": 3,
+        "row": 2,
+        "spanCols": 1,
+        "spanRows": 1,
+        "mergeGroupId": "b-prw94gyx-mxlc2wdo"
+      },
+      {
+        "id": "b-i0q3rayf-mxlc2ljv",
+        "type": "room",
+        "name": "Canteen · 2F-13",
+        "stairStart": false,
+        "stairEnd": false,
+        "stairDirection": "up",
+        "stairStartSide": "south",
+        "stairEndSide": "north",
+        "doors": [],
+        "windows": [],
+        "openWalls": [],
+        "addedWalls": [],
+        "mergeGroupName": "Canteen · 2F-13",
+        "col": 4,
+        "row": 2,
+        "spanCols": 1,
+        "spanRows": 1,
+        "mergeGroupId": "b-prw94gyx-mxlc2wdo"
+      },
+      {
+        "id": "b-1a3jf1dj-mxlc3zr4",
+        "type": "blank",
+        "name": "",
+        "col": 6,
+        "row": 5,
+        "spanCols": 1,
+        "spanRows": 1,
+        "doors": [],
+        "windows": [],
+        "stairStart": false,
+        "stairEnd": false,
+        "parts": [
+          {
+            "id": "b-n4bpu0kf-mxlc3zr4",
+            "type": "stairs",
+            "name": "Stair-2",
+            "stairStart": true,
+            "stairEnd": true,
+            "stairDirection": "up",
+            "stairStartSide": "west",
+            "stairEndSide": "east",
+            "doors": [],
+            "windows": [],
+            "openWalls": [],
+            "addedWalls": [],
+            "x": 0,
+            "y": 0,
+            "width": 0.5,
+            "height": 0.5
+          },
+          {
+            "id": "b-0e611t5d-mxlc41ea",
+            "type": "hallway",
+            "name": "Hallway",
+            "stairStart": false,
+            "stairEnd": false,
+            "stairDirection": "up",
+            "stairStartSide": "south",
+            "stairEndSide": "north",
+            "doors": [],
+            "windows": [],
+            "openWalls": [],
+            "addedWalls": [],
+            "x": 0.5,
+            "y": 0,
+            "width": 0.5,
+            "height": 0.5,
+            "mergeGroupName": "Hallway",
+            "mergeGroupId": "b-8ytx0r43-mxlc8edr"
+          },
+          {
+            "id": "b-nilydvgr-mxlc3zr4",
+            "type": "hallway",
+            "name": "Hallway",
+            "stairStart": false,
+            "stairEnd": false,
+            "stairDirection": "up",
+            "stairStartSide": "south",
+            "stairEndSide": "north",
+            "doors": [],
+            "windows": [],
+            "openWalls": [],
+            "addedWalls": [],
+            "x": 0,
+            "y": 0.5,
+            "width": 1,
+            "height": 0.5,
+            "mergeGroupName": "Hallway",
+            "mergeGroupId": "b-8ytx0r43-mxlc8edr"
+          }
+        ]
+      },
+      {
+        "id": "b-3bl3mov2-mxlc84y1",
+        "type": "hallway",
+        "name": "Hallway",
+        "col": 1,
+        "row": 5,
+        "spanCols": 1,
+        "spanRows": 1,
+        "doors": [],
+        "windows": [],
+        "stairStart": false,
+        "mergeGroupName": "Hallway",
+        "openWalls": [],
+        "addedWalls": [],
+        "mergeGroupId": "b-8ytx0r43-mxlc8edr"
+      },
+      {
+        "id": "b-ipiwfrs4-mxlca3bd",
+        "type": "blank",
+        "name": "Open Above",
+        "stairStart": false,
+        "stairEnd": false,
+        "stairDirection": "up",
+        "stairStartSide": "south",
+        "stairEndSide": "north",
+        "doors": [],
+        "windows": [],
+        "openWalls": [],
+        "addedWalls": [],
+        "col": 4,
+        "row": 4,
+        "spanCols": 1,
+        "spanRows": 1
+      },
+      {
+        "id": "b-g7u6f5n7-mxlcarap",
+        "type": "blank",
+        "name": "Roof",
+        "stairStart": false,
+        "stairEnd": false,
+        "stairDirection": "up",
+        "stairStartSide": "south",
+        "stairEndSide": "north",
+        "doors": [],
+        "windows": [],
+        "openWalls": [],
+        "addedWalls": [],
+        "col": 3,
+        "row": 4,
+        "spanCols": 1,
+        "spanRows": 1
+      },
+      {
+        "id": "b-9c5ydkt1-mxlcaur4",
+        "type": "blank",
+        "name": "Roof",
+        "stairStart": false,
+        "stairEnd": false,
+        "stairDirection": "up",
+        "stairStartSide": "south",
+        "stairEndSide": "north",
+        "doors": [],
+        "windows": [],
+        "openWalls": [],
+        "addedWalls": [],
+        "col": 5,
+        "row": 4,
+        "spanCols": 1,
+        "spanRows": 1,
+        "parts": [
+          {
+            "id": "b-jg171q2g-mxlcl135",
+            "type": "blank",
+            "name": "Roof · Left half",
+            "stairStart": false,
+            "stairEnd": false,
+            "stairDirection": "up",
+            "stairStartSide": "south",
+            "stairEndSide": "north",
+            "doors": [],
+            "windows": [],
+            "openWalls": [],
+            "addedWalls": [],
+            "x": 0,
+            "y": 0,
+            "width": 0.5,
+            "height": 1
+          },
+          {
+            "id": "b-sjmi8v65-mxlcl135",
+            "type": "blank",
+            "name": "Roof",
+            "stairStart": false,
+            "stairEnd": false,
+            "stairDirection": "up",
+            "stairStartSide": "south",
+            "stairEndSide": "north",
+            "doors": [],
+            "windows": [],
+            "openWalls": [],
+            "addedWalls": [],
+            "x": 0.5,
+            "y": 0,
+            "width": 0.25,
+            "height": 1
+          },
+          {
+            "id": "b-lqmeov2m-mxlclh76",
+            "type": "room",
+            "name": "Classroom 11 · 2F-23",
+            "stairStart": false,
+            "stairEnd": false,
+            "stairDirection": "up",
+            "stairStartSide": "south",
+            "stairEndSide": "north",
+            "doors": [],
+            "windows": [],
+            "openWalls": [],
+            "addedWalls": [],
+            "x": 0.75,
+            "y": 0,
+            "width": 0.25,
+            "height": 1,
+            "mergeGroupName": "Classroom 11 · 2F-23",
+            "mergeGroupId": "b-ixhhi4st-mxlbhazq"
+          }
+        ]
+      },
+      {
+        "id": "b-qis76m3k-mxkkw7le",
+        "type": "room",
+        "name": "Classroom 5 - 2F-07",
+        "stairStart": false,
+        "stairEnd": false,
+        "stairDirection": "up",
+        "stairStartSide": "south",
+        "stairEndSide": "north",
+        "doors": [
+          {
+            "side": "east",
+            "position": 0.2,
+            "width": 0.9
+          },
+          {
+            "side": "east",
+            "position": 0.8,
+            "width": 0.9
+          }
+        ],
+        "windows": [
+          {
+            "side": "west",
+            "position": 0.25,
+            "width": 2.5
+          },
+          {
+            "side": "west",
+            "position": 0.75,
+            "width": 2.5
+          }
+        ],
+        "openWalls": [],
+        "addedWalls": [],
+        "col": 0,
+        "row": 3,
+        "spanCols": 1,
+        "spanRows": 1
+      },
+      {
+        "id": "b-izzbxpk2-mxlar2qy",
+        "type": "office",
+        "name": "Registar's Office 2",
+        "stairStart": false,
+        "stairEnd": false,
+        "stairDirection": "up",
+        "stairStartSide": "south",
+        "stairEndSide": "north",
+        "doors": [],
+        "windows": [
+          {
+            "side": "south",
+            "position": 0.5,
+            "width": 3
+          },
+          {
+            "side": "north",
+            "position": 0.2,
+            "width": 3
+          }
+        ],
+        "openWalls": [],
+        "addedWalls": [],
+        "mergeGroupName": "Registar's Office 2",
+        "col": 3,
+        "row": 6,
+        "spanCols": 1,
+        "spanRows": 1,
+        "mergeGroupId": "b-xnn8k6w9-mxlar5xf"
+      },
+      {
+        "id": "b-mbtih5ur-mxldt63e",
+        "type": "blank",
+        "name": "",
+        "col": 2,
+        "row": 7,
+        "spanCols": 1,
+        "spanRows": 1,
+        "doors": [],
+        "windows": [],
+        "stairStart": false
+      },
+      {
+        "id": "b-two3jkw8-mxldt63e",
+        "type": "blank",
+        "name": "",
+        "col": 5,
+        "row": 7,
+        "spanCols": 1,
+        "spanRows": 1,
+        "doors": [],
+        "windows": [],
+        "stairStart": false
+      },
+      {
+        "id": "b-0bbid8g1-mxldt63e",
+        "type": "blank",
+        "name": "",
+        "col": 6,
+        "row": 7,
+        "spanCols": 1,
+        "spanRows": 1,
+        "doors": [],
+        "windows": [],
+        "stairStart": false
       }
     ]
   }

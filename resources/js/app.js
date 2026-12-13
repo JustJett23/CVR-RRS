@@ -216,7 +216,7 @@ chatbotForm?.addEventListener('submit', async (event) => {
 function startStudentFloorPlan() {
     if (!viewer || !mapStage) return;
 
-    setFloorPlanStatus('loading', 'Loading 2F + 3F model…');
+    setFloorPlanStatus('loading', 'Loading 2F through RD model…');
     showCveLoader('Preparing the interactive floor plan…');
     Promise.all([
         import('three'),
@@ -254,6 +254,12 @@ function startStudentFloorPlan() {
     let viewpointMode = '3d';
     const mapStageActions = document.querySelectorAll('[data-map-action]');
     const viewpointButton = document.querySelector('[data-map-action="viewpoint"]');
+    const floorPlanViewButtons = document.querySelectorAll('[data-floor-plan-view]');
+    const floorPlanViewLabel = document.querySelector('#map-floor-label');
+    const databaseFloorByPlan = { '2F': '1', '3F': '2', '4F': '3', RD: '4' };
+    let currentFloorView = 'all';
+    let loadedFloorPlans = [];
+    let renderFloorView = null;
 
     function renderRoomRows(rooms, floor) {
         if (!roomList) return;
@@ -401,6 +407,22 @@ function startStudentFloorPlan() {
         viewpointButton.dataset.tooltip = label;
     }
 
+    floorPlanViewButtons.forEach((button) => {
+        button.addEventListener('click', () => {
+            currentFloorView = button.dataset.floorPlanView || 'all';
+            floorPlanViewButtons.forEach((floorButton) => {
+                floorButton.setAttribute('aria-pressed', String(floorButton === button));
+            });
+            if (floorPlanViewLabel) {
+                floorPlanViewLabel.textContent = currentFloorView === 'all'
+                    ? 'STACKED · 2F–RD'
+                    : `FLOOR ${currentFloorView}`;
+            }
+            renderFloorView?.(currentFloorView);
+            loadFloorData(databaseFloorByPlan[currentFloorView] || '1');
+        });
+    });
+
     async function toggleFullscreen() {
         if (document.fullscreenElement) {
             await document.exitFullscreen();
@@ -442,51 +464,73 @@ function startStudentFloorPlan() {
     });
     updateViewpointLabel();
     const floorSources = [
-        { label: '2F', url: viewer.dataset.floorPlanJsonUrl, elevation: 0, floorOpacity: 1 },
-        { label: '3F', url: viewer.dataset.thirdFloorPlanJsonUrl, elevation: NPC_FLOOR_TO_FLOOR_HEIGHT, floorOpacity: 0.55 },
+        { label: '2F', url: viewer.dataset.floorPlanJsonUrl, elevation: 0 },
+        { label: '3F', url: viewer.dataset.thirdFloorPlanJsonUrl, elevation: NPC_FLOOR_TO_FLOOR_HEIGHT },
+        { label: '4F', url: viewer.dataset.fourthFloorPlanJsonUrl, elevation: NPC_FLOOR_TO_FLOOR_HEIGHT * 2 },
+        { label: 'RD', url: viewer.dataset.roofDeckPlanJsonUrl, elevation: NPC_FLOOR_TO_FLOOR_HEIGHT * 3 },
     ];
     Promise.all(floorSources.map(async (source) => {
+        if (!source.url) {
+            throw new Error('The ' + source.label + ' floor-plan URL is missing.');
+        }
         const response = await fetch(source.url, { headers: { Accept: 'application/json' } });
         if (!response.ok) {
             throw new Error('The ' + source.label + ' floor-plan data could not be loaded (HTTP ' + response.status + ').');
         }
         return { ...source, plan: await response.json() };
     })).then((plans) => {
-        modelRoot.clear();
-        const referenceFloor = plans.find(({ label }) => label === '2F')?.plan.floor || plans[0].plan.floor;
-        const floorGroups = plans.map(({ label, elevation, floorOpacity, plan }) => {
-            const floorGroup = createNpcFloor(THREE, plan.floor, plan.floorLabel || label, floorOpacity);
-            const xOffset = alignGridAxis(referenceFloor.colWidths, plan.floor.colWidths);
-            const zOffset = alignGridAxis(referenceFloor.rowHeights, plan.floor.rowHeights);
-            floorGroup.position.set(xOffset, elevation, zOffset);
-            modelRoot.add(floorGroup);
-            return floorGroup;
-        });
-        const box = new THREE.Box3().setFromObject(modelRoot);
-        if (box.isEmpty()) {
-            throw new Error('The 2F and 3F floor-plan data produced no visible geometry.');
-        }
-        const center = box.getCenter(new THREE.Vector3());
-        const size = box.getSize(new THREE.Vector3());
-        floorGroups.forEach((floorGroup) => floorGroup.position.sub(center));
-        modelRoot.scale.setScalar(6 / Math.max(size.x, size.y, size.z, 1));
-        const framedBox = new THREE.Box3().setFromObject(modelRoot);
-        const framedSphere = framedBox.getBoundingSphere(new THREE.Sphere());
-        cameraTarget.set(0, 0, 0);
-        cameraDistance = Math.max(framedSphere.radius * 3.8, 8);
-        camera.position.copy(cameraDirection).multiplyScalar(cameraDistance).add(cameraTarget);
-        camera.near = Math.max(0.01, cameraDistance / 100);
-        camera.far = cameraDistance * 100;
-        camera.updateProjectionMatrix();
-        const meshCount = floorGroups.reduce((count, floorGroup) => count + floorGroup.children.length, 0);
-        setFloorPlanStatus('loaded', '3D model loaded · 2F + 3F · ' + meshCount + ' pieces');
+        loadedFloorPlans = plans;
+        renderFloorView = (view) => {
+            modelRoot.traverse((object) => {
+                object.geometry?.dispose();
+                if (Array.isArray(object.material)) {
+                    object.material.forEach((material) => material.dispose());
+                } else {
+                    object.material?.dispose();
+                }
+            });
+            modelRoot.clear();
+
+            const visiblePlans = view === 'all' ? loadedFloorPlans : loadedFloorPlans.filter(({ label }) => label === view);
+            const referenceFloor = loadedFloorPlans.find(({ label }) => label === '2F')?.plan.floor || loadedFloorPlans[0].plan.floor;
+            const floorGroups = visiblePlans.map(({ label, elevation, plan }) => {
+                const floorGroup = createNpcFloor(THREE, plan.floor, plan.floorLabel || label, view === 'all' ? 0.52 : 1);
+                const xOffset = alignGridAxis(referenceFloor.colWidths, plan.floor.colWidths);
+                const zOffset = alignGridAxis(referenceFloor.rowHeights, plan.floor.rowHeights);
+                floorGroup.position.set(xOffset, elevation, zOffset);
+                modelRoot.add(floorGroup);
+                return floorGroup;
+            });
+            const box = new THREE.Box3().setFromObject(modelRoot);
+            if (box.isEmpty()) {
+                throw new Error('The ' + (view === 'all' ? '2F through RD' : view) + ' floor-plan data produced no visible geometry.');
+            }
+
+            const center = box.getCenter(new THREE.Vector3());
+            const size = box.getSize(new THREE.Vector3());
+            floorGroups.forEach((floorGroup) => floorGroup.position.sub(center));
+            modelRoot.scale.setScalar(6 / Math.max(size.x, size.y, size.z, 1));
+            const framedBox = new THREE.Box3().setFromObject(modelRoot);
+            const framedSphere = framedBox.getBoundingSphere(new THREE.Sphere());
+            cameraTarget.set(0, 0, 0);
+            cameraDistance = Math.max(framedSphere.radius * 3.8, 8);
+            camera.position.copy(cameraDirection).multiplyScalar(cameraDistance).add(cameraTarget);
+            camera.near = Math.max(0.01, cameraDistance / 100);
+            camera.far = cameraDistance * 100;
+            camera.updateProjectionMatrix();
+
+            const meshCount = floorGroups.reduce((count, floorGroup) => count + floorGroup.children.length, 0);
+            const displayedFloors = view === 'all' ? '2F + 3F + 4F + RD' : view;
+            setFloorPlanStatus('loaded', '3D model loaded · ' + displayedFloors + ' · ' + meshCount + ' pieces');
+        };
+        renderFloorView(currentFloorView);
     }).catch((error) => {
-        console.error('The NPC 2F and 3F floor plans could not be rendered.', error);
-        const message = error instanceof Error ? error.message : 'The NPC 2F and 3F floor plans could not be loaded.';
+        console.error('The NPC floor plans could not be rendered.', error);
+        const message = error instanceof Error ? error.message : 'The NPC floor plans could not be loaded.';
         setFloorPlanStatus('error', 'Model load failed · ' + message);
     }).finally(() => {
         hideCveLoader();
-        loadFloorData('1');
+        loadFloorData(databaseFloorByPlan[currentFloorView] || '1');
     });
     viewer.addEventListener('pointerdown', (event) => { dragging = true; lastPointer = { x: event.clientX, y: event.clientY }; viewer.setPointerCapture(event.pointerId); });
     viewer.addEventListener('pointermove', (event) => {
