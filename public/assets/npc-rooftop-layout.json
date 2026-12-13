@@ -1,0 +1,608 @@
+{
+  "schemaVersion": 1,
+  "floor": "RD",
+  "columns": [
+    "A",
+    "B",
+    "C",
+    "D",
+    "E",
+    "F",
+    "G",
+    "H",
+    "I",
+    "J",
+    "K",
+    "L",
+    "M"
+  ],
+  "rows": [
+    "9",
+    "8",
+    "7",
+    "6",
+    "5",
+    "4",
+    "3",
+    "2",
+    "1"
+  ],
+  "colWidths": [
+    5.5,
+    7,
+    5.5,
+    6.667,
+    6.667,
+    6.667,
+    5.5,
+    7,
+    5.5,
+    5.5,
+    5.5,
+    5.5
+  ],
+  "rowHeights": [
+    9,
+    9,
+    9,
+    9,
+    9,
+    7.2,
+    6.8,
+    1.5
+  ],
+  "blocks": [
+    {
+      "type": "blank",
+      "name": "",
+      "col": 1,
+      "row": 5,
+      "spanCols": 1,
+      "spanRows": 1
+    },
+    {
+      "type": "blank",
+      "name": "",
+      "col": 2,
+      "row": 7,
+      "spanCols": 1,
+      "spanRows": 1
+    },
+    {
+      "type": "blank",
+      "name": "",
+      "col": 2,
+      "row": 5,
+      "spanCols": 1,
+      "spanRows": 1
+    },
+    {
+      "type": "blank",
+      "name": "",
+      "col": 2,
+      "row": 6,
+      "spanCols": 1,
+      "spanRows": 1
+    },
+    {
+      "type": "blank",
+      "name": "Open Space for Special Events & Activities",
+      "col": 3,
+      "row": 6,
+      "spanCols": 3,
+      "spanRows": 1
+    },
+    {
+      "type": "blank",
+      "name": "Volleyball/Badminton Court",
+      "col": 1,
+      "row": 2,
+      "spanCols": 3,
+      "spanRows": 3
+    },
+    {
+      "type": "hallway",
+      "name": "Hallway 1",
+      "col": 2,
+      "row": 1,
+      "spanCols": 1,
+      "spanRows": 1
+    },
+    {
+      "type": "blank",
+      "name": "Storage 7",
+      "col": 3,
+      "row": 1,
+      "spanCols": 1,
+      "spanRows": 1
+    },
+    {
+      "type": "blank",
+      "name": "",
+      "col": 1,
+      "row": 0,
+      "spanCols": 1,
+      "spanRows": 1
+    },
+    {
+      "type": "blank",
+      "name": "",
+      "col": 3,
+      "row": 0,
+      "spanCols": 1,
+      "spanRows": 1
+    },
+    {
+      "type": "blank",
+      "name": "EXISTING 6.0HP ACU",
+      "col": 5,
+      "row": 0,
+      "spanCols": 3,
+      "spanRows": 1
+    },
+    {
+      "type": "stairs",
+      "name": "",
+      "col": 8,
+      "row": 0,
+      "spanCols": 1,
+      "spanRows": 1
+    },
+    {
+      "type": "blank",
+      "name": "7.5TR ACU (ADDITIONAL)",
+      "col": 4,
+      "row": 0,
+      "spanCols": 1,
+      "spanRows": 3
+    },
+    {
+      "type": "blank",
+      "name": "7.5TR ACU (ADDITIONAL)",
+      "col": 8,
+      "row": 1,
+      "spanCols": 1,
+      "spanRows": 2
+    },
+    {
+      "type": "blank",
+      "name": "",
+      "col": 5,
+      "row": 2,
+      "spanCols": 3,
+      "spanRows": 1
+    },
+    {
+      "type": "blank",
+      "name": "OPEN TO BELOW",
+      "col": 5,
+      "row": 1,
+      "spanCols": 3,
+      "spanRows": 1
+    },
+    {
+      "type": "blank",
+      "name": "OPEN TO BELOW",
+      "col": 4,
+      "row": 3,
+      "spanCols": 3,
+      "spanRows": 2
+    },
+    {
+      "type": "blank",
+      "name": "",
+      "col": 5,
+      "row": 5,
+      "spanCols": 1,
+      "spanRows": 1
+    },
+    {
+      "type": "blank",
+      "name": "Open Space For Special Events & Activities",
+      "col": 7,
+      "row": 3,
+      "spanCols": 2,
+      "spanRows": 2
+    },
+    {
+      "type": "blank",
+      "name": "Mechanical Area",
+      "col": 9,
+      "row": 3,
+      "spanCols": 1,
+      "spanRows": 1
+    },
+    {
+      "type": "blank",
+      "name": "Storage 5",
+      "col": 9,
+      "row": 4,
+      "spanCols": 1,
+      "spanRows": 1
+    },
+    {
+      "type": "stairs",
+      "name": "Stairs",
+      "col": 3,
+      "row": 5,
+      "spanCols": 1,
+      "spanRows": 1
+    },
+    {
+      "type": "stairs",
+      "name": "",
+      "col": 7,
+      "row": 5,
+      "spanCols": 1,
+      "spanRows": 1
+    },
+    {
+      "type": "blank",
+      "name": "",
+      "col": 0,
+      "row": 0,
+      "spanCols": 1,
+      "spanRows": 1
+    },
+    {
+      "type": "blank",
+      "name": "",
+      "col": 2,
+      "row": 0,
+      "spanCols": 1,
+      "spanRows": 1
+    },
+    {
+      "type": "blank",
+      "name": "",
+      "col": 9,
+      "row": 0,
+      "spanCols": 1,
+      "spanRows": 1
+    },
+    {
+      "type": "blank",
+      "name": "",
+      "col": 10,
+      "row": 0,
+      "spanCols": 1,
+      "spanRows": 1
+    },
+    {
+      "type": "blank",
+      "name": "",
+      "col": 11,
+      "row": 0,
+      "spanCols": 1,
+      "spanRows": 1
+    },
+    {
+      "type": "blank",
+      "name": "",
+      "col": 0,
+      "row": 1,
+      "spanCols": 1,
+      "spanRows": 1
+    },
+    {
+      "type": "blank",
+      "name": "",
+      "col": 1,
+      "row": 1,
+      "spanCols": 1,
+      "spanRows": 1
+    },
+    {
+      "type": "blank",
+      "name": "",
+      "col": 9,
+      "row": 1,
+      "spanCols": 1,
+      "spanRows": 1
+    },
+    {
+      "type": "blank",
+      "name": "",
+      "col": 10,
+      "row": 1,
+      "spanCols": 1,
+      "spanRows": 1
+    },
+    {
+      "type": "blank",
+      "name": "",
+      "col": 11,
+      "row": 1,
+      "spanCols": 1,
+      "spanRows": 1
+    },
+    {
+      "type": "blank",
+      "name": "",
+      "col": 0,
+      "row": 2,
+      "spanCols": 1,
+      "spanRows": 1
+    },
+    {
+      "type": "blank",
+      "name": "",
+      "col": 9,
+      "row": 2,
+      "spanCols": 1,
+      "spanRows": 1
+    },
+    {
+      "type": "blank",
+      "name": "",
+      "col": 10,
+      "row": 2,
+      "spanCols": 1,
+      "spanRows": 1
+    },
+    {
+      "type": "blank",
+      "name": "",
+      "col": 11,
+      "row": 2,
+      "spanCols": 1,
+      "spanRows": 1
+    },
+    {
+      "type": "blank",
+      "name": "",
+      "col": 0,
+      "row": 3,
+      "spanCols": 1,
+      "spanRows": 1
+    },
+    {
+      "type": "blank",
+      "name": "",
+      "col": 10,
+      "row": 3,
+      "spanCols": 1,
+      "spanRows": 1
+    },
+    {
+      "type": "blank",
+      "name": "",
+      "col": 11,
+      "row": 3,
+      "spanCols": 1,
+      "spanRows": 1
+    },
+    {
+      "type": "blank",
+      "name": "",
+      "col": 0,
+      "row": 4,
+      "spanCols": 1,
+      "spanRows": 1
+    },
+    {
+      "type": "blank",
+      "name": "",
+      "col": 10,
+      "row": 4,
+      "spanCols": 1,
+      "spanRows": 1
+    },
+    {
+      "type": "blank",
+      "name": "",
+      "col": 11,
+      "row": 4,
+      "spanCols": 1,
+      "spanRows": 1
+    },
+    {
+      "type": "blank",
+      "name": "",
+      "col": 0,
+      "row": 5,
+      "spanCols": 1,
+      "spanRows": 1
+    },
+    {
+      "type": "blank",
+      "name": "",
+      "col": 4,
+      "row": 5,
+      "spanCols": 1,
+      "spanRows": 1
+    },
+    {
+      "type": "blank",
+      "name": "",
+      "col": 6,
+      "row": 5,
+      "spanCols": 1,
+      "spanRows": 1
+    },
+    {
+      "type": "blank",
+      "name": "",
+      "col": 8,
+      "row": 5,
+      "spanCols": 1,
+      "spanRows": 1
+    },
+    {
+      "type": "blank",
+      "name": "",
+      "col": 9,
+      "row": 5,
+      "spanCols": 1,
+      "spanRows": 1
+    },
+    {
+      "type": "blank",
+      "name": "",
+      "col": 10,
+      "row": 5,
+      "spanCols": 1,
+      "spanRows": 1
+    },
+    {
+      "type": "blank",
+      "name": "",
+      "col": 11,
+      "row": 5,
+      "spanCols": 1,
+      "spanRows": 1
+    },
+    {
+      "type": "blank",
+      "name": "",
+      "col": 0,
+      "row": 6,
+      "spanCols": 1,
+      "spanRows": 1
+    },
+    {
+      "type": "blank",
+      "name": "",
+      "col": 1,
+      "row": 6,
+      "spanCols": 1,
+      "spanRows": 1
+    },
+    {
+      "type": "blank",
+      "name": "",
+      "col": 6,
+      "row": 6,
+      "spanCols": 1,
+      "spanRows": 1
+    },
+    {
+      "type": "blank",
+      "name": "",
+      "col": 7,
+      "row": 6,
+      "spanCols": 1,
+      "spanRows": 1
+    },
+    {
+      "type": "blank",
+      "name": "",
+      "col": 8,
+      "row": 6,
+      "spanCols": 1,
+      "spanRows": 1
+    },
+    {
+      "type": "blank",
+      "name": "",
+      "col": 9,
+      "row": 6,
+      "spanCols": 1,
+      "spanRows": 1
+    },
+    {
+      "type": "blank",
+      "name": "",
+      "col": 10,
+      "row": 6,
+      "spanCols": 1,
+      "spanRows": 1
+    },
+    {
+      "type": "blank",
+      "name": "",
+      "col": 11,
+      "row": 6,
+      "spanCols": 1,
+      "spanRows": 1
+    },
+    {
+      "type": "blank",
+      "name": "",
+      "col": 0,
+      "row": 7,
+      "spanCols": 1,
+      "spanRows": 1
+    },
+    {
+      "type": "blank",
+      "name": "",
+      "col": 1,
+      "row": 7,
+      "spanCols": 1,
+      "spanRows": 1
+    },
+    {
+      "type": "blank",
+      "name": "",
+      "col": 3,
+      "row": 7,
+      "spanCols": 1,
+      "spanRows": 1
+    },
+    {
+      "type": "blank",
+      "name": "",
+      "col": 4,
+      "row": 7,
+      "spanCols": 1,
+      "spanRows": 1
+    },
+    {
+      "type": "blank",
+      "name": "",
+      "col": 5,
+      "row": 7,
+      "spanCols": 1,
+      "spanRows": 1
+    },
+    {
+      "type": "blank",
+      "name": "",
+      "col": 6,
+      "row": 7,
+      "spanCols": 1,
+      "spanRows": 1
+    },
+    {
+      "type": "blank",
+      "name": "",
+      "col": 7,
+      "row": 7,
+      "spanCols": 1,
+      "spanRows": 1
+    },
+    {
+      "type": "blank",
+      "name": "",
+      "col": 8,
+      "row": 7,
+      "spanCols": 1,
+      "spanRows": 1
+    },
+    {
+      "type": "blank",
+      "name": "",
+      "col": 9,
+      "row": 7,
+      "spanCols": 1,
+      "spanRows": 1
+    },
+    {
+      "type": "blank",
+      "name": "",
+      "col": 10,
+      "row": 7,
+      "spanCols": 1,
+      "spanRows": 1
+    },
+    {
+      "type": "blank",
+      "name": "",
+      "col": 11,
+      "row": 7,
+      "spanCols": 1,
+      "spanRows": 1
+    }
+  ]
+}

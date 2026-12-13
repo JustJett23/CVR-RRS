@@ -32,7 +32,7 @@
                         asset('assets/NPC_Floor_roof.glb'),
                     ]);
                 @endphp
-                <div id="floor-plan" data-floor-models="{{ $floorModels }}" data-draco-url="{{ asset('assets/draco/') }}" data-floor-data-endpoint="{{ route('dashboard.floor-plan-data') }}" aria-label="Interactive 3D Navotas Polytechnic College building model. Hover a floor to highlight it, click a floor to inspect it, and drag to rotate." role="application" tabindex="0"></div>
+                <div id="floor-plan" data-floor-models="{{ $floorModels }}" data-rooftop-layout-url="{{ asset('assets/npc-rooftop-layout.json') }}" data-draco-url="{{ asset('assets/draco/') }}" data-floor-data-endpoint="{{ route('dashboard.floor-plan-data') }}" aria-label="Interactive 3D Navotas Polytechnic College building model. Hover a floor to highlight it, click a floor to inspect it, and drag to rotate." role="application" tabindex="0"></div>
                 <button type="button" class="floor-back-button" id="floor-back" hidden>← Back to all floors</button>
                 <div class="map-tooltip" id="map-tooltip" role="status" aria-live="polite" hidden></div>
                 <div class="map-controls" aria-label="Floor plan view controls">

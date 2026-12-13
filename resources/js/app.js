@@ -7,6 +7,7 @@ import {
     setStudentIdScannerStatus,
 } from './student-id-scanner.js';
 import { qrCodeSvg } from './qr-code.js';
+import { createRooftopFloor } from './rooftop-floor.js';
 
 async function parseJsonResponse(response, { allowAuthenticationErrors = false } = {}) {
     const body = await response.text();
@@ -459,9 +460,35 @@ function startStudentFloorPlan() {
         });
     });
     updateViewpointLabel();
-    Promise.all(floorModels.map((url) => loader.loadAsync(url))).then((assets) => {
+    const rooftopLayoutPromise = fetch(viewer.dataset.rooftopLayoutUrl, {
+        headers: { Accept: 'application/json' },
+    }).then(async (response) => {
+        if (!response.ok) {
+            throw new Error(`Rooftop layout request failed with status ${response.status}.`);
+        }
+
+        return response.json();
+    }).catch((error) => {
+        console.warn('The rooftop layout could not be loaded; using the existing roof model.', error);
+        return null;
+    });
+    Promise.all([
+        Promise.all(floorModels.map((url) => loader.loadAsync(url))),
+        rooftopLayoutPromise,
+    ]).then(([assets, rooftopLayout]) => {
         modelRoot.clear();
-        floorGroups = assets.map((asset) => asset.scene);
+        const roofAsset = assets[assets.length - 1];
+        let roofGroup = roofAsset.scene;
+        if (rooftopLayout) {
+            try {
+                const roofBounds = new THREE.Box3().setFromObject(roofAsset.scene);
+                roofGroup = createRooftopFloor(THREE, rooftopLayout, roofBounds);
+            } catch (error) {
+                console.warn('The rooftop model could not be created; using the existing roof model.', error);
+            }
+        }
+        floorGroups = assets.slice(0, -1).map((asset) => asset.scene);
+        floorGroups.push(roofGroup);
         floorGroups.forEach((group) => modelRoot.add(group));
         const box = new THREE.Box3().setFromObject(modelRoot);
         const center = box.getCenter(new THREE.Vector3());
