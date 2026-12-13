@@ -35,6 +35,39 @@ function routeWithRecordId(routeTemplate, recordId) {
     return routeTemplate.replace('__record__', encodeURIComponent(String(recordId)));
 }
 
+function gridLinePositions(intervals) {
+    return intervals.reduce((positions, interval) => {
+        positions.push(positions[positions.length - 1] + Number(interval || 0));
+        return positions;
+    }, [0]);
+}
+
+function alignGridAxis(referenceIntervals, floorIntervals) {
+    const referenceLines = gridLinePositions(referenceIntervals);
+    const floorLines = gridLinePositions(floorIntervals);
+    const sharedLineCount = Math.min(referenceLines.length, floorLines.length);
+    let bestOffset = 0;
+    let bestMatchCount = -1;
+
+    for (let anchor = 0; anchor < sharedLineCount; anchor += 1) {
+        const offset = referenceLines[anchor] - floorLines[anchor];
+        let matchCount = 0;
+
+        for (let line = 0; line < sharedLineCount; line += 1) {
+            if (Math.abs(referenceLines[line] - (floorLines[line] + offset)) < 0.01) {
+                matchCount += 1;
+            }
+        }
+
+        if (matchCount > bestMatchCount) {
+            bestOffset = offset;
+            bestMatchCount = matchCount;
+        }
+    }
+
+    return bestOffset;
+}
+
 const viewer = document.querySelector('#floor-plan');
 const mapStage = document.querySelector('#map-stage');
 const floorPlanStatus = document.querySelector('#floor-plan-status');
@@ -420,13 +453,12 @@ function startStudentFloorPlan() {
         return { ...source, plan: await response.json() };
     })).then((plans) => {
         modelRoot.clear();
-        const maxWidth = Math.max(...plans.map(({ plan }) => plan.floor.colWidths.reduce((total, width) => total + Number(width || 0), 0)));
-        const maxDepth = Math.max(...plans.map(({ plan }) => plan.floor.rowHeights.reduce((total, depth) => total + Number(depth || 0), 0)));
+        const referenceFloor = plans.find(({ label }) => label === '2F')?.plan.floor || plans[0].plan.floor;
         const floorGroups = plans.map(({ label, elevation, floorOpacity, plan }) => {
             const floorGroup = createNpcFloor(THREE, plan.floor, plan.floorLabel || label, floorOpacity);
-            const width = plan.floor.colWidths.reduce((total, value) => total + Number(value || 0), 0);
-            const depth = plan.floor.rowHeights.reduce((total, value) => total + Number(value || 0), 0);
-            floorGroup.position.set((maxWidth - width) / 2, elevation, (maxDepth - depth) / 2);
+            const xOffset = alignGridAxis(referenceFloor.colWidths, plan.floor.colWidths);
+            const zOffset = alignGridAxis(referenceFloor.rowHeights, plan.floor.rowHeights);
+            floorGroup.position.set(xOffset, elevation, zOffset);
             modelRoot.add(floorGroup);
             return floorGroup;
         });
