@@ -5,9 +5,6 @@ const WINDOW_SILL_HEIGHT = 0.9;
 const WINDOW_HEIGHT = 1.2;
 const STAIR_TOTAL_RISE = 2.7;
 const STAIR_TREAD_DEPTH = 0.3;
-const FLOOR_STACK_GAP = 0.2;
-
-export const NPC_FLOOR_TO_FLOOR_HEIGHT = WALL_HEIGHT + FLOOR_STACK_GAP;
 
 const FLOOR_COLORS = {
     room: '#e4eefb',
@@ -84,15 +81,11 @@ function isStairRegion(region) {
         || /\bstair(?:s|case)?\b/i.test(String(block.name || ''));
 }
 
-function createMaterials(THREE, floorOpacity = 1) {
-    const transparent = floorOpacity < 1;
+function createMaterials(THREE) {
     const floorMaterial = (color) => new THREE.MeshStandardMaterial({
         color,
         roughness: 0.92,
         side: THREE.DoubleSide,
-        transparent,
-        opacity: floorOpacity,
-        depthWrite: !transparent,
     });
     const floor = Object.fromEntries(Object.entries(FLOOR_COLORS).map(([type, color]) => [
         type,
@@ -108,62 +101,36 @@ function createMaterials(THREE, floorOpacity = 1) {
             color: '#ffffff',
             roughness: 0.9,
             side: THREE.DoubleSide,
-            transparent,
-            opacity: floorOpacity,
-            depthWrite: !transparent,
         }),
         stair: new THREE.MeshStandardMaterial({
             color: '#817894',
             roughness: 0.88,
-            transparent,
-            opacity: floorOpacity,
-            depthWrite: !transparent,
         }),
         door: new THREE.MeshStandardMaterial({
             color: '#936b50',
             roughness: 0.8,
             side: THREE.DoubleSide,
-            transparent,
-            opacity: floorOpacity,
-            depthWrite: !transparent,
         }),
         window: new THREE.MeshStandardMaterial({
             color: '#55aeca',
             transparent: true,
-            opacity: 0.48 * floorOpacity,
+            opacity: 0.48,
             depthWrite: false,
             side: THREE.DoubleSide,
         }),
-        frame: new THREE.MeshStandardMaterial({
-            color: '#f2f5f7',
-            roughness: 0.55,
-            side: THREE.DoubleSide,
-            transparent,
-            opacity: floorOpacity,
-            depthWrite: !transparent,
-        }),
-        basketballLine: new THREE.LineBasicMaterial({ color: '#8a5632', transparent, opacity: floorOpacity }),
-        volleyballLine: new THREE.LineBasicMaterial({ color: '#ffffff', transparent, opacity: floorOpacity }),
+        basketballLine: new THREE.LineBasicMaterial({ color: '#8a5632' }),
+        volleyballLine: new THREE.LineBasicMaterial({ color: '#ffffff' }),
         basketballSupport: new THREE.MeshStandardMaterial({
             color: '#515960',
             roughness: 0.82,
-            transparent,
-            opacity: floorOpacity,
-            depthWrite: !transparent,
         }),
         basketballBackboard: new THREE.MeshStandardMaterial({
             color: '#ffffff',
             roughness: 0.7,
-            transparent,
-            opacity: floorOpacity,
-            depthWrite: !transparent,
         }),
         basketballRim: new THREE.MeshStandardMaterial({
             color: '#d45b26',
             roughness: 0.72,
-            transparent,
-            opacity: floorOpacity,
-            depthWrite: !transparent,
         }),
     };
 }
@@ -733,41 +700,19 @@ function addWallSection(THREE, group, materials, wall, start, end, bottom, top) 
 
 function addDoor(THREE, group, materials, wall, opening) {
     const width = Math.max(0.12, opening.end - opening.start);
-    const panelWidth = Math.max(0.08, width - 0.08);
-    const panelHeight = DOOR_HEIGHT - 0.03;
     const panel = new THREE.Mesh(
         wall.orientation === 'horizontal'
-            ? new THREE.BoxGeometry(panelWidth, panelHeight, 0.045)
-            : new THREE.BoxGeometry(0.045, panelHeight, panelWidth),
+            ? new THREE.BoxGeometry(width, DOOR_HEIGHT, 0.045)
+            : new THREE.BoxGeometry(0.045, DOOR_HEIGHT, width),
         materials.door,
     );
     const alongCenter = wall.start + (opening.start + opening.end) / 2;
     if (wall.orientation === 'horizontal') {
-        panel.position.set(alongCenter, panelHeight / 2, wall.coordinate);
+        panel.position.set(alongCenter, DOOR_HEIGHT / 2, wall.coordinate);
     } else {
-        panel.position.set(wall.coordinate, panelHeight / 2, alongCenter);
+        panel.position.set(wall.coordinate, DOOR_HEIGHT / 2, alongCenter);
     }
     group.add(panel);
-
-    const frameWidth = 0.045;
-    const jambs = [
-        { along: opening.start + frameWidth / 2, bottom: 0, top: DOOR_HEIGHT },
-        { along: opening.end - frameWidth / 2, bottom: 0, top: DOOR_HEIGHT },
-    ];
-    jambs.forEach((jamb) => {
-        const frame = new THREE.Mesh(
-            wall.orientation === 'horizontal'
-                ? new THREE.BoxGeometry(frameWidth, DOOR_HEIGHT, 0.07)
-                : new THREE.BoxGeometry(0.07, DOOR_HEIGHT, frameWidth),
-            materials.frame,
-        );
-        if (wall.orientation === 'horizontal') {
-            frame.position.set(wall.start + jamb.along, DOOR_HEIGHT / 2, wall.coordinate);
-        } else {
-            frame.position.set(wall.coordinate, DOOR_HEIGHT / 2, wall.start + jamb.along);
-        }
-        group.add(frame);
-    });
 }
 
 function addWindow(THREE, group, materials, wall, opening) {
@@ -831,7 +776,7 @@ function createWall(THREE, group, materials, wall) {
     });
 }
 
-export function createNpcFloor(THREE, floor, floorLabel, floorOpacity = 1) {
+export function createNpcFloor(THREE, floor, floorLabel) {
     if (!floor || !Array.isArray(floor.blocks) || !Array.isArray(floor.colWidths) || !Array.isArray(floor.rowHeights)) {
         throw new Error('The ' + floorLabel + ' floor plan data is incomplete.');
     }
@@ -839,7 +784,7 @@ export function createNpcFloor(THREE, floor, floorLabel, floorOpacity = 1) {
     const group = new THREE.Group();
     group.name = 'NPC ' + floorLabel + ' floor plan';
     group.userData.floorLabel = floorLabel;
-    const materials = createMaterials(THREE, floorOpacity);
+    const materials = createMaterials(THREE);
     const regions = makeRegions(floor);
 
     regions.forEach((region) => {

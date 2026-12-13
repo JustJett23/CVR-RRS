@@ -35,39 +35,6 @@ function routeWithRecordId(routeTemplate, recordId) {
     return routeTemplate.replace('__record__', encodeURIComponent(String(recordId)));
 }
 
-function gridLinePositions(intervals) {
-    return intervals.reduce((positions, interval) => {
-        positions.push(positions[positions.length - 1] + Number(interval || 0));
-        return positions;
-    }, [0]);
-}
-
-function alignGridAxis(referenceIntervals, floorIntervals) {
-    const referenceLines = gridLinePositions(referenceIntervals);
-    const floorLines = gridLinePositions(floorIntervals);
-    const sharedLineCount = Math.min(referenceLines.length, floorLines.length);
-    let bestOffset = 0;
-    let bestMatchCount = -1;
-
-    for (let anchor = 0; anchor < sharedLineCount; anchor += 1) {
-        const offset = referenceLines[anchor] - floorLines[anchor];
-        let matchCount = 0;
-
-        for (let line = 0; line < sharedLineCount; line += 1) {
-            if (Math.abs(referenceLines[line] - (floorLines[line] + offset)) < 0.01) {
-                matchCount += 1;
-            }
-        }
-
-        if (matchCount > bestMatchCount) {
-            bestOffset = offset;
-            bestMatchCount = matchCount;
-        }
-    }
-
-    return bestOffset;
-}
-
 const viewer = document.querySelector('#floor-plan');
 const mapStage = document.querySelector('#map-stage');
 const floorPlanStatus = document.querySelector('#floor-plan-status');
@@ -216,17 +183,21 @@ chatbotForm?.addEventListener('submit', async (event) => {
 function startStudentFloorPlan() {
     if (!viewer || !mapStage) return;
 
-    setFloorPlanStatus('loading', 'Loading 2F through RD model…');
+    setFloorPlanStatus('loading', 'Loading the 2F model…');
     showCveLoader('Preparing the interactive floor plan…');
     Promise.all([
         import('three'),
         import('./npc-floor-plan.js'),
-    ]).then(([THREE, { createNpcFloor, NPC_FLOOR_TO_FLOOR_HEIGHT }]) => {
+    ]).then(([THREE, { createNpcFloor }]) => {
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color('#f0f8ff');
-    const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 1000);
+    scene.background = new THREE.Color('#f3f5f7');
+    const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 5000);
     const cameraTarget = new THREE.Vector3(0, 0, 0);
-    const cameraDirection = new THREE.Vector3(8, 7, 10).normalize();
+    const cameraDirection = new THREE.Vector3(
+        Math.sin(1) * Math.sin(Math.PI / 4),
+        Math.cos(1),
+        Math.sin(1) * Math.cos(Math.PI / 4),
+    ).normalize();
     let cameraDistance = 15;
     camera.position.copy(cameraDirection).multiplyScalar(cameraDistance).add(cameraTarget);
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
@@ -234,9 +205,10 @@ function startStudentFloorPlan() {
     renderer.setClearColor(0x000000, 0);
     viewer.replaceChildren(renderer.domElement);
     renderer.domElement.setAttribute('aria-hidden', 'true');
-    scene.add(new THREE.HemisphereLight(0xffffff, 0x4b687b, 1.6));
-    const keyLight = new THREE.DirectionalLight(0xffffff, 1.4);
-    keyLight.position.set(8, 12, 10);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x737b85, 2));
+    const keyLight = new THREE.DirectionalLight(0xffffff, 2.2);
+    keyLight.position.set(-35, 55, 40);
     scene.add(keyLight);
     const modelRoot = new THREE.Group();
     scene.add(modelRoot);
@@ -257,9 +229,10 @@ function startStudentFloorPlan() {
     const floorPlanViewButtons = document.querySelectorAll('[data-floor-plan-view]');
     const floorPlanViewLabel = document.querySelector('#map-floor-label');
     const databaseFloorByPlan = { '2F': '1', '3F': '2', '4F': '3', RD: '4' };
-    let currentFloorView = 'all';
+    let currentFloorView = '2F';
     let loadedFloorPlans = [];
     let renderFloorView = null;
+    let floorCameraDistance = cameraDistance;
 
     function renderRoomRows(rooms, floor) {
         if (!roomList) return;
@@ -381,8 +354,10 @@ function startStudentFloorPlan() {
     function render() {
         requestAnimationFrame(render);
         if (viewpointMode === '2d') {
-            camera.position.set(0, 16 / zoom, 0.01).add(cameraTarget);
+            camera.up.set(0, 0, -1);
+            camera.position.set(cameraTarget.x, cameraTarget.y + floorCameraDistance / zoom, cameraTarget.z + 0.01);
         } else {
+            camera.up.set(0, 1, 0);
             camera.position.copy(cameraDirection).multiplyScalar(cameraDistance / zoom).add(cameraTarget);
         }
         camera.lookAt(cameraTarget);
@@ -395,8 +370,10 @@ function startStudentFloorPlan() {
 
     function recenter() {
         modelRoot.rotation.set(0, 0, 0);
+        modelRoot.scale.setScalar(1);
         setZoom(1);
-        cameraTarget.set(0, 0, 0);
+        cameraTarget.set(0, 1.25, 0);
+        cameraDistance = floorCameraDistance;
     }
 
     function updateViewpointLabel() {
@@ -409,13 +386,13 @@ function startStudentFloorPlan() {
 
     floorPlanViewButtons.forEach((button) => {
         button.addEventListener('click', () => {
-            currentFloorView = button.dataset.floorPlanView || 'all';
+            currentFloorView = button.dataset.floorPlanView || '2F';
             floorPlanViewButtons.forEach((floorButton) => {
                 floorButton.setAttribute('aria-pressed', String(floorButton === button));
             });
             if (floorPlanViewLabel) {
-                floorPlanViewLabel.textContent = currentFloorView === 'all'
-                    ? 'STACKED · 2F–RD'
+                floorPlanViewLabel.textContent = currentFloorView === '2F'
+                    ? '2ND FLOOR · 2F'
                     : `FLOOR ${currentFloorView}`;
             }
             renderFloorView?.(currentFloorView);
@@ -452,6 +429,8 @@ function startStudentFloorPlan() {
                     if (viewpointMode === '2d') {
                         modelRoot.rotation.set(0, 0, 0);
                         setZoom(1);
+                    } else {
+                        camera.up.set(0, 1, 0);
                     }
                     updateViewpointLabel();
                     break;
@@ -464,10 +443,10 @@ function startStudentFloorPlan() {
     });
     updateViewpointLabel();
     const floorSources = [
-        { label: '2F', url: viewer.dataset.floorPlanJsonUrl, elevation: 0 },
-        { label: '3F', url: viewer.dataset.thirdFloorPlanJsonUrl, elevation: NPC_FLOOR_TO_FLOOR_HEIGHT },
-        { label: '4F', url: viewer.dataset.fourthFloorPlanJsonUrl, elevation: NPC_FLOOR_TO_FLOOR_HEIGHT * 2 },
-        { label: 'RD', url: viewer.dataset.roofDeckPlanJsonUrl, elevation: NPC_FLOOR_TO_FLOOR_HEIGHT * 3 },
+        { label: '2F', url: viewer.dataset.floorPlanJsonUrl },
+        { label: '3F', url: viewer.dataset.thirdFloorPlanJsonUrl },
+        { label: '4F', url: viewer.dataset.fourthFloorPlanJsonUrl },
+        { label: 'RD', url: viewer.dataset.roofDeckPlanJsonUrl },
     ];
     Promise.all(floorSources.map(async (source) => {
         if (!source.url) {
@@ -491,37 +470,32 @@ function startStudentFloorPlan() {
             });
             modelRoot.clear();
 
-            const visiblePlans = view === 'all' ? loadedFloorPlans : loadedFloorPlans.filter(({ label }) => label === view);
-            const referenceFloor = loadedFloorPlans.find(({ label }) => label === '2F')?.plan.floor || loadedFloorPlans[0].plan.floor;
-            const floorGroups = visiblePlans.map(({ label, elevation, plan }) => {
-                const floorGroup = createNpcFloor(THREE, plan.floor, plan.floorLabel || label, view === 'all' ? 0.52 : 1);
-                const xOffset = alignGridAxis(referenceFloor.colWidths, plan.floor.colWidths);
-                const zOffset = alignGridAxis(referenceFloor.rowHeights, plan.floor.rowHeights);
-                floorGroup.position.set(xOffset, elevation, zOffset);
-                modelRoot.add(floorGroup);
-                return floorGroup;
-            });
-            const box = new THREE.Box3().setFromObject(modelRoot);
-            if (box.isEmpty()) {
-                throw new Error('The ' + (view === 'all' ? '2F through RD' : view) + ' floor-plan data produced no visible geometry.');
+            const selectedPlan = loadedFloorPlans.find(({ label }) => label === view);
+            if (!selectedPlan) {
+                throw new Error('The ' + view + ' floor-plan data was not found.');
+            }
+            const { label, plan } = selectedPlan;
+            const width = plan.floor.colWidths.reduce((total, value) => total + Number(value || 0), 0);
+            const depth = plan.floor.rowHeights.reduce((total, value) => total + Number(value || 0), 0);
+            if (width <= 0 || depth <= 0) {
+                throw new Error('The ' + label + ' floor-plan grid dimensions are invalid.');
             }
 
-            const center = box.getCenter(new THREE.Vector3());
-            const size = box.getSize(new THREE.Vector3());
-            floorGroups.forEach((floorGroup) => floorGroup.position.sub(center));
-            modelRoot.scale.setScalar(6 / Math.max(size.x, size.y, size.z, 1));
-            const framedBox = new THREE.Box3().setFromObject(modelRoot);
-            const framedSphere = framedBox.getBoundingSphere(new THREE.Sphere());
-            cameraTarget.set(0, 0, 0);
-            cameraDistance = Math.max(framedSphere.radius * 3.8, 8);
+            modelRoot.rotation.set(0, 0, 0);
+            modelRoot.scale.setScalar(1);
+            const floorGroup = createNpcFloor(THREE, plan.floor, plan.floorLabel || label);
+            floorGroup.position.set(-width / 2, 0, -depth / 2);
+            modelRoot.add(floorGroup);
+            cameraTarget.set(0, 1.25, 0);
+            floorCameraDistance = Math.hypot(width, depth) * 1.45;
+            cameraDistance = floorCameraDistance;
+            setZoom(1);
             camera.position.copy(cameraDirection).multiplyScalar(cameraDistance).add(cameraTarget);
-            camera.near = Math.max(0.01, cameraDistance / 100);
-            camera.far = cameraDistance * 100;
+            camera.near = 0.1;
+            camera.far = Math.max(5000, cameraDistance * 8);
             camera.updateProjectionMatrix();
 
-            const meshCount = floorGroups.reduce((count, floorGroup) => count + floorGroup.children.length, 0);
-            const displayedFloors = view === 'all' ? '2F + 3F + 4F + RD' : view;
-            setFloorPlanStatus('loaded', '3D model loaded · ' + displayedFloors + ' · ' + meshCount + ' pieces');
+            setFloorPlanStatus('loaded', '3D model loaded · ' + label + ' · ' + floorGroup.children.length + ' pieces');
         };
         renderFloorView(currentFloorView);
     }).catch((error) => {

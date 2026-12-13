@@ -442,7 +442,7 @@ h2 { margin: 0; color: var(--ink); font-size: 17px; font-weight: 630; letter-spa
     .map-title-group h3 { font-size: 14px; }
     .map-title-group p { font-size: 10px; }
     .map-filters { display: grid; width: 100%; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 7px; }
-    .floor-plan-switcher { display: grid; grid-column: 1 / -1; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 4px; }
+    .floor-plan-switcher { display: grid; grid-column: 1 / -1; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 4px; }
     .floor-plan-switcher button { min-width: 0; min-height: 34px; font-size: 10px; }
     .select-wrap { min-width: 0; height: 44px; border-radius: 10px; }
     .select-wrap select { padding-left: 10px; font-size: 11px; }
