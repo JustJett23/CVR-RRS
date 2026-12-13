@@ -2018,3 +2018,6 @@ body:has(.user-management-page) .popover-kicker { font-size: 11px; letter-spacin
 .upcoming-share-button { width: fit-content; min-height: 25px; padding: 0; border: 0; background: transparent; color: var(--color-secondary); font-size: 9px; font-weight: 650; text-align: left; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
 .upcoming-share-button:hover { color: var(--color-primary); }
 .upcoming-share-button:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+
+#wayfinding-map[data-view-mode="3d"] .floor-plan-2d-view { display: none !important; }
+#wayfinding-map[data-view-mode="2d"] canvas { display: none !important; }

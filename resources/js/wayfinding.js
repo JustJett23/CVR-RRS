@@ -140,9 +140,7 @@ if (viewer) {
                 if (!portal) return;
                 destinationLinks[corridorIndex].push({
                     portal,
-                    destination: destination.center,
-                    cost: Math.hypot(corridor.center.x - portal.x, corridor.center.z - portal.z)
-                        + Math.hypot(destination.center.x - portal.x, destination.center.z - portal.z),
+                    cost: Math.hypot(corridor.center.x - portal.x, corridor.center.z - portal.z),
                 });
             });
         });
@@ -180,7 +178,7 @@ if (viewer) {
                         const edge = previous[indexPath[index]];
                         points.push(edge.portal, corridors[indexPath[index]].center);
                     }
-                    points.push(destinationLink.portal, destinationLink.destination);
+                    points.push(destinationLink.portal);
                     bestRoute = { cost, points, entrance: entrance.label };
                 }
 
@@ -393,7 +391,9 @@ if (viewer) {
             modelRoot.add(routeGroup);
             let svg = createNpcFloor2D(floor, viewer.dataset.planKey);
             svg.hidden = true;
+            svg.style.display = 'none';
             viewer.append(svg);
+            viewer.dataset.viewMode = '3d';
             let svgRoute = null;
             let viewMode = '3d';
             let zoom = 1;
@@ -401,6 +401,20 @@ if (viewer) {
             let dragMode = 'pan';
             let lastPointer = null;
             let planOffset = { x: 0, y: 0 };
+
+            function setViewMode(mode) {
+                viewMode = mode === '2d' ? '2d' : '3d';
+                const isTwoDimensional = viewMode === '2d';
+                viewer.dataset.viewMode = viewMode;
+                renderer.domElement.hidden = isTwoDimensional;
+                renderer.domElement.style.display = isTwoDimensional ? 'none' : 'block';
+                svg.hidden = !isTwoDimensional;
+                svg.style.display = isTwoDimensional ? 'block' : 'none';
+                viewButtons.forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.wayfindingView === viewMode)));
+                helpLabel.textContent = isTwoDimensional
+                    ? 'Drag to pan · Scroll to zoom · Switch to 3D to rotate the model'
+                    : 'Drag to pan · Right-drag to rotate · Scroll to zoom';
+            }
 
             function updateCamera() {
                 camera.position.set(
@@ -429,11 +443,31 @@ if (viewer) {
                 modelRoot.add(routeGroup);
                 const points = route.points.map((point) => new THREE.Vector3(point.x - totalWidth / 2, 0.12, point.z - totalDepth / 2));
                 if (points.length > 1) {
-                    const curve = new THREE.CatmullRomCurve3(points);
-                    routeGroup.add(new THREE.Mesh(
-                        new THREE.TubeGeometry(curve, Math.max(32, points.length * 12), 0.055, 7, false),
-                        new THREE.MeshBasicMaterial({ color: '#0b8091', transparent: true, opacity: 0.96, depthTest: false }),
-                    ));
+                    const routeMaterial = new THREE.MeshBasicMaterial({ color: '#0b8091', transparent: true, opacity: 0.96, depthTest: false });
+                    const routeRadius = 0.045;
+                    const up = new THREE.Vector3(0, 1, 0);
+
+                    for (let index = 1; index < points.length; index += 1) {
+                        const start = points[index - 1];
+                        const end = points[index];
+                        const direction = new THREE.Vector3().subVectors(end, start);
+                        const length = direction.length();
+                        if (length <= 0.001) continue;
+
+                        const segment = new THREE.Mesh(
+                            new THREE.CylinderGeometry(routeRadius, routeRadius, length, 7, 1),
+                            routeMaterial,
+                        );
+                        segment.position.copy(start).add(end).multiplyScalar(0.5);
+                        segment.quaternion.setFromUnitVectors(up, direction.normalize());
+                        routeGroup.add(segment);
+                    }
+
+                    points.slice(1, -1).forEach((point) => {
+                        const corner = new THREE.Mesh(new THREE.SphereGeometry(routeRadius, 8, 8), routeMaterial);
+                        corner.position.copy(point);
+                        routeGroup.add(corner);
+                    });
                 }
                 const startMarker = new THREE.Mesh(
                     new THREE.SphereGeometry(0.14, 16, 12),
@@ -463,15 +497,7 @@ if (viewer) {
                 renderer.render(scene, camera);
             }
 
-            viewButtons.forEach((button) => button.addEventListener('click', () => {
-                viewMode = button.dataset.wayfindingView || '3d';
-                viewButtons.forEach((viewButton) => viewButton.setAttribute('aria-pressed', String(viewButton === button)));
-                renderer.domElement.hidden = viewMode === '2d';
-                svg.hidden = viewMode !== '2d';
-                helpLabel.textContent = viewMode === '2d'
-                    ? 'Drag to pan · Scroll to zoom · Switch to 3D to rotate the model'
-                    : 'Drag to pan · Right-drag to rotate · Scroll to zoom';
-            }));
+            viewButtons.forEach((button) => button.addEventListener('click', () => setViewMode(button.dataset.wayfindingView)));
 
             entranceSelect.addEventListener('change', () => {
                 const route = routes.get(entranceSelect.value);
