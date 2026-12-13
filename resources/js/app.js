@@ -410,7 +410,7 @@ function startStudentFloorPlan() {
     updateViewpointLabel();
     const floorSources = [
         { label: '2F', url: viewer.dataset.floorPlanJsonUrl, elevation: 0, floorOpacity: 1 },
-        { label: '3F', url: viewer.dataset.floorPlan3fJsonUrl, elevation: NPC_FLOOR_TO_FLOOR_HEIGHT, floorOpacity: 0.55 },
+        { label: '3F', url: viewer.dataset.thirdFloorPlanJsonUrl, elevation: NPC_FLOOR_TO_FLOOR_HEIGHT, floorOpacity: 0.55 },
     ];
     Promise.all(floorSources.map(async (source) => {
         const response = await fetch(source.url, { headers: { Accept: 'application/json' } });

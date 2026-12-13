@@ -23,7 +23,7 @@
             <div class="map-stage" id="map-stage">
                 <div class="map-caption"><span class="map-caption-kicker">NPC · MAIN BUILDING · LIVE DATA</span><span class="map-caption-floor" id="map-floor-label">FLOORS 2F + 3F</span></div>
                 <div class="map-model-status" id="floor-plan-status" data-state="loading" role="status" aria-live="polite">Loading 2F + 3F model…</div>
-                <div id="floor-plan" data-floor-plan-json-url="{{ asset('assets/npc-floor-plan-2f.json') }}" data-floor-plan-3f-json-url="{{ asset('assets/npc-floor-plan-3f.json') }}" data-floor-data-endpoint="{{ route('dashboard.floor-plan-data') }}" aria-label="Interactive stacked 3D model of the NPC second and third floors. Drag to rotate and scroll to zoom." role="application" tabindex="0"></div>
+                <div id="floor-plan" data-floor-plan-json-url="{{ asset('assets/npc-floor-plan-2f.json') }}" data-third-floor-plan-json-url="{{ asset('assets/npc-floor-plan-3f.json') }}" data-floor-data-endpoint="{{ route('dashboard.floor-plan-data') }}" aria-label="Interactive stacked 3D model of the NPC second and third floors. Drag to rotate and scroll to zoom." role="application" tabindex="0"></div>
                 <div class="map-tooltip" id="map-tooltip" role="status" aria-live="polite" hidden></div>
                 <div class="map-controls" aria-label="Floor plan view controls">
                     <x-map-control action="zoom-in" label="Zoom in" icon="plus" />
