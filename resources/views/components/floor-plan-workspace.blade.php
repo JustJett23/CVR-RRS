@@ -62,7 +62,10 @@
                 <h3 id="detail-room-name"></h3>
                 <div class="detail-status" id="detail-status"></div>
                 <dl class="room-facts"><div><dt>Capacity</dt><dd id="detail-capacity"></dd></div><div><dt>Equipment</dt><dd id="detail-equipment"></dd></div><div><dt>Next availability</dt><dd id="detail-next"></dd></div></dl>
-                <a class="secondary-button" href="{{ route('reservations') }}">Review reservation steps</a>
+                <div class="selection-actions">
+                    <a class="secondary-button" href="{{ route('reservations') }}">Review reservation steps</a>
+                    <button class="secondary-button" type="button" id="detail-share-directions" hidden>Share directions</button>
+                </div>
             </section>
 
             <section class="side-panel availability-panel" aria-labelledby="availability-title" aria-busy="false">

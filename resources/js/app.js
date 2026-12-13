@@ -35,6 +35,36 @@ function routeWithRecordId(routeTemplate, recordId) {
     return routeTemplate.replace('__record__', encodeURIComponent(String(recordId)));
 }
 
+async function shareDirectionsLink(url, title, onCopied = () => {}) {
+    if (!url) return;
+
+    if (navigator.share) {
+        try {
+            await navigator.share({ title, text: 'Directions to an approved NPC room reservation.', url });
+            return;
+        } catch (error) {
+            if (error.name === 'AbortError') return;
+        }
+    }
+
+    try {
+        await navigator.clipboard.writeText(url);
+        onCopied();
+    } catch {
+        window.prompt('Copy this directions link to share it:', url);
+    }
+}
+
+function createShareDirectionsButton(url, title, className) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = className;
+    button.textContent = 'Share directions';
+    button.addEventListener('click', () => shareDirectionsLink(url, title));
+
+    return button;
+}
+
 const viewer = document.querySelector('#floor-plan');
 const mapStage = document.querySelector('#map-stage');
 const floorPlanStatus = document.querySelector('#floor-plan-status');
@@ -358,6 +388,9 @@ function startStudentFloorPlan() {
             const meta = document.createElement('small');
             meta.textContent = `${item.room} · ${starts.toLocaleDateString([], { month: 'short', day: 'numeric' })} · ${starts.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}–${ends.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
             details.append(title, meta);
+            if (item.status === 'approved' && item.directions_url) {
+                details.append(createShareDirectionsButton(item.directions_url, `${item.room} directions`, 'upcoming-share-button'));
+            }
             const state = document.createElement('span');
             state.className = `reservation-state ${item.status === 'pending' ? 'is-pending' : ''}`;
             state.textContent = item.status === 'pending' ? 'Pending' : 'Approved';
@@ -429,6 +462,12 @@ function startStudentFloorPlan() {
         document.querySelector('#detail-capacity').textContent = Number.isFinite(Number(room.capacity)) ? `${room.capacity} seats` : '—';
         document.querySelector('#detail-equipment').textContent = room.equipment || 'Not listed';
         document.querySelector('#detail-next').textContent = room.next || 'Not listed';
+        const directionsButton = document.querySelector('#detail-share-directions');
+        if (directionsButton) {
+            directionsButton.hidden = !room.directionsUrl;
+            directionsButton.dataset.shareUrl = room.directionsUrl || '';
+            directionsButton.dataset.roomTitle = `${room.id || 'Reserved room'} directions`;
+        }
         const statusElement = document.querySelector('#detail-status');
         const statusKey = Object.hasOwn(ROOM_STATUS_PRESENTATION, room.status) ? room.status : 'restricted';
         const presentation = ROOM_STATUS_PRESENTATION[statusKey];
@@ -470,6 +509,7 @@ function startStudentFloorPlan() {
             equipment: record?.equipment || 'No reservation record',
             next: record?.next || 'Not listed',
             status: selectedRoom.status,
+            directionsUrl: record?.directions_url || '',
         });
         updateNpcFloorRoomSelection(THREE, currentFloorGroup, selectedRoom.key, selectedRoom.status);
         statusHits.forEach((hit) => {
@@ -488,6 +528,11 @@ function startStudentFloorPlan() {
         selectedRoom = null;
         updateRoomSelection();
     }
+
+    document.querySelector('#detail-share-directions')?.addEventListener('click', (event) => {
+        const button = event.currentTarget;
+        shareDirectionsLink(button.dataset.shareUrl, button.dataset.roomTitle || 'NPC room directions');
+    });
 
     function roomAtPointer(event) {
         if (currentSceneMode !== 'floor' || !currentFloorGroup) return null;

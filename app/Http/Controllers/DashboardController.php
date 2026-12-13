@@ -9,6 +9,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\URL;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
@@ -138,7 +139,7 @@ class DashboardController extends Controller
     }
 
     /**
-     * @return array{id: string, name: string, type: ?string, capacity: int, equipment: string, status: string, next: string, floor: int}
+     * @return array{id: string, name: string, type: ?string, capacity: int, equipment: string, status: string, next: string, floor: int, directions_url: ?string}
      */
     private function roomAvailability(Room $room, Carbon $windowStart, Carbon $windowEnd, Carbon $now): array
     {
@@ -165,11 +166,12 @@ class DashboardController extends Controller
             'status' => $status,
             'next' => $reservation?->starts_at?->format('g:i A') ?? 'Available now',
             'floor' => $room->floor->number,
+            'directions_url' => $this->reservationDirectionsUrl($reservation, $now),
         ];
     }
 
     /**
-     * @return array<int, array{id: int, room: string, room_name: string, floor: int, title: string, starts_at: string, ends_at: string, status: string}>
+     * @return array<int, array{id: int, room: string, room_name: string, floor: int, title: string, starts_at: string, ends_at: string, status: string, directions_url: ?string}>
      */
     private function upcomingReservations(?int $floor, ?Carbon $rangeStart, ?Carbon $rangeEnd, bool $onlyFutureReservations): array
     {
@@ -194,7 +196,21 @@ class DashboardController extends Controller
                 'starts_at' => $reservation->starts_at->toIso8601String(),
                 'ends_at' => $reservation->ends_at->toIso8601String(),
                 'status' => $reservation->status,
+                'directions_url' => $this->reservationDirectionsUrl($reservation, now()),
             ])
             ->all();
+    }
+
+    private function reservationDirectionsUrl(?Reservation $reservation, Carbon $now): ?string
+    {
+        if ($reservation?->status !== 'approved' || $reservation->ends_at <= $now) {
+            return null;
+        }
+
+        return URL::temporarySignedRoute(
+            'reservations.directions',
+            $reservation->ends_at,
+            ['reservation' => $reservation->getKey()],
+        );
     }
 }

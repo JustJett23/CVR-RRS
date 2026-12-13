@@ -2010,3 +2010,11 @@ body:has(.user-management-page) .popover-kicker { font-size: 11px; letter-spacin
     .wayfinding-back { gap: 5px; padding: 0 7px; font-size: 10px; }
     .wayfinding-map-stage { min-height: 360px; }
 }
+
+.selection-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 9px; }
+.selection-actions .secondary-button { min-height: 34px; font-size: 10px; }
+.selection-actions button { cursor: pointer; }
+.selection-actions button[hidden] { display: none; }
+.upcoming-share-button { width: fit-content; min-height: 25px; padding: 0; border: 0; background: transparent; color: var(--color-secondary); font-size: 9px; font-weight: 650; text-align: left; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.upcoming-share-button:hover { color: var(--color-primary); }
+.upcoming-share-button:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
