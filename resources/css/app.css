@@ -243,11 +243,9 @@ h2 { margin: 0; color: var(--ink); font-size: 17px; font-weight: 630; letter-spa
 .floor-plan-switcher button:hover { background: #e8eeeb; color: var(--ink); }
 .floor-plan-switcher button[aria-pressed="true"] { border-color: rgba(84,119,146,.16); background: #fff; color: var(--blue); box-shadow: 0 1px 2px rgba(33,52,72,.08); }
 .floor-plan-switcher button:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
-.floor-plan-switcher button[data-floor-plan-view="outside"] { min-width: 86px; }
 .select-status[hidden], .map-legend[hidden], .map-data-note[hidden], .map-control[hidden] { display: none; }
 
 .map-stage { position: relative; height: clamp(310px, 33vw, 430px); overflow: hidden; isolation: isolate; background: #edf1ea; }
-.map-stage[data-view-mode="outside"] { height: clamp(520px, 72vh, 760px); background: #87c7e3; }
 .map-model-status { position: absolute; z-index: 3; top: 42px; left: 12px; max-width: calc(100% - 84px); padding: 7px 10px; border: 1px solid #9caebb; border-radius: 5px; background: rgba(255,255,255,.96); color: #263f50; font-size: 10px; font-weight: 700; line-height: 1.35; box-shadow: 0 2px 9px rgba(28,47,58,.12); }
 .map-model-status[data-state="loaded"] { border-color: #79a98b; color: #245a3b; }
 .map-model-status[data-state="error"] { border-color: #c75a57; background: #fff8f7; color: #8b2f2c; }
@@ -475,12 +473,10 @@ h2 { margin: 0; color: var(--ink); font-size: 17px; font-weight: 630; letter-spa
     .map-filters { display: grid; width: 100%; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 7px; }
     .floor-plan-switcher { display: grid; grid-column: 1 / -1; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 4px; }
     .floor-plan-switcher button { min-width: 0; min-height: 34px; font-size: 10px; }
-    .floor-plan-switcher button[data-floor-plan-view="outside"] { grid-column: span 2; justify-self: center; width: 100%; min-width: 0; font-size: 9px; }
     .select-wrap { min-width: 0; height: 44px; border-radius: 10px; }
     .select-wrap select { padding-left: 10px; font-size: 11px; }
     .select-status { grid-column: 1 / -1; min-width: 0; }
     .map-stage { height: 340px; }
-    .map-stage[data-view-mode="outside"] { height: clamp(440px, 64vh, 640px); }
     .map-caption { top: 12px; left: 12px; gap: 6px; }
     .map-caption-kicker { font-size: 8px; }
     .map-caption-floor { font-size: 8px; }

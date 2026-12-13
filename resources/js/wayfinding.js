@@ -380,10 +380,10 @@ if (viewer) {
     async function start() {
         try {
             const floorSources = [
-                { label: '2F', url: viewer.dataset.floor2fUrl },
-                { label: '3F', url: viewer.dataset.floor3fUrl },
-                { label: '4F', url: viewer.dataset.floor4fUrl },
-                { label: 'RD', url: viewer.dataset.floorRdUrl },
+                { label: '2F', url: viewer.getAttribute('data-floor-2f-url') },
+                { label: '3F', url: viewer.getAttribute('data-floor-3f-url') },
+                { label: '4F', url: viewer.getAttribute('data-floor-4f-url') },
+                { label: 'RD', url: viewer.getAttribute('data-floor-rd-url') },
             ];
             const loadedPlans = await Promise.all(floorSources.map(async ({ label, url }) => {
                 if (!url) throw new Error(`The ${label} floor-plan URL is missing.`);

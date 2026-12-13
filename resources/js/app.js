@@ -218,8 +218,7 @@ function startStudentFloorPlan() {
     Promise.all([
         import('three'),
         import('./npc-floor-plan.js'),
-        import('./npc-exterior.js'),
-    ]).then(([THREE, { createNpcFloor, createNpcFloor2D, ROOM_STATUS_PRESENTATION, updateNpcFloorRoomSelection }, { createNpcExterior }]) => {
+    ]).then(([THREE, { createNpcFloor, createNpcFloor2D, ROOM_STATUS_PRESENTATION, updateNpcFloorRoomSelection }]) => {
     const scene = new THREE.Scene();
     scene.background = new THREE.Color('#f3f5f7');
     const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 5000);
@@ -254,8 +253,6 @@ function startStudentFloorPlan() {
     scene.add(keyLight);
     const modelRoot = new THREE.Group();
     scene.add(modelRoot);
-    const exteriorRoot = createNpcExterior(THREE, viewer.dataset.npcSealUrl);
-    scene.add(exteriorRoot);
     const roomList = document.querySelector('#room-status-list');
     const endpoint = roomList?.dataset.endpoint;
     const upcomingList = document.querySelector('#upcoming-list');
@@ -276,16 +273,9 @@ function startStudentFloorPlan() {
     const viewpointButton = document.querySelector('[data-map-action="viewpoint"]');
     const floorPlanViewButtons = document.querySelectorAll('[data-floor-plan-view]');
     const floorPlanViewLabel = document.querySelector('#map-floor-label');
-    const mapCaptionKicker = document.querySelector('#map-caption-kicker');
-    const floorPlanSubtitle = document.querySelector('#floor-plan-subtitle');
-    const roomStatusLegend = document.querySelector('#room-status-legend');
-    const mapDataNote = document.querySelector('#map-data-note');
-    const statusFilter = document.querySelector('.map-filters .select-status');
-    const mapCard = document.querySelector('.map-card');
     const mapHelp = mapStage.querySelector('.map-help');
     const databaseFloorByPlan = { '2F': '1', '3F': '2', '4F': '3', RD: '4' };
     let currentFloorView = '2F';
-    let currentSceneMode = 'floor';
     let loadedFloorPlans = [];
     let renderFloorView = null;
     let currentFloorGroup = null;
@@ -535,7 +525,7 @@ function startStudentFloorPlan() {
     });
 
     function roomAtPointer(event) {
-        if (currentSceneMode !== 'floor' || !currentFloorGroup) return null;
+        if (!currentFloorGroup) return null;
         const bounds = renderer.domElement.getBoundingClientRect();
         if (bounds.width <= 0 || bounds.height <= 0) return null;
         pointerCoordinates.set(
@@ -611,26 +601,16 @@ function startStudentFloorPlan() {
     }
 
     function recenter() {
-        const activeRoot = currentSceneMode === 'outside' ? exteriorRoot : modelRoot;
-        activeRoot.rotation.set(0, 0, 0);
-        activeRoot.scale.setScalar(1);
-        cameraPolarAngle = currentSceneMode === 'outside' ? 0.82 : 1;
-        cameraAzimuthAngle = currentSceneMode === 'outside' ? 1.3 : Math.PI / 4;
+        modelRoot.rotation.set(0, 0, 0);
+        modelRoot.scale.setScalar(1);
+        cameraPolarAngle = 1;
+        cameraAzimuthAngle = Math.PI / 4;
         updateCameraDirection();
         floorPlan2DOffset = { x: 0, y: 0 };
         floorPlan2DRotation = 0;
         setZoom(1);
-        if (currentSceneMode === 'outside') {
-            cameraTarget.set(
-                exteriorRoot.userData.cameraTarget.x,
-                exteriorRoot.userData.cameraTarget.y,
-                exteriorRoot.userData.cameraTarget.z,
-            );
-            cameraDistance = exteriorRoot.userData.cameraDistance;
-        } else {
-            cameraTarget.set(0, 1.25, 0);
-            cameraDistance = floorCameraDistance;
-        }
+        cameraTarget.set(0, 1.25, 0);
+        cameraDistance = floorCameraDistance;
     }
 
     function updateViewpointLabel() {
@@ -642,86 +622,9 @@ function startStudentFloorPlan() {
         viewpointButton.setAttribute('aria-pressed', String(viewpointMode === '2d'));
     }
 
-    function updateFloorLookChrome() {
-        currentSceneMode = 'floor';
-        modelRoot.visible = true;
-        exteriorRoot.visible = false;
-        mapStage.dataset.viewMode = 'floor';
-        scene.background = new THREE.Color('#f3f5f7');
-        mapCard?.setAttribute('data-view-mode', 'floor');
-        statusFilter?.removeAttribute('hidden');
-        roomStatusLegend?.removeAttribute('hidden');
-        mapDataNote?.removeAttribute('hidden');
-        if (mapCaptionKicker) mapCaptionKicker.textContent = 'NPC · MAIN BUILDING · LIVE DATA';
-        if (floorPlanSubtitle) floorPlanSubtitle.textContent = 'Editor floor plans · 2F, 3F, 4F, and RD';
-        if (mapDataNote) mapDataNote.textContent = 'Floor views follow the NPC floor plan editor, including each floor’s blocks, walls, openings, and stair regions.';
-        if (mapHelp) mapHelp.textContent = 'Drag to pan · Right-drag to rotate · Scroll to zoom';
-        viewer.setAttribute('aria-label', 'Interactive NPC floor plan, shown in 3D. Choose 2F, 3F, 4F, or RD and switch to 2D from the view toggle.');
-        if (viewpointButton) viewpointButton.hidden = false;
-        viewpointMode = '3d';
-        cameraAzimuthAngle = Math.PI / 4;
-        cameraPolarAngle = 1;
-        updateCameraDirection();
-        updateViewpointLabel();
-        syncFloorPlanViewMode();
-    }
-
-    function showOutsideLook() {
-        currentSceneMode = 'outside';
-        modelRoot.visible = false;
-        exteriorRoot.visible = true;
-        exteriorRoot.rotation.set(0, 0, 0);
-        mapStage.dataset.viewMode = 'outside';
-        scene.background = new THREE.Color('#83c6e3');
-        mapCard?.setAttribute('data-view-mode', 'outside');
-        statusFilter?.setAttribute('hidden', '');
-        roomStatusLegend?.setAttribute('hidden', '');
-        if (mapDataNote) {
-            mapDataNote.textContent = '3D campus view: gymnasium, atrium, volleyball court, deck study area, roof deck, sunshade louvers, entrance, flag pole, main gate, paired parking tunnels, and grounds.';
-            mapDataNote.removeAttribute('hidden');
-        }
-        if (mapCaptionKicker) mapCaptionKicker.textContent = 'NPC · MAIN BUILDING · OUTSIDE LOOK';
-        if (floorPlanSubtitle) floorPlanSubtitle.textContent = 'Aerial 3D campus model · Roof deck and grounds';
-        if (floorPlanViewLabel) floorPlanViewLabel.textContent = 'OUTSIDE LOOK';
-        if (mapHelp) mapHelp.textContent = 'Drag to orbit · Scroll to zoom';
-        viewer.setAttribute('aria-label', 'Interactive 3D outside look of Navotas Polytechnic College. Drag to orbit and scroll to zoom.');
-        if (viewpointButton) viewpointButton.hidden = true;
-
-        viewpointMode = '3d';
-        floorPlan2DOffset = { x: 0, y: 0 };
-        floorPlan2DRotation = 0;
-        setZoom(1);
-        cameraAzimuthAngle = 1.3;
-        cameraPolarAngle = 0.82;
-        updateCameraDirection();
-        cameraTarget.set(
-            exteriorRoot.userData.cameraTarget.x,
-            exteriorRoot.userData.cameraTarget.y,
-            exteriorRoot.userData.cameraTarget.z,
-        );
-        cameraDistance = exteriorRoot.userData.cameraDistance;
-        camera.near = 0.1;
-        camera.far = 1000;
-        camera.updateProjectionMatrix();
-        updateViewpointLabel();
-        syncFloorPlanViewMode();
-        setFloorPlanStatus('loaded', 'Outside look ready · 3D exterior model');
-    }
-
     floorPlanViewButtons.forEach((button) => {
         button.addEventListener('click', () => {
             clearRoomSelection();
-            if (button.dataset.floorPlanView === 'outside') {
-                floorPlanViewButtons.forEach((floorButton) => {
-                    floorButton.setAttribute('aria-pressed', String(floorButton === button));
-                });
-                showOutsideLook();
-                return;
-            }
-
-            if (currentSceneMode === 'outside') {
-                updateFloorLookChrome();
-            }
             currentFloorView = button.dataset.floorPlanView || '2F';
             floorPlanViewButtons.forEach((floorButton) => {
                 floorButton.setAttribute('aria-pressed', String(floorButton === button));
@@ -762,8 +665,7 @@ function startStudentFloorPlan() {
                         floorPlan2DRotation += 45;
                         updateFloorPlan2DTransform();
                     } else {
-                        const activeRoot = currentSceneMode === 'outside' ? exteriorRoot : modelRoot;
-                        activeRoot.rotation.y += Math.PI / 4;
+                        modelRoot.rotation.y += Math.PI / 4;
                     }
                     break;
                 case 'viewpoint':
@@ -885,7 +787,7 @@ function startStudentFloorPlan() {
         lastPointer = { x: event.clientX, y: event.clientY };
         pointerDownPosition = { x: event.clientX, y: event.clientY };
         pointerMoved = false;
-        dragMode = currentSceneMode === 'outside' || (event.button === 2 && !event.shiftKey && !event.ctrlKey) ? 'rotate' : 'pan';
+        dragMode = event.button === 2 && !event.shiftKey && !event.ctrlKey ? 'rotate' : 'pan';
         viewer.setPointerCapture(event.pointerId);
     });
     viewer.addEventListener('pointermove', (event) => {
@@ -918,14 +820,13 @@ function startStudentFloorPlan() {
             lastPointer = { x: event.clientX, y: event.clientY };
             return;
         }
-        const activeRoot = currentSceneMode === 'outside' ? exteriorRoot : modelRoot;
-        activeRoot.rotation.y += (event.clientX - lastPointer.x) * 0.008;
+        modelRoot.rotation.y += (event.clientX - lastPointer.x) * 0.008;
         cameraPolarAngle = Math.max(0.25, Math.min(1.45, cameraPolarAngle + (event.clientY - lastPointer.y) * 0.006));
         updateCameraDirection();
         lastPointer = { x: event.clientX, y: event.clientY };
     });
     viewer.addEventListener('pointerup', (event) => {
-        if (!pointerMoved && currentSceneMode === 'floor' && viewpointMode === '3d' && event.button === 0) {
+        if (!pointerMoved && viewpointMode === '3d' && event.button === 0) {
             const room = roomAtPointer(event);
             if (room) selectRoom(room);
         } else if (!pointerMoved && viewpointMode === '2d') {

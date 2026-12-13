@@ -20,7 +20,6 @@
                         <button type="button" data-floor-plan-view="3F" aria-pressed="false">3F</button>
                         <button type="button" data-floor-plan-view="4F" aria-pressed="false">4F</button>
                         <button type="button" data-floor-plan-view="RD" aria-pressed="false">RD</button>
-                        <button type="button" data-floor-plan-view="outside" aria-pressed="false">Outside look</button>
                     </div>
                     <label class="select-wrap select-status"><span class="sr-only">Filter rooms by status</span><select id="status-select" aria-label="Filter rooms by status"><option value="all">All statuses</option><option value="available">Available</option><option value="occupied">Occupied</option><option value="reserved">Reserved</option><option value="maintenance">Maintenance</option><option value="unavailable">Unavailable</option></select><span aria-hidden="true">⌄</span></label>
                 </div>
@@ -29,7 +28,7 @@
             <div class="map-stage" id="map-stage">
                 <div class="map-caption"><span class="map-caption-kicker" id="map-caption-kicker">NPC · MAIN BUILDING · LIVE DATA</span><span class="map-caption-floor" id="map-floor-label">2ND FLOOR · 2F</span></div>
                 <div class="map-model-status" id="floor-plan-status" data-state="loading" role="status" aria-live="polite">Loading NPC floor plans…</div>
-                <div id="floor-plan" data-floor-plan-json-url="{{ asset('assets/2F.json') }}?v=20261213-user-floor-plans" data-third-floor-plan-json-url="{{ asset('assets/3F.json') }}?v=20261213-user-floor-plans" data-fourth-floor-plan-json-url="{{ asset('assets/4F.json') }}?v=20261213-user-floor-plans" data-roof-deck-plan-json-url="{{ asset('assets/RD.json') }}?v=20261213-user-floor-plans" data-floor-data-endpoint="{{ route('dashboard.floor-plan-data') }}" data-npc-seal-url="{{ asset('assets/npc/npc-seal.png') }}" aria-label="Interactive NPC floor plan, shown in 3D. Choose 2F, 3F, 4F, or RD and switch to 2D from the view toggle." role="application" tabindex="0"></div>
+                <div id="floor-plan" data-floor-plan-json-url="{{ asset('assets/2F.json') }}?v=20261213-user-floor-plans" data-third-floor-plan-json-url="{{ asset('assets/3F.json') }}?v=20261213-user-floor-plans" data-fourth-floor-plan-json-url="{{ asset('assets/4F.json') }}?v=20261213-user-floor-plans" data-roof-deck-plan-json-url="{{ asset('assets/RD.json') }}?v=20261213-user-floor-plans" data-floor-data-endpoint="{{ route('dashboard.floor-plan-data') }}" aria-label="Interactive NPC floor plan, shown in 3D. Choose 2F, 3F, 4F, or RD and switch to 2D from the view toggle." role="application" tabindex="0"></div>
                 <div class="map-tooltip" id="map-tooltip" role="status" aria-live="polite" hidden></div>
                 <div class="map-controls" aria-label="Floor plan view controls">
                     <x-map-control action="zoom-in" label="Zoom in" icon="plus" />
