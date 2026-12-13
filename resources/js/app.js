@@ -37,10 +37,17 @@ function routeWithRecordId(routeTemplate, recordId) {
 
 const viewer = document.querySelector('#floor-plan');
 const mapStage = document.querySelector('#map-stage');
+const floorPlanStatus = document.querySelector('#floor-plan-status');
 const shouldRenderFloorPlan = Boolean(viewer && mapStage);
 const cveLoader = document.querySelector('[data-cve-loader]');
 const cveLoaderMessage = cveLoader?.querySelector('[data-cve-loader-message]');
 const landingOrbit = document.querySelector('.landing-orbit');
+
+function setFloorPlanStatus(state, message) {
+    if (!floorPlanStatus) return;
+    floorPlanStatus.dataset.state = state;
+    floorPlanStatus.textContent = message;
+}
 
 const signInQr = document.querySelector('[data-sign-in-qr]');
 const signInQrDownload = document.querySelector('[data-sign-in-qr-download]');
@@ -176,6 +183,7 @@ chatbotForm?.addEventListener('submit', async (event) => {
 function startStudentFloorPlan() {
     if (!viewer || !mapStage) return;
 
+    setFloorPlanStatus('loading', 'Loading 2F + 3F model…');
     showCveLoader('Preparing the interactive floor plan…');
     Promise.all([
         import('three'),
@@ -184,15 +192,17 @@ function startStudentFloorPlan() {
     const scene = new THREE.Scene();
     scene.background = new THREE.Color('#f0f8ff');
     const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 1000);
-    camera.position.set(8, 7, 10);
     const cameraTarget = new THREE.Vector3(0, 0, 0);
+    const cameraDirection = new THREE.Vector3(8, 7, 10).normalize();
+    let cameraDistance = 15;
+    camera.position.copy(cameraDirection).multiplyScalar(cameraDistance).add(cameraTarget);
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setClearColor(0x000000, 0);
     viewer.replaceChildren(renderer.domElement);
     renderer.domElement.setAttribute('aria-hidden', 'true');
-    scene.add(new THREE.HemisphereLight(0xffffff, 0x4b687b, 2.2));
-    const keyLight = new THREE.DirectionalLight(0xffffff, 2.6);
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x4b687b, 1.6));
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.4);
     keyLight.position.set(8, 12, 10);
     scene.add(keyLight);
     const modelRoot = new THREE.Group();
@@ -334,7 +344,7 @@ function startStudentFloorPlan() {
         if (viewpointMode === '2d') {
             camera.position.set(0, 16 / zoom, 0.01).add(cameraTarget);
         } else {
-            camera.position.set(8 / zoom, 7 / zoom, 10 / zoom).add(cameraTarget);
+            camera.position.copy(cameraDirection).multiplyScalar(cameraDistance / zoom).add(cameraTarget);
         }
         camera.lookAt(cameraTarget);
         renderer.render(scene, camera);
@@ -431,17 +441,17 @@ function startStudentFloorPlan() {
         const framedBox = new THREE.Box3().setFromObject(modelRoot);
         const framedSphere = framedBox.getBoundingSphere(new THREE.Sphere());
         cameraTarget.set(0, 0, 0);
-        const distance = Math.max(framedSphere.radius * 2.4, 8);
-        camera.position.set(distance * 0.82, distance * 0.64, distance);
-        camera.near = Math.max(0.01, distance / 100);
-        camera.far = distance * 100;
+        cameraDistance = Math.max(framedSphere.radius * 3.8, 8);
+        camera.position.copy(cameraDirection).multiplyScalar(cameraDistance).add(cameraTarget);
+        camera.near = Math.max(0.01, cameraDistance / 100);
+        camera.far = cameraDistance * 100;
         camera.updateProjectionMatrix();
+        const meshCount = floorGroups.reduce((count, floorGroup) => count + floorGroup.children.length, 0);
+        setFloorPlanStatus('loaded', '3D model loaded · 2F + 3F · ' + meshCount + ' pieces');
     }).catch((error) => {
         console.error('The NPC 2F and 3F floor plans could not be rendered.', error);
-        const message = document.createElement('p');
-        message.className = 'map-data-note';
-        message.textContent = error instanceof Error ? error.message : 'The NPC 2F and 3F floor plans could not be loaded.';
-        mapStage.append(message);
+        const message = error instanceof Error ? error.message : 'The NPC 2F and 3F floor plans could not be loaded.';
+        setFloorPlanStatus('error', 'Model load failed · ' + message);
     }).finally(() => {
         hideCveLoader();
         loadFloorData('1');
@@ -481,10 +491,7 @@ function startStudentFloorPlan() {
     resize();
     render();
 }).catch(() => {
-        const message = document.createElement('p');
-        message.className = 'map-data-note';
-        message.textContent = 'The interactive floor plan could not be started.';
-        mapStage.append(message);
+        setFloorPlanStatus('error', 'The interactive floor plan could not be started. Refresh the page and try again.');
         hideCveLoader();
     });
 }

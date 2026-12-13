@@ -9,12 +9,12 @@ const STAIR_TREAD_DEPTH = 0.3;
 export const NPC_FLOOR_TO_FLOOR_HEIGHT = WALL_HEIGHT;
 
 const FLOOR_COLORS = {
-    room: '#e4eefb',
-    restroom: '#e8f4ec',
-    office: '#fff0d8',
-    hallway: '#e6f5f4',
-    stairs: '#eee8fb',
-    elevator: '#f2e8ed',
+    room: '#b9d6f1',
+    restroom: '#bee1cb',
+    office: '#f2d3a0',
+    hallway: '#a9ded9',
+    stairs: '#d1c5f0',
+    elevator: '#e7bfce',
     blank: '#f8f9fa',
 };
 
@@ -99,7 +99,7 @@ function createMaterials(THREE, floorOpacity = 1) {
 
     return {
         floor,
-        wall: new THREE.MeshStandardMaterial({ color: '#c8cfd6', roughness: 0.9, side: THREE.DoubleSide }),
+        wall: new THREE.MeshStandardMaterial({ color: '#405563', roughness: 0.9, side: THREE.DoubleSide }),
         stair: new THREE.MeshStandardMaterial({ color: '#817894', roughness: 0.88 }),
         door: new THREE.MeshStandardMaterial({ color: '#936b50', roughness: 0.8, side: THREE.DoubleSide }),
         window: new THREE.MeshStandardMaterial({

@@ -240,6 +240,9 @@ h2 { margin: 0; color: var(--ink); font-size: 17px; font-weight: 630; letter-spa
 .building-label { display: inline-flex; align-items: center; min-height: 29px; padding: 0 4px; color: #638092; font-size: 9px; font-weight: 650; white-space: nowrap; }
 
 .map-stage { position: relative; height: clamp(310px, 33vw, 430px); overflow: hidden; isolation: isolate; background: #edf1ea; }
+.map-model-status { position: absolute; z-index: 3; top: 42px; left: 12px; max-width: calc(100% - 84px); padding: 7px 10px; border: 1px solid #9caebb; border-radius: 5px; background: rgba(255,255,255,.96); color: #263f50; font-size: 10px; font-weight: 700; line-height: 1.35; box-shadow: 0 2px 9px rgba(28,47,58,.12); }
+.map-model-status[data-state="loaded"] { border-color: #79a98b; color: #245a3b; }
+.map-model-status[data-state="error"] { border-color: #c75a57; background: #fff8f7; color: #8b2f2c; }
 #floor-plan { position: relative; display: block; width: 100%; height: 100%; min-height: 420px; cursor: grab; touch-action: none; }
 #floor-plan:active { cursor: grabbing; }
 #floor-plan canvas { display: block; width: 100%; height: 100%; }
