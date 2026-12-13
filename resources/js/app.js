@@ -180,7 +180,7 @@ function startStudentFloorPlan() {
     Promise.all([
         import('three'),
         import('./npc-floor-plan.js'),
-    ]).then(([THREE, { createNpcSecondFloor }]) => {
+    ]).then(([THREE, { createNpcFloor, NPC_FLOOR_TO_FLOOR_HEIGHT }]) => {
     const scene = new THREE.Scene();
     scene.background = new THREE.Color('#f0f8ff');
     const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 1000);
@@ -398,24 +398,35 @@ function startStudentFloorPlan() {
         });
     });
     updateViewpointLabel();
-    fetch(viewer.dataset.floorPlanJsonUrl, {
-        headers: { Accept: 'application/json' },
-    }).then(async (response) => {
+    const floorSources = [
+        { label: '2F', url: viewer.dataset.floorPlanJsonUrl, elevation: 0, floorOpacity: 1 },
+        { label: '3F', url: viewer.dataset.floorPlan3fJsonUrl, elevation: NPC_FLOOR_TO_FLOOR_HEIGHT, floorOpacity: 0.55 },
+    ];
+    Promise.all(floorSources.map(async (source) => {
+        const response = await fetch(source.url, { headers: { Accept: 'application/json' } });
         if (!response.ok) {
-            throw new Error('The 2F floor-plan data could not be loaded (HTTP ' + response.status + ').');
+            throw new Error('The ' + source.label + ' floor-plan data could not be loaded (HTTP ' + response.status + ').');
         }
-        return response.json();
-    }).then((plan) => {
+        return { ...source, plan: await response.json() };
+    })).then((plans) => {
         modelRoot.clear();
-        const floorGroup = createNpcSecondFloor(THREE, plan.floor);
-        modelRoot.add(floorGroup);
+        const maxWidth = Math.max(...plans.map(({ plan }) => plan.floor.colWidths.reduce((total, width) => total + Number(width || 0), 0)));
+        const maxDepth = Math.max(...plans.map(({ plan }) => plan.floor.rowHeights.reduce((total, depth) => total + Number(depth || 0), 0)));
+        const floorGroups = plans.map(({ label, elevation, floorOpacity, plan }) => {
+            const floorGroup = createNpcFloor(THREE, plan.floor, plan.floorLabel || label, floorOpacity);
+            const width = plan.floor.colWidths.reduce((total, value) => total + Number(value || 0), 0);
+            const depth = plan.floor.rowHeights.reduce((total, value) => total + Number(value || 0), 0);
+            floorGroup.position.set((maxWidth - width) / 2, elevation, (maxDepth - depth) / 2);
+            modelRoot.add(floorGroup);
+            return floorGroup;
+        });
         const box = new THREE.Box3().setFromObject(modelRoot);
         if (box.isEmpty()) {
-            throw new Error('The 2F floor-plan data produced no visible geometry.');
+            throw new Error('The 2F and 3F floor-plan data produced no visible geometry.');
         }
         const center = box.getCenter(new THREE.Vector3());
         const size = box.getSize(new THREE.Vector3());
-        floorGroup.position.sub(center);
+        floorGroups.forEach((floorGroup) => floorGroup.position.sub(center));
         modelRoot.scale.setScalar(6 / Math.max(size.x, size.y, size.z, 1));
         const framedBox = new THREE.Box3().setFromObject(modelRoot);
         const framedSphere = framedBox.getBoundingSphere(new THREE.Sphere());
@@ -426,10 +437,10 @@ function startStudentFloorPlan() {
         camera.far = distance * 100;
         camera.updateProjectionMatrix();
     }).catch((error) => {
-        console.error('The NPC 2F floor plan could not be rendered.', error);
+        console.error('The NPC 2F and 3F floor plans could not be rendered.', error);
         const message = document.createElement('p');
         message.className = 'map-data-note';
-        message.textContent = error instanceof Error ? error.message : 'The NPC 2F floor plan could not be loaded.';
+        message.textContent = error instanceof Error ? error.message : 'The NPC 2F and 3F floor plans could not be loaded.';
         mapStage.append(message);
     }).finally(() => {
         hideCveLoader();

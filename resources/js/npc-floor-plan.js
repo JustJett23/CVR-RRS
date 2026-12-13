@@ -6,6 +6,8 @@ const WINDOW_HEIGHT = 1.2;
 const STAIR_TOTAL_RISE = 2.7;
 const STAIR_TREAD_DEPTH = 0.3;
 
+export const NPC_FLOOR_TO_FLOOR_HEIGHT = WALL_HEIGHT;
+
 const FLOOR_COLORS = {
     room: '#e4eefb',
     restroom: '#e8f4ec',
@@ -78,14 +80,22 @@ function isStairRegion(region) {
         || /\bstair(?:s|case)?\b/i.test(String(block.name || ''));
 }
 
-function createMaterials(THREE) {
+function createMaterials(THREE, floorOpacity = 1) {
+    const floorMaterial = (color) => new THREE.MeshStandardMaterial({
+        color,
+        roughness: 0.92,
+        side: THREE.DoubleSide,
+        transparent: floorOpacity < 1,
+        opacity: floorOpacity,
+        depthWrite: floorOpacity >= 1,
+    });
     const floor = Object.fromEntries(Object.entries(FLOOR_COLORS).map(([type, color]) => [
         type,
-        new THREE.MeshStandardMaterial({ color, roughness: 0.92, side: THREE.DoubleSide }),
+        floorMaterial(color),
     ]));
 
-    floor.restroomFemale = new THREE.MeshStandardMaterial({ color: '#f2bed1', roughness: 0.92, side: THREE.DoubleSide });
-    floor.restroomMale = new THREE.MeshStandardMaterial({ color: '#b8d6f2', roughness: 0.92, side: THREE.DoubleSide });
+    floor.restroomFemale = floorMaterial('#f2bed1');
+    floor.restroomMale = floorMaterial('#b8d6f2');
 
     return {
         floor,
@@ -551,14 +561,14 @@ function createWall(THREE, group, materials, wall) {
     });
 }
 
-export function createNpcSecondFloor(THREE, floor) {
+export function createNpcFloor(THREE, floor, floorLabel, floorOpacity = 1) {
     if (!floor || !Array.isArray(floor.blocks) || !Array.isArray(floor.colWidths) || !Array.isArray(floor.rowHeights)) {
-        throw new Error('The 2F floor plan data is incomplete.');
+        throw new Error('The ' + floorLabel + ' floor plan data is incomplete.');
     }
 
     const group = new THREE.Group();
-    group.name = 'NPC 2F floor plan';
-    const materials = createMaterials(THREE);
+    group.name = 'NPC ' + floorLabel + ' floor plan';
+    const materials = createMaterials(THREE, floorOpacity);
     const regions = makeRegions(floor);
 
     regions.forEach((region) => {
@@ -570,7 +580,7 @@ export function createNpcSecondFloor(THREE, floor) {
     });
     collectWalls(regions).forEach((wall) => createWall(THREE, group, materials, wall));
 
-    group.userData.floorLabel = '2F';
+    group.userData.floorLabel = floorLabel;
     group.userData.roomRegionCount = regions.filter((region) => region.block.type !== 'blank').length;
 
     return group;
