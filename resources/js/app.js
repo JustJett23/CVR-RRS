@@ -497,7 +497,12 @@ function startStudentFloorPlan() {
         if (!response.ok) {
             throw new Error('The ' + source.label + ' floor-plan data could not be loaded (HTTP ' + response.status + ').');
         }
-        return { ...source, plan: await response.json() };
+        const planData = await response.json();
+        const floor = planData.floors?.[source.label] ?? planData.floor;
+        if (!floor) {
+            throw new Error('The ' + source.label + ' floor data is missing from its JSON file.');
+        }
+        return { ...source, plan: { ...planData, floor, floorLabel: source.label } };
     })).then((plans) => {
         loadedFloorPlans = plans;
         renderFloorView = (view) => {
