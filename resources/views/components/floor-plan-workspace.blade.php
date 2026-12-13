@@ -13,16 +13,22 @@
     <div class="workspace-grid">
         <article class="map-card">
             <div class="map-toolbar">
-                <div class="map-title-group"><span class="map-title-mark" aria-hidden="true"><x-icon name="building" /></span><div><h3>NPC floor plan · 2F</h3><p>NPC 2F geometry · switch between 2D and 3D views</p></div></div>
+                <div class="map-title-group"><span class="map-title-mark" aria-hidden="true"><x-icon name="building" /></span><div><h3>NPC floor plan</h3><p>Editor floor plans · 2F, 3F, 4F, and RD</p></div></div>
                 <div class="map-filters">
+                    <div class="floor-plan-switcher" role="group" aria-label="Choose floors to display">
+                        <button type="button" data-floor-plan-view="2F" aria-pressed="true">2F</button>
+                        <button type="button" data-floor-plan-view="3F" aria-pressed="false">3F</button>
+                        <button type="button" data-floor-plan-view="4F" aria-pressed="false">4F</button>
+                        <button type="button" data-floor-plan-view="RD" aria-pressed="false">RD</button>
+                    </div>
                     <label class="select-wrap select-status"><span class="sr-only">Filter rooms by status</span><select id="status-select" aria-label="Filter rooms by status"><option value="all">All statuses</option><option value="available">Available</option><option value="occupied">Occupied</option><option value="reserved">Reserved</option><option value="maintenance">Maintenance</option><option value="unavailable">Unavailable</option></select><span aria-hidden="true">⌄</span></label>
                 </div>
             </div>
 
             <div class="map-stage" id="map-stage">
                 <div class="map-caption"><span class="map-caption-kicker">NPC · MAIN BUILDING · LIVE DATA</span><span class="map-caption-floor" id="map-floor-label">2ND FLOOR · 2F</span></div>
-                <div class="map-model-status" id="floor-plan-status" data-state="loading" role="status" aria-live="polite">Loading NPC 2F floor plan…</div>
-                <div id="floor-plan" data-floor-plan-json-url="{{ asset('assets/npc-floor-plan-2f.json') }}" data-floor-data-endpoint="{{ route('dashboard.floor-plan-data') }}" aria-label="Interactive NPC 2F floor plan, shown in 3D. Switch to 2D from the view toggle." role="application" tabindex="0"></div>
+                <div class="map-model-status" id="floor-plan-status" data-state="loading" role="status" aria-live="polite">Loading NPC floor plans…</div>
+                <div id="floor-plan" data-floor-plan-json-url="{{ asset('assets/npc-floor-plan-2f.json') }}" data-third-floor-plan-json-url="{{ asset('assets/npc-floor-plan-3f.json') }}?v=20261213-restored" data-fourth-floor-plan-json-url="{{ asset('assets/npc-floor-plan-4f.json') }}?v=20261213-restored" data-roof-deck-plan-json-url="{{ asset('assets/npc-floor-plan-rd.json') }}?v=20261213-restored" data-floor-data-endpoint="{{ route('dashboard.floor-plan-data') }}" aria-label="Interactive NPC floor plan, shown in 3D. Choose 2F, 3F, 4F, or RD and switch to 2D from the view toggle." role="application" tabindex="0"></div>
                 <div class="map-tooltip" id="map-tooltip" role="status" aria-live="polite" hidden></div>
                 <div class="map-controls" aria-label="Floor plan view controls">
                     <x-map-control action="zoom-in" label="Zoom in" icon="plus" />
@@ -44,7 +50,7 @@
                 <span class="legend-item"><i class="legend-dot maintenance"></i>Maintenance</span>
                 <span class="legend-item"><i class="legend-dot unavailable"></i>Unavailable</span>
             </div>
-            <p class="map-data-note">The 2F view follows the NPC floor plan editor, including its blocks, walls, openings, and stair regions.</p>
+            <p class="map-data-note">Floor views follow the NPC floor plan editor, including each floor’s blocks, walls, openings, and stair regions.</p>
         </article>
 
         <aside class="snapshot-side" aria-label="Current room status and upcoming reservations">

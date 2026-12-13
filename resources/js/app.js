@@ -229,7 +229,7 @@ function startStudentFloorPlan() {
     const floorPlanViewButtons = document.querySelectorAll('[data-floor-plan-view]');
     const floorPlanViewLabel = document.querySelector('#map-floor-label');
     const mapHelp = mapStage.querySelector('.map-help');
-    const databaseFloorByPlan = { '2F': '1' };
+    const databaseFloorByPlan = { '2F': '1', '3F': '2', '4F': '3', RD: '4' };
     let currentFloorView = '2F';
     let loadedFloorPlans = [];
     let renderFloorView = null;
@@ -485,6 +485,9 @@ function startStudentFloorPlan() {
     updateViewpointLabel();
     const floorSources = [
         { label: '2F', url: viewer.dataset.floorPlanJsonUrl },
+        { label: '3F', url: viewer.dataset.thirdFloorPlanJsonUrl },
+        { label: '4F', url: viewer.dataset.fourthFloorPlanJsonUrl },
+        { label: 'RD', url: viewer.dataset.roofDeckPlanJsonUrl },
     ];
     Promise.all(floorSources.map(async (source) => {
         if (!source.url) {
