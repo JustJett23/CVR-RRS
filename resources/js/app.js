@@ -619,7 +619,7 @@ function startStudentFloorPlan() {
         { label: '2F', floorKey: '2F', url: viewer.dataset.floorPlanJsonUrl },
         { label: '3F', floorKey: '2F', url: viewer.dataset.thirdFloorPlanJsonUrl },
         { label: '4F', floorKey: '2F', url: viewer.dataset.fourthFloorPlanJsonUrl },
-        { label: 'RD', floorKey: 'RD', url: viewer.dataset.roofDeckPlanJsonUrl },
+        { label: 'RD', floorKey: '2F', url: viewer.dataset.roofDeckPlanJsonUrl },
     ];
     Promise.all(floorSources.map(async (source) => {
         if (!source.url) {
