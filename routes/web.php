@@ -12,6 +12,7 @@ use App\Http\Controllers\InsightsController;
 use App\Http\Controllers\PasswordResetController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RegistrationController;
+use App\Http\Controllers\ReservationDirectionsController;
 use App\Http\Controllers\RoomDirectoryController;
 use App\Http\Controllers\RoomManagementController;
 use App\Http\Controllers\SettingsController;
@@ -45,6 +46,9 @@ Route::get('/landing', function (): Response {
         ->header('Cache-Control', 'public, max-age=300, must-revalidate')
         ->header('Vercel-CDN-Cache-Control', 'public, s-maxage=3600, stale-while-revalidate=86400');
 })->name('landing');
+Route::get('/directions/{reservation}', ReservationDirectionsController::class)
+    ->middleware('signed')
+    ->name('reservations.directions');
 Route::get('/login', [AuthController::class, 'create'])->middleware('guest')->name('login');
 Route::post('/login', [AuthController::class, 'store'])->middleware(['guest', 'throttle:login'])->name('login.store');
 Route::post('/login/verify-id', [AuthController::class, 'verifyId'])->middleware(['guest', 'throttle:id-verification'])->name('login.verify-id');

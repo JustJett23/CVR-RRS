@@ -12,6 +12,7 @@ use App\Services\ReservationConflictService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\URL;
 
 class ReservationController extends Controller
 {
@@ -29,6 +30,18 @@ class ReservationController extends Controller
             ->when(! in_array($request->user()?->role, ['admin', 'creator'], true), fn ($query) => $query->where('user_id', $request->user()->getKey()))
             ->latest('starts_at')
             ->paginate(20);
+
+        $reservations->getCollection()->each(function (Reservation $reservation): void {
+            if ($reservation->status !== 'approved' || $reservation->ends_at <= now()) {
+                return;
+            }
+
+            $reservation->setAttribute('directions_url', URL::temporarySignedRoute(
+                'reservations.directions',
+                $reservation->ends_at,
+                ['reservation' => $reservation->getKey()],
+            ));
+        });
 
         return response()->json($reservations);
     }

@@ -1792,6 +1792,13 @@ if (reservationList) {
                 actions.append(actionButton('Edit', 'edit', reservation.id));
             }
 
+            if (reservation.status === 'approved' && new Date(reservation.ends_at) > new Date() && reservation.directions_url) {
+                const directionsButton = actionButton('Share directions', 'share-directions', reservation.id, 'is-primary');
+                directionsButton.dataset.shareUrl = reservation.directions_url;
+                directionsButton.dataset.roomTitle = `${reservation.room?.code || 'Reserved room'} directions`;
+                actions.append(directionsButton);
+            }
+
             if (['pending', 'approved'].includes(reservation.status) && isUpcoming) {
                 actions.append(actionButton('Cancel', 'cancel', reservation.id));
             }
@@ -1863,6 +1870,30 @@ if (reservationList) {
 
         const reservationId = button.dataset.reservationId;
         const action = button.dataset.reservationAction;
+
+        if (action === 'share-directions') {
+            const shareUrl = button.dataset.shareUrl;
+            const shareTitle = button.dataset.roomTitle || 'NPC room directions';
+
+            if (navigator.share) {
+                try {
+                    await navigator.share({ title: shareTitle, text: 'Directions to my approved NPC room reservation.', url: shareUrl });
+                    return;
+                } catch (error) {
+                    if (error.name === 'AbortError') return;
+                }
+            }
+
+            try {
+                await navigator.clipboard.writeText(shareUrl);
+                reservationListMessage.textContent = 'Directions link copied. You can share it with your visitors.';
+            } catch {
+                window.prompt('Copy this directions link to share it:', shareUrl);
+            }
+            reservationListMessage.hidden = false;
+            return;
+        }
+
         const recordEndpoint = routeWithRecordId(reservationList.dataset.showEndpoint, reservationId);
 
         if (action === 'edit') {
