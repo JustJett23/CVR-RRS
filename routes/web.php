@@ -137,6 +137,7 @@ Route::middleware(['auth', 'active', 'security.version'])->group(function (): vo
     Route::get('/rooms', [RoomDirectoryController::class, 'index'])->name('rooms');
     Route::get('/reservations', function (): View {
         $rooms = Room::query()
+            ->reservable()
             ->select(['id', 'floor_id', 'code', 'name'])
             ->where('status', 'active')
             ->with('floor:id,number')

@@ -2,9 +2,9 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\MaintenancePeriod;
 use App\Models\Reservation;
 use App\Models\Room;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -22,11 +22,10 @@ class DashboardController extends Controller
         return response()->view('welcome', [
             'roomsByFloor' => $this->roomsByFloor(floorNumber: 1),
             'metrics' => [
-                'totalRooms' => Room::query()->count(),
-                'availableRooms' => Room::query()->where('status', 'active')->whereDoesntHave('reservations', fn ($query) => $query->whereIn('status', ['pending', 'approved'])->where('starts_at', '<', $now->copy()->addDay())->where('ends_at', '>', $now))->count(),
+                'totalRooms' => Room::query()->reservable()->count(),
+                'availableRooms' => Room::query()->reservable()->where('status', 'active')->whereDoesntHave('reservations', fn ($query) => $query->whereIn('status', ['pending', 'approved'])->where('starts_at', '<', $now->copy()->addDay())->where('ends_at', '>', $now))->count(),
                 'todayReservations' => Reservation::query()->where('starts_at', '>=', $todayStart)->where('starts_at', '<', $todayEnd)->whereIn('status', ['pending', 'approved'])->count(),
                 'pendingRequests' => Reservation::query()->where('status', 'pending')->count(),
-                'activeIssues' => MaintenancePeriod::query()->whereIn('status', ['scheduled', 'active'])->where('ends_at', '>', now())->count(),
             ],
         ])->header('Cache-Control', 'private, max-age=30, stale-while-revalidate=120')
             ->header('Vary', 'Cookie');
@@ -63,28 +62,39 @@ class DashboardController extends Controller
         $validated = $request->validate([
             'floor' => ['sometimes', 'integer', 'in:1,2,3,4'],
             'date' => ['sometimes', 'date'],
+            'month' => ['sometimes', 'date_format:Y-m'],
             'starts_at' => ['sometimes', 'date_format:H:i'],
             'ends_at' => ['sometimes', 'date_format:H:i', 'after:starts_at'],
         ]);
 
         $floor = isset($validated['floor']) ? (int) $validated['floor'] : null;
-        $date = Carbon::parse($validated['date'] ?? today()->toDateString())->startOfDay();
+        $rangeStart = isset($validated['month'])
+            ? Carbon::parse($validated['month'].'-01')->startOfDay()
+            : (isset($validated['date']) ? Carbon::parse($validated['date'])->startOfDay() : null);
+        $rangeEnd = isset($validated['month'])
+            ? $rangeStart->copy()->addMonth()
+            : ($rangeStart?->copy()->addDay());
+        $availabilityDate = $rangeStart ?? today()->startOfDay();
         $windowStart = isset($validated['starts_at'])
-            ? $date->copy()->setTimeFromTimeString($validated['starts_at'])
+            ? $availabilityDate->copy()->setTimeFromTimeString($validated['starts_at'])
             : now();
         $windowEnd = isset($validated['ends_at'])
-            ? $date->copy()->setTimeFromTimeString($validated['ends_at'])
+            ? $availabilityDate->copy()->setTimeFromTimeString($validated['ends_at'])
             : $windowStart->copy()->addMinutes(1);
         $roomsByFloor = $this->roomsByFloor($windowStart, $windowEnd, $floor);
+        $onlyFutureReservations = $rangeStart === null
+            || $rangeStart->isToday()
+            || (isset($validated['month']) && $rangeStart->isSameMonth(now()));
 
         return response()->json([
             'data' => $floor === null
                 ? collect($roomsByFloor)->flatten(1)->values()->all()
                 : ($roomsByFloor[$floor] ?? []),
-            'upcoming' => $this->upcomingReservations($floor, $date),
+            'upcoming' => $this->upcomingReservations($floor, $rangeStart, $rangeEnd, $onlyFutureReservations),
             'meta' => [
                 'floor' => $floor,
-                'date' => $date->toDateString(),
+                'date' => $availabilityDate->toDateString(),
+                'month' => $validated['month'] ?? null,
                 'generated_at' => now()->toIso8601String(),
                 'sample' => false,
             ],
@@ -104,6 +114,7 @@ class DashboardController extends Controller
         $floorNumbers = $floorNumber === null ? [1, 2, 3] : [$floorNumber];
 
         return Room::query()
+            ->reservable()
             ->select(['id', 'floor_id', 'code', 'name', 'type', 'capacity', 'status', 'metadata'])
             ->with([
                 'floor:id,number',
@@ -160,21 +171,19 @@ class DashboardController extends Controller
     /**
      * @return array<int, array{id: int, room: string, room_name: string, floor: int, title: string, starts_at: string, ends_at: string, status: string}>
      */
-    private function upcomingReservations(?int $floor, Carbon $date): array
+    private function upcomingReservations(?int $floor, ?Carbon $rangeStart, ?Carbon $rangeEnd, bool $onlyFutureReservations): array
     {
-        $dayStart = $date->copy()->startOfDay();
-        $dayEnd = $dayStart->copy()->addDay();
-
         return Reservation::query()
             ->select(['id', 'room_id', 'starts_at', 'ends_at', 'status'])
             ->with(['room:id,floor_id,code,name', 'room.floor:id,number'])
             ->whereIn('status', ['pending', 'approved'])
-            ->where('starts_at', '>=', $dayStart)
-            ->where('starts_at', '<', $dayEnd)
-            ->when($date->isToday(), fn ($query) => $query->where('starts_at', '>=', now()))
+            ->when($rangeStart !== null, fn ($query) => $query->where('starts_at', '>=', $rangeStart))
+            ->when($rangeEnd !== null, fn ($query) => $query->where('starts_at', '<', $rangeEnd))
+            ->when($onlyFutureReservations, fn ($query) => $query->where('starts_at', '>=', now()))
+            ->whereHas('room', fn (Builder $query) => $query->reservable())
             ->when($floor !== null, fn ($query) => $query->whereHas('room.floor', fn ($floorQuery) => $floorQuery->where('number', $floor)))
             ->orderBy('starts_at')
-            ->limit(8)
+            ->when($rangeStart === null, fn ($query) => $query->limit(8))
             ->get()
             ->map(fn (Reservation $reservation): array => [
                 'id' => $reservation->id,

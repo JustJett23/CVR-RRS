@@ -72,9 +72,9 @@
         @endif
 
         @if ($canManageEquipment)
-            <section class="content-panel" aria-labelledby="inventory-management-title">
+            <section class="content-panel inventory-management-panel" aria-labelledby="inventory-management-title">
                 <div class="content-panel-heading"><div><p class="eyebrow">ADMINISTRATION</p><h2 id="inventory-management-title">Manage inventory</h2></div><span class="live-indicator"><i></i> Database writes</span></div>
-                <form class="stack-form" data-inventory-form data-endpoint="{{ route('api.equipment.store', absolute: false) }}">
+                <form class="stack-form inventory-form" data-inventory-form data-endpoint="{{ route('api.equipment.store', absolute: false) }}">
                     @csrf
                     <div class="form-grid-two">
                         <label class="filter-field"><span>Equipment name</span><input name="name" maxlength="255" required></label>

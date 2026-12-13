@@ -43,7 +43,7 @@
         </section>
 
         @auth
-            <section class="content-panel reservation-list-panel" aria-labelledby="reservation-list-title">
+            <section class="content-panel reservation-list-panel" id="reservation-list" aria-labelledby="reservation-list-title">
                 <div class="content-panel-heading">
                     <div><p class="eyebrow">LIVE WORKFLOW</p><h2 id="reservation-list-title">{{ $isReservationReviewer ? 'Reservation requests' : 'Your reservations' }}</h2></div>
                     <span class="live-indicator"><i></i> Database records</span>

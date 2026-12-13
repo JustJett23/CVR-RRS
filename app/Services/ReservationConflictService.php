@@ -30,8 +30,8 @@ class ReservationConflictService
             $startsAt = $attributes['starts_at'] instanceof CarbonInterface ? $attributes['starts_at'] : Carbon::parse($attributes['starts_at']);
             $endsAt = $attributes['ends_at'] instanceof CarbonInterface ? $attributes['ends_at'] : Carbon::parse($attributes['ends_at']);
 
-            if ($room->status !== 'active') {
-                throw ValidationException::withMessages(['room_id' => 'This room is not currently available.']);
+            if (! $room->isReservable() || $room->status !== 'active') {
+                throw ValidationException::withMessages(['room_id' => 'This room is not available for reservations.']);
             }
 
             if (! $startsAt instanceof CarbonInterface || ! $endsAt instanceof CarbonInterface || $startsAt->greaterThanOrEqualTo($endsAt)) {
@@ -50,7 +50,7 @@ class ReservationConflictService
 
             $this->activityLogger->record($user, 'reservation.requested', $reservation, ['status' => 'pending']);
             User::query()->whereIn('role', ['admin', 'creator'])->where('is_active', true)->get()
-                ->each(fn (User $reviewer) => $this->notifications->send($reviewer, 'reservation.requested', 'Reservation needs review', $user->name.' requested '.$room->name.'.', ['reservation_id' => $reservation->id]));
+                ->each(fn (User $reviewer) => $this->notifications->send($reviewer, 'reservation.requested', 'Reservation needs review', $user->name.' requested '.$room->name.'. Open Reservations to review this request.', ['reservation_id' => $reservation->id]));
 
             return $reservation;
         });
@@ -75,8 +75,8 @@ class ReservationConflictService
             $startsAt = Carbon::parse($attributes['starts_at']);
             $endsAt = Carbon::parse($attributes['ends_at']);
 
-            if ($targetRoom->status !== 'active') {
-                throw ValidationException::withMessages(['room_id' => 'This room is not currently available.']);
+            if (! $targetRoom->isReservable() || $targetRoom->status !== 'active') {
+                throw ValidationException::withMessages(['room_id' => 'This room is not available for reservations.']);
             }
 
             $this->ensureRoomCanBeReserved($targetRoom, $startsAt, $endsAt, $lockedReservation);
@@ -150,8 +150,8 @@ class ReservationConflictService
             if ($status === 'approved') {
                 $room = Room::query()->lockForUpdate()->findOrFail($lockedReservation->room_id);
 
-                if ($room->status !== 'active') {
-                    throw ValidationException::withMessages(['room_id' => 'This room is not currently available.']);
+                if (! $room->isReservable() || $room->status !== 'active') {
+                    throw ValidationException::withMessages(['room_id' => 'This room is not available for reservations.']);
                 }
 
                 $this->ensureRoomCanBeReserved(

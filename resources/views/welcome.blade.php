@@ -19,7 +19,6 @@
                 @if (in_array(auth()->user()?->role, ['admin', 'creator'], true))
                     <x-metric-card label="Today's reservations" :value="$metrics['todayReservations']" caption="Current bookings" context="LIVE" icon="calendar-check" />
                     <x-metric-card label="Pending requests" :value="$metrics['pendingRequests']" caption="Awaiting review" context="LIVE" icon="hourglass" tone="amber" />
-                    <x-metric-card label="Active issues" :value="$metrics['activeIssues']" caption="Maintenance follow-up" context="LIVE" icon="wrench" tone="issue" />
                 @endif
             </section>
         </x-floor-plan-workspace>

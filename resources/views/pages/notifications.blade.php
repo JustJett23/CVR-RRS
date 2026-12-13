@@ -9,6 +9,11 @@
                     <div>
                         <h3>{{ $notification->title }}</h3>
                         <p>{{ $notification->message }}</p>
+                        @if (str_starts_with($notification->type, 'reservation.') && data_get($notification->data, 'reservation_id'))
+                            <nav class="notification-item-links" aria-label="Reservation notification actions">
+                                <a href="{{ route('reservations', absolute: false) }}#reservation-list">{{ $notification->type === 'reservation.requested' ? 'Review reservation request' : 'View reservation' }}</a>
+                            </nav>
+                        @endif
                         @if (str_contains(strtolower($notification->title), 'complete your account setup'))
                             <nav class="notification-item-links" aria-label="Account setup links">
                                 <a href="{{ route('profile') }}">Open Profile</a>

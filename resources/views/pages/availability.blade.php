@@ -11,7 +11,7 @@
                 <label class="filter-field"><span>Floor</span><select id="availability-floor"><option value="1">2nd Floor</option><option value="2">3rd Floor</option><option value="3">4th Floor</option></select></label>
             </div>
             <p class="availability-note" id="availability-message" role="status" aria-live="polite"><x-icon name="clock" /> Availability is calculated from persisted room, reservation, and maintenance records.</p>
-            <div class="room-directory-grid" id="availability-results" aria-live="polite" aria-busy="false"></div>
+            <div class="room-directory-grid" id="availability-results" data-floor-plan-url="{{ route('floor-plan', absolute: false) }}" aria-live="polite" aria-busy="false"></div>
         </section>
     </main>
 </x-layouts.app>

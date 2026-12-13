@@ -90,18 +90,31 @@
                 <h2>Enter your verification code</h2>
                 <p>Complete this check before access is granted.</p>
             </div>
-            <form class="stack-form auth-reset-form" action="{{ route('admin.mfa.challenge.verify') }}" method="post">
+            <form class="stack-form auth-reset-form auth-mfa-challenge-form" action="{{ route('admin.mfa.challenge.verify') }}" method="post" data-mfa-challenge-form>
                 @csrf
-                <x-auth.verification-code-field
-                    id="admin-mfa-code"
-                    label="Authenticator or recovery code"
-                    help="Enter a current authenticator code or an unused recovery code."
-                    :six-digits="false"
-                    input-mode="text"
-                    maxlength="32"
-                    autocapitalize="characters"
-                    :autofocus="true"
-                />
+                <div class="auth-mfa-code-mode" data-mfa-authenticator-mode>
+                    <x-auth.verification-code-field
+                        id="admin-mfa-code"
+                        label="Authenticator code"
+                        help="Enter the current six-digit code from your app."
+                        :autofocus="true"
+                    />
+                    <button class="auth-mfa-mode-toggle" type="button" data-mfa-show-recovery>Use a recovery code</button>
+                </div>
+                <div class="auth-mfa-code-mode" data-mfa-recovery-mode hidden>
+                    <x-auth.verification-code-field
+                        id="admin-mfa-recovery-code"
+                        name="code"
+                        label="Recovery code"
+                        help="Enter one unused recovery code."
+                        :six-digits="false"
+                        input-mode="text"
+                        maxlength="32"
+                        autocapitalize="characters"
+                        :disabled="true"
+                    />
+                    <button class="auth-mfa-mode-toggle" type="button" data-mfa-show-authenticator>Use an authenticator code</button>
+                </div>
                 <button class="primary-button" type="submit">Verify and sign in <span aria-hidden="true">↗</span></button>
             </form>
         @endif

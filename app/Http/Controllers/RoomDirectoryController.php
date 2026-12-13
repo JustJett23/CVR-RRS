@@ -28,6 +28,7 @@ class RoomDirectoryController extends Controller
             ->get(['id', 'building_id', 'number', 'name']);
 
         $types = Room::query()
+            ->reservable()
             ->whereNotNull('type')
             ->where('type', '!=', '')
             ->distinct()
@@ -51,6 +52,7 @@ class RoomDirectoryController extends Controller
         $windowEnd = $now->copy()->addMinute();
 
         $rooms = Room::query()
+            ->reservable()
             ->select(['id', 'floor_id', 'code', 'name', 'type', 'capacity', 'status', 'metadata'])
             ->with([
                 'floor:id,building_id,number,name',

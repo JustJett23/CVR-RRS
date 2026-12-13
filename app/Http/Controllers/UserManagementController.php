@@ -216,7 +216,7 @@ class UserManagementController extends Controller
 
         return [
             'id' => $user->getKey(),
-            'name' => $name,
+            'name' => $name === '' ? '' : Str::title($name),
             'student_number' => $user->student_number,
             'course' => $user->course,
             'contact_number' => $user->contact_number,

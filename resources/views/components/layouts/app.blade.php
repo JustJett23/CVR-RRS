@@ -40,7 +40,16 @@
                         <div class="popover notification-popover" id="notification-popover" role="region" aria-label="Recent notifications" hidden>
                             <div class="popover-heading"><strong>Recent notifications</strong><span class="popover-kicker">DATABASE</span></div>
                             @forelse($notifications as $notification)
-                                <div class="notification-item {{ $notification->read_at ? '' : 'is-unread' }}" data-notification-id="{{ $notification->id }}"><strong>{{ $notification->title }}</strong><p>{{ $notification->message }}</p><small class="notification-time" data-created-at="{{ $notification->created_at->toIso8601String() }}">{{ $notification->created_at->diffForHumans() }}</small></div>
+                                <div class="notification-item {{ $notification->read_at ? '' : 'is-unread' }}" data-notification-id="{{ $notification->id }}">
+                                    <strong>{{ $notification->title }}</strong>
+                                    <p>{{ $notification->message }}</p>
+                                    @if (str_starts_with($notification->type, 'reservation.') && data_get($notification->data, 'reservation_id'))
+                                        <nav class="notification-item-links" aria-label="Reservation notification actions">
+                                            <a href="{{ route('reservations', absolute: false) }}#reservation-list">{{ $notification->type === 'reservation.requested' ? 'Review reservation request' : 'View reservation' }}</a>
+                                        </nav>
+                                    @endif
+                                    <small class="notification-time" data-created-at="{{ $notification->created_at->toIso8601String() }}">{{ $notification->created_at->diffForHumans() }}</small>
+                                </div>
                             @empty
                                 <p class="notification-empty">No notifications yet. Reservation and equipment updates will appear here.</p>
                             @endforelse
