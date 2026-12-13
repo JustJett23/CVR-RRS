@@ -909,9 +909,6 @@ if (studentIdScanner) {
         if (side === 'front') {
             accountResolutionComplete = false;
             accountResolveFailed = false;
-            if (accountLoginPanel) {
-                accountLoginPanel.hidden = true;
-            }
             const details = extractStudentCardFrontDetails(text);
             registrationPrefill.fullName = details.fullName || registrationPrefill.fullName;
             registrationPrefill.course = details.course || registrationPrefill.course;
