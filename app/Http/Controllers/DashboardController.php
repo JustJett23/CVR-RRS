@@ -61,7 +61,7 @@ class DashboardController extends Controller
     public function floorPlanData(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'floor' => ['sometimes', 'integer', 'in:1,2,3'],
+            'floor' => ['sometimes', 'integer', 'in:1,2,3,4'],
             'date' => ['sometimes', 'date'],
             'starts_at' => ['sometimes', 'date_format:H:i'],
             'ends_at' => ['sometimes', 'date_format:H:i', 'after:starts_at'],
@@ -139,6 +139,8 @@ class DashboardController extends Controller
             $status = $maintenance
                 ? 'maintenance'
                 : ($reservation?->status === 'approved' && $reservation->starts_at <= $now && $reservation->ends_at > $now ? 'occupied' : ($reservation ? 'reserved' : 'available'));
+        } elseif ($status === 'inactive') {
+            $status = 'unavailable';
         }
 
         $equipment = data_get($room->metadata, 'equipment', 'Campus equipment inventory');

@@ -39,7 +39,7 @@
                     <x-map-control action="viewpoint" label="Turn into 2D" icon="layers" aria-pressed="false" />
                     <x-map-control action="fullscreen" label="View floor plan fullscreen" icon="maximize" />
                 </div>
-                <div class="map-help"><span class="drag-mark" aria-hidden="true">↔</span> Drag to rotate <span class="help-separator">·</span> Shift/Ctrl + drag to pan <span class="help-separator">·</span> Scroll to zoom</div>
+                <div class="map-help"><span class="drag-mark" aria-hidden="true">↔</span> Left-drag to rotate <span class="help-separator">·</span> Right-drag to pan <span class="help-separator">·</span> Scroll to zoom</div>
             </div>
 
             <div class="map-legend" aria-label="Room status legend">
@@ -49,11 +49,21 @@
                 <span class="legend-item"><i class="legend-dot reserved"></i>Reserved</span>
                 <span class="legend-item"><i class="legend-dot maintenance"></i>Maintenance</span>
                 <span class="legend-item"><i class="legend-dot unavailable"></i>Unavailable</span>
+                <span class="legend-item"><i class="legend-dot restricted"></i>Restricted</span>
             </div>
             <p class="map-data-note">Floor views follow the NPC floor plan editor, including each floor’s blocks, walls, openings, and stair regions.</p>
         </article>
 
         <aside class="snapshot-side" aria-label="Current room status and upcoming reservations">
+            <section class="selection-card" id="room-detail" aria-live="polite" hidden>
+                <div class="selection-top"><span class="eyebrow">SELECTED ROOM</span><button type="button" class="selection-close" id="close-room-detail" aria-label="Close room details">×</button></div>
+                <div class="selection-room-id" id="detail-room-id"></div>
+                <h3 id="detail-room-name"></h3>
+                <div class="detail-status" id="detail-status"></div>
+                <dl class="room-facts"><div><dt>Capacity</dt><dd id="detail-capacity"></dd></div><div><dt>Equipment</dt><dd id="detail-equipment"></dd></div><div><dt>Next availability</dt><dd id="detail-next"></dd></div></dl>
+                <a class="secondary-button" href="{{ route('reservations') }}">Review reservation steps</a>
+            </section>
+
             <section class="side-panel availability-panel" aria-labelledby="availability-title" aria-busy="false">
                 <div class="panel-heading"><div class="panel-heading-title"><span class="panel-heading-mark" aria-hidden="true"><x-icon name="list-checks" /></span><span><p class="eyebrow">RIGHT NOW · DATABASE</p><h3 id="availability-title">Room availability</h3></span></div><span class="panel-count" id="room-count">{{ count($initialRooms) }} <small>rooms</small></span></div>
                 <p class="room-load-message" id="room-load-message" role="status" hidden></p>
@@ -72,15 +82,6 @@
                 <div class="panel-heading"><div class="panel-heading-title"><span class="panel-heading-mark upcoming-mark" aria-hidden="true"><x-icon name="calendar" /></span><span><p class="eyebrow">TODAY · DATABASE</p><h3>Upcoming</h3></span></div><span class="schedule-date" id="schedule-date">{{ now()->format('M j') }}</span></div>
                 <ol class="upcoming-list" id="upcoming-list" data-endpoint="{{ route('dashboard.floor-plan-data') }}"><li class="upcoming-empty">No reservations scheduled for this floor today.</li></ol>
                 <div class="side-panel-foot"><span>Approved and pending reservations</span></div>
-            </section>
-
-            <section class="selection-card" id="room-detail" aria-live="polite" hidden>
-                <div class="selection-top"><span class="eyebrow">SELECTED SPACE</span><button type="button" class="selection-close" id="close-room-detail" aria-label="Close room details">×</button></div>
-                <div class="selection-room-id" id="detail-room-id"></div>
-                <h3 id="detail-room-name"></h3>
-                <div class="detail-status" id="detail-status"></div>
-                <dl class="room-facts"><div><dt>Capacity</dt><dd id="detail-capacity"></dd></div><div><dt>Equipment</dt><dd id="detail-equipment"></dd></div><div><dt>Next availability</dt><dd id="detail-next"></dd></div></dl>
-                <a class="secondary-button" href="{{ route('reservations') }}">Review reservation steps</a>
             </section>
         </aside>
     </div>

@@ -33,6 +33,21 @@ const FLOOR_TYPE_LABELS = {
 };
 
 const ROOM_BLOCK_TYPES = new Set(['room', 'office', 'restroom']);
+const SELECTABLE_ROOM_TYPES = new Set([
+    ...ROOM_BLOCK_TYPES,
+    'court',
+    'basketball-court',
+    'volleyball-badminton-court',
+]);
+
+export const ROOM_STATUS_PRESENTATION = Object.freeze({
+    available: { label: 'Available', icon: '✓', color: '#23845d' },
+    occupied: { label: 'Occupied', icon: '●', color: '#bd3d36' },
+    reserved: { label: 'Reserved', icon: '◷', color: '#a76a08' },
+    maintenance: { label: 'In maintenance', icon: '⚒', color: '#b4532a' },
+    unavailable: { label: 'Unavailable', icon: '×', color: '#66727b' },
+    restricted: { label: 'Restricted', icon: '🔒', color: '#7251a2' },
+});
 
 const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
 
@@ -538,7 +553,19 @@ function groupBasketballCourtRegions(regions) {
         const boundsArea = (bounds.x1 - bounds.x0) * (bounds.z1 - bounds.z0);
 
         if (Math.abs(groupArea - boundsArea) <= Math.max(0.000001, boundsArea * 0.001)) {
-            groups.push(bounds);
+            const center = group.reduce((point, region) => {
+                const regionArea = (region.x1 - region.x0) * (region.z1 - region.z0);
+                point.x += (region.x0 + region.x1) / 2 * regionArea;
+                point.z += (region.z0 + region.z1) / 2 * regionArea;
+                return point;
+            }, { x: 0, z: 0 });
+            groups.push({
+                ...bounds,
+                centerX: center.x / groupArea,
+                centerZ: center.z / groupArea,
+                name: group.find((region) => region.block.name)?.block.name || '',
+                regions: group,
+            });
         }
     }
 
@@ -620,6 +647,7 @@ function groupFloorLabelRegions(regions) {
 
         return {
             block: { ...first, name },
+            regions: group,
             x0,
             z0,
             x1,
@@ -632,6 +660,228 @@ function groupFloorLabelRegions(regions) {
 
 function countRooms(regions) {
     return groupFloorLabelRegions(regions.filter((region) => ROOM_BLOCK_TYPES.has(region.block.type))).length;
+}
+
+function selectableRoomKey(block, regionIndex) {
+    const normalizedName = mergeBaseName(block.mergeGroupName || block.name).toLocaleLowerCase();
+    if (block.mergeGroupId) {
+        return block.type + ':merge:' + block.mergeGroupId + ':' + normalizedName;
+    }
+
+    return block.type + ':block:' + (block.id || regionIndex);
+}
+
+function roomCodeFromRegions(regions) {
+    const roomCodePattern = /\b((?:\d+[A-Z]?F|RD)-[A-Z0-9]+)\b/i;
+
+    for (const region of regions) {
+        for (const name of [region.block.name, region.block.mergeGroupName]) {
+            const match = String(name || '').match(roomCodePattern);
+            if (match) {
+                return match[1].toUpperCase();
+            }
+        }
+    }
+
+    return '';
+}
+
+function roomNameFromGroup(block) {
+    const name = String(block.mergeGroupName || block.name || FLOOR_TYPE_LABELS[block.type] || 'Room').trim();
+
+    return name.replace(/\s*[·|]\s*(?:\d+[A-Z]?F|RD)-[A-Z0-9]+\b.*$/i, '').trim() || 'Room';
+}
+
+function getSelectableRoomGroups(regions) {
+    const roomGroups = groupFloorLabelRegions(regions.filter((region) => (
+        SELECTABLE_ROOM_TYPES.has(region.block.type) && region.block.type !== 'basketball-court'
+    )));
+    const remainingCourtRegions = regions.filter((region) => region.block.type === 'basketball-court');
+    const courtGroups = [];
+
+    while (remainingCourtRegions.length > 0) {
+        const courtRegions = [remainingCourtRegions.shift()];
+        for (let regionIndex = 0; regionIndex < courtRegions.length; regionIndex += 1) {
+            for (let remainingIndex = remainingCourtRegions.length - 1; remainingIndex >= 0; remainingIndex -= 1) {
+                if (courtRegions.some((region) => courtRegionsTouch(region, remainingCourtRegions[remainingIndex]))) {
+                    courtRegions.push(remainingCourtRegions.splice(remainingIndex, 1)[0]);
+                }
+            }
+        }
+
+        const x0 = Math.min(...courtRegions.map((region) => region.x0));
+        const z0 = Math.min(...courtRegions.map((region) => region.z0));
+        const x1 = Math.max(...courtRegions.map((region) => region.x1));
+        const z1 = Math.max(...courtRegions.map((region) => region.z1));
+        const area = courtRegions.reduce((total, region) => total + (region.x1 - region.x0) * (region.z1 - region.z0), 0);
+        const center = courtRegions.reduce((point, region) => {
+            const regionArea = (region.x1 - region.x0) * (region.z1 - region.z0);
+            point.x += (region.x0 + region.x1) / 2 * regionArea;
+            point.z += (region.z0 + region.z1) / 2 * regionArea;
+            return point;
+        }, { x: 0, z: 0 });
+        const index = regions.length + courtGroups.length;
+        const name = courtRegions.find((region) => region.block.name)?.block.name || FLOOR_TYPE_LABELS['basketball-court'];
+
+        courtGroups.push({
+            block: { type: 'basketball-court', name },
+            key: 'basketball-court:' + courtRegions.map((region) => region.block.id || regions.indexOf(region)).sort().join(':'),
+            regionIndex: index,
+            x0,
+            z0,
+            x1,
+            z1,
+            centerX: center.x / area,
+            centerZ: center.z / area,
+            regions: courtRegions,
+        });
+    }
+
+    return roomGroups.concat(courtGroups).map((room, index) => {
+        const roomRegions = room.regions || [room];
+
+        return {
+            key: room.key || selectableRoomKey(room.block, room.regionIndex ?? index),
+            name: roomNameFromGroup(room.block),
+            roomCode: roomCodeFromRegions(roomRegions),
+            type: room.block.type,
+            centerX: room.centerX ?? (room.x0 + room.x1) / 2,
+            centerZ: room.centerZ ?? (room.z0 + room.z1) / 2,
+            regions: roomRegions.map(({ x0, z0, x1, z1 }) => ({ x0, z0, x1, z1 })),
+        };
+    });
+}
+
+function createRoomSelectionTargets(THREE, group, selectableRooms) {
+    const targetMaterial = new THREE.MeshBasicMaterial({
+        color: '#ffffff',
+        colorWrite: false,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+        transparent: true,
+    });
+    const targets = [];
+
+    selectableRooms.forEach((room) => {
+        room.regions.forEach((region) => {
+            const target = new THREE.Mesh(
+                new THREE.PlaneGeometry(region.x1 - region.x0, region.z1 - region.z0),
+                targetMaterial,
+            );
+            target.rotation.x = -Math.PI / 2;
+            target.position.set((region.x0 + region.x1) / 2, 0.025, (region.z0 + region.z1) / 2);
+            target.userData.roomKey = room.key;
+            target.userData.room = room;
+            targets.push(target);
+            group.add(target);
+        });
+    });
+
+    return targets;
+}
+
+function createRoomStatusBadge(THREE, status) {
+    const presentation = ROOM_STATUS_PRESENTATION[status] || ROOM_STATUS_PRESENTATION.restricted;
+    const canvas = document.createElement('canvas');
+    canvas.width = 512;
+    canvas.height = 128;
+    const context = canvas.getContext('2d');
+    if (!context) {
+        return null;
+    }
+
+    context.fillStyle = 'rgba(255, 255, 255, 0.96)';
+    context.strokeStyle = presentation.color;
+    context.lineWidth = 8;
+    context.beginPath();
+    if (typeof context.roundRect === 'function') {
+        context.roundRect(4, 4, 504, 120, 28);
+    } else {
+        context.rect(4, 4, 504, 120);
+    }
+    context.fill();
+    context.stroke();
+    context.fillStyle = presentation.color;
+    context.beginPath();
+    context.arc(66, 64, 42, 0, Math.PI * 2);
+    context.fill();
+    context.fillStyle = '#ffffff';
+    context.font = '700 52px Arial, sans-serif';
+    context.textAlign = 'center';
+    context.textBaseline = 'middle';
+    context.fillText(presentation.icon, 66, 65, 72);
+    context.fillStyle = '#26333a';
+    context.font = '700 38px Arial, sans-serif';
+    context.textAlign = 'left';
+    context.fillText(presentation.label, 128, 67, 350);
+
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    return new THREE.SpriteMaterial({
+        map: texture,
+        transparent: true,
+        depthTest: false,
+        depthWrite: false,
+    });
+}
+
+function clearRoomStatusOverlay(overlay) {
+    overlay.traverse((object) => {
+        object.geometry?.dispose();
+        if (Array.isArray(object.material)) {
+            object.material.forEach((material) => {
+                material.map?.dispose();
+                material.dispose();
+            });
+        } else if (object.material) {
+            object.material.map?.dispose();
+            object.material.dispose();
+        }
+    });
+    overlay.clear();
+}
+
+export function updateNpcFloorRoomSelection(THREE, floorGroup, roomKey, status) {
+    const overlay = floorGroup?.userData.roomStatusOverlay;
+    if (!overlay) {
+        return;
+    }
+
+    clearRoomStatusOverlay(overlay);
+    const room = floorGroup.userData.selectableRooms.find((candidate) => candidate.key === roomKey);
+    if (!room) {
+        return;
+    }
+
+    const presentation = ROOM_STATUS_PRESENTATION[status] || ROOM_STATUS_PRESENTATION.restricted;
+    room.regions.forEach((region) => {
+        const roof = new THREE.Mesh(
+            new THREE.PlaneGeometry(region.x1 - region.x0, region.z1 - region.z0),
+            new THREE.MeshBasicMaterial({
+                color: presentation.color,
+                transparent: true,
+                opacity: 0.28,
+                depthWrite: false,
+                side: THREE.DoubleSide,
+            }),
+        );
+        roof.rotation.x = -Math.PI / 2;
+        roof.position.set((region.x0 + region.x1) / 2, WALL_HEIGHT + 0.035, (region.z0 + region.z1) / 2);
+        roof.renderOrder = 1000;
+        overlay.add(roof);
+    });
+
+    const badgeMaterial = createRoomStatusBadge(THREE, status);
+    if (badgeMaterial) {
+        const badge = new THREE.Sprite(badgeMaterial);
+        const roomWidth = Math.max(...room.regions.map((region) => region.x1))
+            - Math.min(...room.regions.map((region) => region.x0));
+        const badgeWidth = Math.min(6, Math.max(2.6, roomWidth * 0.58));
+        badge.position.set(room.centerX, WALL_HEIGHT + 0.16, room.centerZ);
+        badge.scale.set(badgeWidth, badgeWidth * 0.25, 1);
+        badge.renderOrder = 1001;
+        overlay.add(badge);
+    }
 }
 
 function sharedRegionEdge(first, second) {
@@ -1014,6 +1264,13 @@ export function createNpcFloor(THREE, floor, floorLabel) {
     });
     collectWalls(regions).forEach((wall) => createWall(THREE, group, materials, wall));
     createFloorAnchorPoints(THREE, group, floor, materials);
+    const selectableRooms = getSelectableRoomGroups(regions);
+    const roomStatusOverlay = new THREE.Group();
+    roomStatusOverlay.name = 'Selected room status roof';
+    group.userData.selectableRooms = selectableRooms;
+    group.userData.roomTargets = createRoomSelectionTargets(THREE, group, selectableRooms);
+    group.userData.roomStatusOverlay = roomStatusOverlay;
+    group.add(roomStatusOverlay);
 
     group.userData.roomCount = countRooms(regions);
     group.userData.anchorPointCount = 4;
@@ -1264,7 +1521,7 @@ export function createNpcFloor2D(floor, floorLabel) {
         class: 'floor-plan-2d-view',
         viewBox: '0 0 1000 760',
         preserveAspectRatio: 'xMidYMid meet',
-        role: 'img',
+        role: 'group',
         'aria-label': 'NPC ' + floorLabel + ' 2D floor plan with room names, dimensions, walls, doors, and windows',
     });
     const title = createPlanSvgElement('title');
@@ -1427,6 +1684,27 @@ export function createNpcFloor2D(floor, floorLabel) {
             region.centerX * scale + left,
             region.centerZ * scale + top,
         ));
+
+    getSelectableRoomGroups(regions).forEach((room) => {
+        room.regions.forEach((region, regionIndex) => {
+            grid.append(createPlanSvgElement('rect', {
+                x: region.x0 * scale + left,
+                y: region.z0 * scale + top,
+                width: (region.x1 - region.x0) * scale,
+                height: (region.z1 - region.z0) * scale,
+                class: 'floor-plan-2d-room-hitbox',
+                'data-room-key': room.key,
+                'data-room-name': room.name,
+                'data-room-code': room.roomCode,
+                'data-room-type': room.type,
+                'aria-label': regionIndex === 0 ? 'Select ' + room.name : '',
+                'aria-hidden': regionIndex === 0 ? 'false' : 'true',
+                role: regionIndex === 0 ? 'button' : 'presentation',
+                tabindex: regionIndex === 0 ? '0' : '-1',
+                'pointer-events': 'all',
+            }));
+        });
+    });
 
     return svg;
 }

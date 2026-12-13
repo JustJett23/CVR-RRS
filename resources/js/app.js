@@ -188,7 +188,7 @@ function startStudentFloorPlan() {
     Promise.all([
         import('three'),
         import('./npc-floor-plan.js'),
-    ]).then(([THREE, { createNpcFloor, createNpcFloor2D }]) => {
+    ]).then(([THREE, { createNpcFloor, createNpcFloor2D, ROOM_STATUS_PRESENTATION, updateNpcFloorRoomSelection }]) => {
     const scene = new THREE.Scene();
     scene.background = new THREE.Color('#f3f5f7');
     const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 5000);
@@ -204,6 +204,8 @@ function startStudentFloorPlan() {
         ).normalize();
     };
     updateCameraDirection();
+    const roomRaycaster = new THREE.Raycaster();
+    const pointerCoordinates = new THREE.Vector2();
     let cameraDistance = 15;
     camera.position.copy(cameraDirection).multiplyScalar(cameraDistance).add(cameraTarget);
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
@@ -225,9 +227,12 @@ function startStudentFloorPlan() {
     const roomLoadMessage = document.querySelector('#room-load-message');
     const floorDataEndpoint = viewer.dataset.floorDataEndpoint || endpoint;
     const roomDetail = document.querySelector('#room-detail');
-    const statusLabels = { available: 'Available', occupied: 'Occupied', reserved: 'Reserved', maintenance: 'Maintenance', unavailable: 'Unavailable' };
+    const statusLabels = Object.fromEntries(Object.entries(ROOM_STATUS_PRESENTATION).map(([key, status]) => [key, status.label]));
     let dragging = false;
     let lastPointer = null;
+    let pointerDownPosition = null;
+    let pointerMoved = false;
+    let dragMode = 'rotate';
     let zoom = 1;
     let viewpointMode = '3d';
     const mapStageActions = document.querySelectorAll('[data-map-action]');
@@ -239,6 +244,9 @@ function startStudentFloorPlan() {
     let currentFloorView = '2F';
     let loadedFloorPlans = [];
     let renderFloorView = null;
+    let currentFloorGroup = null;
+    let selectedRoom = null;
+    const roomAvailabilityByPlan = new Map();
     let floorCameraDistance = cameraDistance;
     let floorPlan2DView = null;
     let floorPlan2DOffset = { x: 0, y: 0 };
@@ -264,7 +272,7 @@ function startStudentFloorPlan() {
         setFloorPlan2DVisible(isTwoDimensional);
         if (mapHelp) mapHelp.textContent = isTwoDimensional
             ? 'Drag to pan · Scroll to zoom · Turn into 3D to rotate the model'
-            : 'Drag to rotate · Shift/Ctrl + drag to pan · Scroll to zoom';
+            : 'Left-drag to rotate · Right-drag or Shift/Ctrl + drag to pan · Scroll to zoom';
         updateFloorPlan2DTransform();
     }
 
@@ -341,20 +349,128 @@ function startStudentFloorPlan() {
         });
     }
 
+    function normalizeRoomMatch(value) {
+        return String(value || '')
+            .normalize('NFKD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .toLocaleLowerCase()
+            .replace(/[^a-z0-9]+/g, ' ')
+            .trim();
+    }
+
+    function findRoomRecord(planRoom) {
+        const rooms = roomAvailabilityByPlan.get(currentFloorView) || [];
+        const roomCode = normalizeRoomMatch(planRoom.roomCode);
+        if (roomCode) {
+            const roomByCode = rooms.find((room) => normalizeRoomMatch(room.id) === roomCode);
+            if (roomByCode) return roomByCode;
+        }
+
+        const planName = normalizeRoomMatch(planRoom.name);
+        if (!planName) return null;
+        const exactNameMatch = rooms.find((room) => normalizeRoomMatch(room.name) === planName);
+        if (exactNameMatch) return exactNameMatch;
+
+        const partialMatches = rooms.filter((room) => {
+            const databaseName = normalizeRoomMatch(room.name);
+            return databaseName.length >= 5 && planName.length >= 5
+                && (planName.includes(databaseName) || databaseName.includes(planName));
+        });
+
+        return partialMatches.length === 1 ? partialMatches[0] : null;
+    }
+
     function showRoomDetail(room) {
         if (!roomDetail) return;
-        document.querySelector('#detail-room-id').textContent = room.id;
-        document.querySelector('#detail-room-name').textContent = room.name;
-        document.querySelector('#detail-capacity').textContent = `${room.capacity} seats`;
-        document.querySelector('#detail-equipment').textContent = room.equipment;
-        document.querySelector('#detail-next').textContent = room.next;
-        const status = document.querySelector('#detail-status');
-        status.className = `detail-status ${room.status}`;
-        status.textContent = statusLabels[room.status] || 'Unknown status';
+        document.querySelector('#detail-room-id').textContent = room.id || '—';
+        document.querySelector('#detail-room-name').textContent = room.name || 'Room';
+        document.querySelector('#detail-capacity').textContent = Number.isFinite(Number(room.capacity)) ? `${room.capacity} seats` : '—';
+        document.querySelector('#detail-equipment').textContent = room.equipment || 'Not listed';
+        document.querySelector('#detail-next').textContent = room.next || 'Not listed';
+        const statusElement = document.querySelector('#detail-status');
+        const statusKey = Object.hasOwn(ROOM_STATUS_PRESENTATION, room.status) ? room.status : 'restricted';
+        const presentation = ROOM_STATUS_PRESENTATION[statusKey];
+        const icon = document.createElement('span');
+        icon.className = 'detail-status-icon';
+        icon.setAttribute('aria-hidden', 'true');
+        icon.textContent = presentation.icon;
+        const label = document.createElement('span');
+        label.textContent = presentation.label;
+        statusElement.className = `detail-status ${statusKey}`;
+        statusElement.setAttribute('aria-label', `Status: ${presentation.label}`);
+        statusElement.replaceChildren(icon, label);
         roomDetail.hidden = false;
     }
 
-    async function loadFloorData(floor) {
+    function updateRoomSelection() {
+        const statusHits = floorPlan2DView?.querySelectorAll('.floor-plan-2d-room-hitbox') || [];
+        statusHits.forEach((hit) => {
+            const isSelected = Boolean(selectedRoom?.key && hit.dataset.roomKey === selectedRoom.key);
+            const presentation = ROOM_STATUS_PRESENTATION[selectedRoom?.status] || ROOM_STATUS_PRESENTATION.restricted;
+            hit.classList.toggle('is-selected', isSelected);
+            hit.style.fill = isSelected ? presentation.color : 'transparent';
+            hit.style.fillOpacity = isSelected ? '0.2' : '0';
+            hit.style.stroke = isSelected ? presentation.color : 'transparent';
+        });
+
+        if (!selectedRoom) {
+            roomDetail?.setAttribute('hidden', '');
+            updateNpcFloorRoomSelection(THREE, currentFloorGroup, null, 'restricted');
+            return;
+        }
+
+        const record = findRoomRecord(selectedRoom);
+        selectedRoom.status = Object.hasOwn(ROOM_STATUS_PRESENTATION, record?.status) ? record.status : 'restricted';
+        showRoomDetail({
+            id: record?.id || selectedRoom.roomCode || 'Restricted',
+            name: record?.name || selectedRoom.name,
+            capacity: record?.capacity,
+            equipment: record?.equipment || 'No reservation record',
+            next: record?.next || 'Not listed',
+            status: selectedRoom.status,
+        });
+        updateNpcFloorRoomSelection(THREE, currentFloorGroup, selectedRoom.key, selectedRoom.status);
+        statusHits.forEach((hit) => {
+            if (hit.dataset.roomKey !== selectedRoom.key) return;
+            hit.style.fill = ROOM_STATUS_PRESENTATION[selectedRoom.status].color;
+            hit.style.stroke = ROOM_STATUS_PRESENTATION[selectedRoom.status].color;
+        });
+    }
+
+    function selectRoom(room) {
+        selectedRoom = room;
+        updateRoomSelection();
+    }
+
+    function clearRoomSelection() {
+        selectedRoom = null;
+        updateRoomSelection();
+    }
+
+    function roomAtPointer(event) {
+        if (!currentFloorGroup) return null;
+        const bounds = renderer.domElement.getBoundingClientRect();
+        if (bounds.width <= 0 || bounds.height <= 0) return null;
+        pointerCoordinates.set(
+            ((event.clientX - bounds.left) / bounds.width) * 2 - 1,
+            -((event.clientY - bounds.top) / bounds.height) * 2 + 1,
+        );
+        roomRaycaster.setFromCamera(pointerCoordinates, camera);
+        const intersections = roomRaycaster.intersectObjects(currentFloorGroup.userData.roomTargets || [], false);
+
+        return intersections[0]?.object.userData.room || null;
+    }
+
+    function roomFromSvgHit(hit) {
+        return {
+            key: hit.dataset.roomKey,
+            name: hit.dataset.roomName || 'Room',
+            roomCode: hit.dataset.roomCode || '',
+            type: hit.dataset.roomType || 'room',
+        };
+    }
+
+    async function loadFloorData(floor, planLabel = currentFloorView) {
         if (!floorDataEndpoint) return;
         const url = new URL(floorDataEndpoint, window.location.origin);
         if (floor && floor !== 'all') url.searchParams.set('floor', floor);
@@ -366,9 +482,13 @@ function startStudentFloorPlan() {
             const response = await fetch(url, { headers: { Accept: 'application/json' } });
             if (!response.ok) throw new Error(`Floor data request failed with status ${response.status}.`);
             const payload = await parseJsonResponse(response);
-            renderRoomRows(payload.data || [], floor === 'all' ? null : Number(floor));
+            const rooms = payload.data || [];
+            roomAvailabilityByPlan.set(planLabel, rooms);
+            if (planLabel !== currentFloorView) return;
+            renderRoomRows(rooms, floor === 'all' ? null : Number(floor));
             renderUpcoming(payload.upcoming || []);
-            if (roomLoadMessage) roomLoadMessage.textContent = `${(payload.data || []).length} rooms synchronized from the database.`;
+            if (roomLoadMessage) roomLoadMessage.textContent = `${rooms.length} rooms synchronized from the database.`;
+            if (selectedRoom) updateRoomSelection();
         } catch (error) {
             if (roomLoadMessage) roomLoadMessage.textContent = 'Room data could not be refreshed. Showing the last loaded state.';
         } finally {
@@ -426,6 +546,7 @@ function startStudentFloorPlan() {
 
     floorPlanViewButtons.forEach((button) => {
         button.addEventListener('click', () => {
+            clearRoomSelection();
             currentFloorView = button.dataset.floorPlanView || '2F';
             floorPlanViewButtons.forEach((floorButton) => {
                 floorButton.setAttribute('aria-pressed', String(floorButton === button));
@@ -436,7 +557,7 @@ function startStudentFloorPlan() {
                     : `FLOOR ${currentFloorView}`;
             }
             renderFloorView?.(currentFloorView);
-            loadFloorData(databaseFloorByPlan[currentFloorView] || '1');
+            loadFloorData(databaseFloorByPlan[currentFloorView] || '1', currentFloorView);
         });
     });
 
@@ -544,8 +665,20 @@ function startStudentFloorPlan() {
             const floorGroup = createNpcFloor(THREE, plan.floor, plan.floorLabel || label);
             floorGroup.position.set(-width / 2, 0, -depth / 2);
             modelRoot.add(floorGroup);
+            currentFloorGroup = floorGroup;
             floorPlan2DView?.remove();
             floorPlan2DView = createNpcFloor2D(plan.floor, plan.floorLabel || label);
+            floorPlan2DView.addEventListener('click', (event) => {
+                const hit = event.target.closest?.('.floor-plan-2d-room-hitbox');
+                if (hit) selectRoom(roomFromSvgHit(hit));
+            });
+            floorPlan2DView.addEventListener('keydown', (event) => {
+                if (event.key !== 'Enter' && event.key !== ' ') return;
+                const hit = event.target.closest?.('.floor-plan-2d-room-hitbox');
+                if (!hit) return;
+                event.preventDefault();
+                selectRoom(roomFromSvgHit(hit));
+            });
             setFloorPlan2DVisible(viewpointMode === '2d');
             viewer.append(floorPlan2DView);
             floorPlan2DOffset = { x: 0, y: 0 };
@@ -571,9 +704,22 @@ function startStudentFloorPlan() {
         hideCveLoader();
         loadFloorData(databaseFloorByPlan[currentFloorView] || '1');
     });
-    viewer.addEventListener('pointerdown', (event) => { dragging = true; lastPointer = { x: event.clientX, y: event.clientY }; viewer.setPointerCapture(event.pointerId); });
+    viewer.addEventListener('pointerdown', (event) => {
+        dragging = true;
+        lastPointer = { x: event.clientX, y: event.clientY };
+        pointerDownPosition = { x: event.clientX, y: event.clientY };
+        pointerMoved = false;
+        dragMode = event.button === 1 || event.button === 2 || event.shiftKey || event.ctrlKey ? 'pan' : 'rotate';
+        viewer.setPointerCapture(event.pointerId);
+    });
     viewer.addEventListener('pointermove', (event) => {
-        if (!dragging || !lastPointer) return;
+        if (!dragging || !lastPointer) {
+            if (viewpointMode === '3d') viewer.style.cursor = roomAtPointer(event) ? 'pointer' : '';
+            return;
+        }
+        if (pointerDownPosition && Math.hypot(event.clientX - pointerDownPosition.x, event.clientY - pointerDownPosition.y) > 5) {
+            pointerMoved = true;
+        }
         if (viewpointMode === '2d') {
             floorPlan2DOffset.x += event.clientX - lastPointer.x;
             floorPlan2DOffset.y += event.clientY - lastPointer.y;
@@ -581,7 +727,7 @@ function startStudentFloorPlan() {
             updateFloorPlan2DTransform();
             return;
         }
-        const panGesture = event.shiftKey || event.ctrlKey;
+        const panGesture = dragMode === 'pan' || event.shiftKey || event.ctrlKey;
         if (panGesture) {
             const panScale = 0.012 / zoom;
             cameraTarget.x -= (event.clientX - lastPointer.x) * panScale;
@@ -594,22 +740,54 @@ function startStudentFloorPlan() {
         updateCameraDirection();
         lastPointer = { x: event.clientX, y: event.clientY };
     });
-    viewer.addEventListener('pointerup', (event) => { dragging = false; lastPointer = null; viewer.releasePointerCapture(event.pointerId); });
+    viewer.addEventListener('pointerup', (event) => {
+        if (!pointerMoved && viewpointMode === '3d' && dragMode === 'rotate') {
+            const room = roomAtPointer(event);
+            if (room) selectRoom(room);
+        } else if (!pointerMoved && viewpointMode === '2d') {
+            const hit = document.elementFromPoint(event.clientX, event.clientY)?.closest?.('.floor-plan-2d-room-hitbox');
+            if (hit) selectRoom(roomFromSvgHit(hit));
+        }
+        dragging = false;
+        lastPointer = null;
+        pointerDownPosition = null;
+        viewer.style.cursor = '';
+        if (viewer.hasPointerCapture(event.pointerId)) viewer.releasePointerCapture(event.pointerId);
+    });
+    viewer.addEventListener('pointercancel', () => {
+        dragging = false;
+        lastPointer = null;
+        pointerDownPosition = null;
+        pointerMoved = false;
+        viewer.style.cursor = '';
+    });
+    viewer.addEventListener('contextmenu', (event) => event.preventDefault());
     viewer.addEventListener('wheel', (event) => { event.preventDefault(); setZoom(zoom * (event.deltaY < 0 ? 1.12 : 0.89)); }, { passive: false });
     roomList?.addEventListener('click', (event) => {
         const row = event.target.closest('[data-room-id]');
         if (!row) return;
-        const badge = row.querySelector('.status-badge');
-        showRoomDetail({
-            id: row.dataset.roomId,
-            name: row.querySelector('strong')?.textContent || row.dataset.roomId,
-            capacity: row.querySelector('small')?.textContent.match(/(\d+) seats/)?.[1] || '—',
-            equipment: 'Campus equipment inventory',
-            next: 'See room availability',
-            status: [...(badge?.classList || [])].find((name) => Object.hasOwn(statusLabels, name)) || 'available',
-        });
+        const roomCode = row.dataset.roomId;
+        const roomName = row.querySelector('strong')?.textContent || roomCode;
+        const selectableRooms = currentFloorGroup?.userData.selectableRooms || [];
+        const room = selectableRooms.find((candidate) => (
+            normalizeRoomMatch(candidate.roomCode) === normalizeRoomMatch(roomCode)
+        )) || (() => {
+            const nameMatches = selectableRooms.filter((candidate) => (
+                normalizeRoomMatch(candidate.name) === normalizeRoomMatch(roomName)
+            ));
+
+            return nameMatches.length === 1 ? nameMatches[0] : null;
+        })();
+        const roomRecord = (roomAvailabilityByPlan.get(currentFloorView) || []).find((candidate) => (
+            normalizeRoomMatch(candidate.id) === normalizeRoomMatch(roomCode)
+        ));
+        if (room) {
+            selectRoom(room);
+        } else {
+            selectRoom({ key: '', name: roomName, roomCode, status: roomRecord?.status || 'restricted' });
+        }
     });
-    document.querySelector('#close-room-detail')?.addEventListener('click', () => { if (roomDetail) roomDetail.hidden = true; });
+    document.querySelector('#close-room-detail')?.addEventListener('click', clearRoomSelection);
     new ResizeObserver(resize).observe(viewer);
     resize();
     render();

@@ -733,6 +733,17 @@ h1 { font-size: clamp(21px, 2vw, 27px); }
 .selection-card .eyebrow, .selection-room-id { color: var(--color-secondary); }
 .selection-close { color: var(--color-secondary); }
 .selection-close:hover { background: var(--color-hover); }
+.detail-status { display: inline-flex; align-items: center; gap: 7px; padding: 5px 9px; border-radius: 999px; font-size: 10px; font-weight: 650; }
+.detail-status-icon { display: inline-grid; width: 17px; height: 17px; place-items: center; border-radius: 50%; background: currentColor; color: var(--color-surface); font-size: 10px; }
+.detail-status.available { background: var(--color-success-soft); color: var(--color-success); }
+.detail-status.occupied { background: var(--color-danger-soft); color: var(--color-danger); }
+.detail-status.reserved { background: var(--color-info-soft); color: var(--color-info); }
+.detail-status.maintenance { background: var(--color-warning-soft); color: var(--color-warning); }
+.detail-status.unavailable { background: var(--color-neutral-soft); color: var(--color-neutral); }
+.detail-status.restricted, .status-badge.restricted { background: #eee8f7; color: #7251a2; }
+.legend-dot.restricted { background: #7251a2; }
+.floor-plan-2d-room-hitbox { fill: transparent; fill-opacity: 0; stroke: transparent; stroke-width: 2; pointer-events: all; cursor: pointer; }
+.floor-plan-2d-room-hitbox:hover { fill: #23845d; fill-opacity: .12; stroke: #23845d; }
 .secondary-button { border-color: var(--color-secondary-24); color: var(--color-secondary); }
 .dashboard-footer { border-top-color: var(--color-border); color: var(--color-text-muted); }
 .footer-divider { color: var(--color-accent); }
