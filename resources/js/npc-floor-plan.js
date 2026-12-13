@@ -213,8 +213,8 @@ function createFloorLabel(THREE, group, region) {
 
     const width = region.x1 - region.x0;
     const depth = region.z1 - region.z0;
-    const labelHeight = Math.min(depth * 0.9, Math.max(0.12, Math.min(0.56, Math.min(width, depth) * 0.12)));
-    const labelWidth = Math.min(width * 0.9, Math.max(0.18, labelHeight * 5));
+    const labelHeight = Math.min(depth * 0.88, Math.max(0.24, Math.min(1.1, Math.min(width, depth) * 0.22)));
+    const labelWidth = Math.min(width * 0.92, Math.max(0.2, labelHeight * 5.5));
     const canvas = document.createElement('canvas');
     canvas.width = 1024;
     canvas.height = 256;
@@ -223,13 +223,13 @@ function createFloorLabel(THREE, group, region) {
         return;
     }
 
-    const lines = wrapBlockName(blockDisplayName(region.block), 25, 3);
+    const lines = wrapBlockName(blockDisplayName(region.block), 20, 3);
     context.clearRect(0, 0, canvas.width, canvas.height);
     context.fillStyle = '#20252b';
-    context.font = '600 68px Arial, sans-serif';
+    context.font = '700 92px Arial, sans-serif';
     context.textAlign = 'center';
     context.textBaseline = 'middle';
-    const lineHeight = 76;
+    const lineHeight = 96;
     const firstLineY = canvas.height / 2 - ((lines.length - 1) * lineHeight) / 2;
     lines.forEach((line, index) => context.fillText(line, canvas.width / 2, firstLineY + index * lineHeight, canvas.width - 28));
 
@@ -248,10 +248,10 @@ function createFloorLabel(THREE, group, region) {
         }),
     );
     label.rotation.x = -Math.PI / 2;
-    label.position.set((region.x0 + region.x1) / 2, 0.025, (region.z0 + region.z1) / 2);
+    label.position.set(region.centerX ?? (region.x0 + region.x1) / 2, 0.025, region.centerZ ?? (region.z0 + region.z1) / 2);
     label.renderOrder = 2;
     label.userData.floorLabel = group.userData.floorLabel;
-    label.userData.roomName = String(region.block.name || '');
+    label.userData.roomName = blockDisplayName(region.block);
     group.add(label);
 }
 
@@ -538,6 +538,55 @@ function sameMergeIdentity(first, second) {
     }
 
     return mergeBaseName(first.name).toLocaleLowerCase() === mergeBaseName(second.name).toLocaleLowerCase();
+}
+
+function groupFloorLabelRegions(regions) {
+    const groups = [];
+    const groupsById = new Map();
+
+    regions.forEach((region) => {
+        const mergeGroupId = region.block.mergeGroupId;
+        if (!mergeGroupId) {
+            groups.push([region]);
+            return;
+        }
+
+        const matchingGroups = groupsById.get(mergeGroupId) || [];
+        let group = matchingGroups.find((candidate) => sameMergeIdentity(candidate[0].block, region.block));
+        if (!group) {
+            group = [];
+            matchingGroups.push(group);
+            groupsById.set(mergeGroupId, matchingGroups);
+            groups.push(group);
+        }
+        group.push(region);
+    });
+
+    return groups.map((group) => {
+        const first = group[0].block;
+        const x0 = Math.min(...group.map((region) => region.x0));
+        const z0 = Math.min(...group.map((region) => region.z0));
+        const x1 = Math.max(...group.map((region) => region.x1));
+        const z1 = Math.max(...group.map((region) => region.z1));
+        const area = group.reduce((total, region) => total + (region.x1 - region.x0) * (region.z1 - region.z0), 0);
+        const center = group.reduce((point, region) => {
+            const regionArea = (region.x1 - region.x0) * (region.z1 - region.z0);
+            point.x += (region.x0 + region.x1) / 2 * regionArea;
+            point.z += (region.z0 + region.z1) / 2 * regionArea;
+            return point;
+        }, { x: 0, z: 0 });
+        const name = first.mergeGroupName || mergeBaseName(first.name);
+
+        return {
+            block: { ...first, name },
+            x0,
+            z0,
+            x1,
+            z1,
+            centerX: center.x / area,
+            centerZ: center.z / area,
+        };
+    });
 }
 
 function sharedRegionEdge(first, second) {
@@ -898,15 +947,21 @@ export function createNpcFloor(THREE, floor, floorLabel) {
                 createCourtMarkings(THREE, group, materials, region);
             }
         }
-        if (region.block.type !== 'basketball-court') {
-            createFloorLabel(THREE, group, region);
-        }
     });
-    groupBasketballCourtRegions(regions).forEach((court) => {
+    const basketballCourts = groupBasketballCourtRegions(regions);
+    basketballCourts.forEach((court) => {
         createCourtMarkings(THREE, group, materials, {
             block: { type: 'basketball-court' },
             ...court,
         });
+        createFloorLabel(THREE, group, {
+            block: { type: 'basketball-court' },
+            ...court,
+        });
+    });
+    groupFloorLabelRegions(regions.filter((region) => region.block.type !== 'basketball-court'))
+        .forEach((region) => createFloorLabel(THREE, group, region));
+    basketballCourts.forEach((court) => {
         createFloorLabel(THREE, group, {
             block: { type: 'basketball-court' },
             ...court,
@@ -950,29 +1005,31 @@ function planColor(block) {
     return FLOOR_COLORS[block.type] || FLOOR_COLORS.room;
 }
 
-function drawPlanName(parent, block, x, y, width, height) {
+function drawPlanName(parent, block, x, y, width, height, centerX = x + width / 2, centerY = y + height / 2) {
     if (width < 34 || height < 25) {
         return;
     }
 
     const label = blockDisplayName(block);
-    const maximumCharacters = Math.max(6, Math.floor(width / 6.4));
-    const lines = wrapBlockName(label, maximumCharacters, Math.max(1, Math.min(4, Math.floor((height - 12) / 12))));
+    const fontSize = block.type === 'blank' ? 12 : 14;
+    const lineHeight = fontSize + 3;
+    const maximumCharacters = Math.max(6, Math.floor(width / (fontSize * 0.58)));
+    const lines = wrapBlockName(label, maximumCharacters, Math.max(1, Math.min(4, Math.floor((height - 12) / lineHeight))));
     if (lines.length === 0) {
         return;
     }
 
     const text = createPlanSvgElement('text', {
-        x: x + width / 2,
-        y: y + height / 2 - (lines.length - 1) * 6,
+        x: centerX,
+        y: centerY - (lines.length - 1) * lineHeight / 2,
         class: block.type === 'blank' ? 'floor-plan-2d-blank-label' : 'floor-plan-2d-block-label',
-        'font-size': 10,
+        'font-size': fontSize,
         'font-weight': block.type === 'blank' ? 400 : 600,
         'text-anchor': 'middle',
         'dominant-baseline': 'middle',
     });
     lines.forEach((line, index) => {
-        const span = createPlanSvgElement('tspan', { x: x + width / 2, dy: index === 0 ? 0 : 12 });
+        const span = createPlanSvgElement('tspan', { x: centerX, dy: index === 0 ? 0 : lineHeight });
         span.textContent = line;
         text.append(span);
     });
@@ -1192,28 +1249,39 @@ export function createNpcFloor2D(floor, floorLabel) {
         }));
     });
 
+    function appendGridLine(orientation, coordinate, start, end) {
+        const key = edgeKey(orientation, coordinate);
+        const hiddenSegments = [...(mergedSeams.get(key) || []), ...(basketballSeams.get(key) || [])];
+        subtractSegments(start, end, hiddenSegments).forEach((segment) => {
+            const line = orientation === 'vertical'
+                ? { x1: coordinate * scale + left, y1: segment.start * scale + top, x2: coordinate * scale + left, y2: segment.end * scale + top }
+                : { x1: segment.start * scale + left, y1: coordinate * scale + top, x2: segment.end * scale + left, y2: coordinate * scale + top };
+            grid.append(createPlanSvgElement('line', { ...line, class: 'floor-plan-2d-grid-line' }));
+        });
+    }
+
     const columnLabels = Array.isArray(floor.columns) ? floor.columns : [];
     let columnOffset = 0;
     for (let index = 0; index < floor.colWidths.length; index += 1) {
         const x = left + columnOffset * scale;
-        grid.append(createPlanSvgElement('line', { x1: x, y1: top, x2: x, y2: top + planDepth, class: 'floor-plan-2d-grid-line' }));
+        appendGridLine('vertical', columnOffset, 0, totalDepth);
         appendPlanText(grid, x, top - 29, columnLabels[index] || String(index + 1), 'floor-plan-2d-axis-label', 10);
         appendPlanText(grid, x + floor.colWidths[index] * scale / 2, top - 11, Number(floor.colWidths[index]).toFixed(2).replace(/\.00$/, '') + ' m', 'floor-plan-2d-measurement', 8);
         columnOffset += Number(floor.colWidths[index]);
     }
-    grid.append(createPlanSvgElement('line', { x1: left + planWidth, y1: top, x2: left + planWidth, y2: top + planDepth, class: 'floor-plan-2d-grid-line' }));
+    appendGridLine('vertical', totalWidth, 0, totalDepth);
     appendPlanText(grid, left + planWidth, top - 29, columnLabels[floor.colWidths.length] || String(floor.colWidths.length + 1), 'floor-plan-2d-axis-label', 10);
 
     const rowLabels = Array.isArray(floor.rows) ? floor.rows : [];
     let rowOffset = 0;
     for (let index = 0; index < floor.rowHeights.length; index += 1) {
         const y = top + rowOffset * scale;
-        grid.append(createPlanSvgElement('line', { x1: left, y1: y, x2: left + planWidth, y2: y, class: 'floor-plan-2d-grid-line' }));
+        appendGridLine('horizontal', rowOffset, 0, totalWidth);
         appendPlanText(grid, left - 65, y, rowLabels[index] || String(index + 1), 'floor-plan-2d-axis-label', 10);
         appendPlanText(grid, left - 25, y + floor.rowHeights[index] * scale / 2, Number(floor.rowHeights[index]).toFixed(2).replace(/\.00$/, '') + ' m', 'floor-plan-2d-measurement', 8);
         rowOffset += Number(floor.rowHeights[index]);
     }
-    grid.append(createPlanSvgElement('line', { x1: left, y1: top + planDepth, x2: left + planWidth, y2: top + planDepth, class: 'floor-plan-2d-grid-line' }));
+    appendGridLine('horizontal', totalDepth, 0, totalWidth);
     appendPlanText(grid, left - 65, top + planDepth, rowLabels[floor.rowHeights.length] || String(floor.rowHeights.length + 1), 'floor-plan-2d-axis-label', 10);
     appendPlanText(
         grid,
@@ -1300,10 +1368,18 @@ export function createNpcFloor2D(floor, floorLabel) {
         } else if (region.block.type === 'volleyball-badminton-court') {
             drawPlanVolleyballCourt(grid, scaledRegion);
         }
-        if (region.block.type !== 'basketball-court') {
-            drawPlanName(grid, region.block, scaledRegion.x0, scaledRegion.z0, scaledRegion.x1 - scaledRegion.x0, scaledRegion.z1 - scaledRegion.z0);
-        }
     });
+    groupFloorLabelRegions(regions.filter((region) => region.block.type !== 'basketball-court'))
+        .forEach((region) => drawPlanName(
+            grid,
+            region.block,
+            region.x0 * scale + left,
+            region.z0 * scale + top,
+            (region.x1 - region.x0) * scale,
+            (region.z1 - region.z0) * scale,
+            region.centerX * scale + left,
+            region.centerZ * scale + top,
+        ));
 
     return svg;
 }
