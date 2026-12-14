@@ -98,7 +98,7 @@
                                     <output data-student-id-number-display>Not scanned</output>
                                 </div>
                                 <input type="hidden" name="student_number" data-student-id-number>
-                                <button class="primary-button scanner-continue" type="button" data-student-id-continue aria-describedby="student-id-scan-requirement" disabled><span data-student-id-continue-label>Continue securely</span> <span aria-hidden="true">↗</span></button>
+                                <button class="primary-button scanner-continue" type="button" data-student-id-continue aria-describedby="student-id-scan-requirement" disabled>Continue securely <span aria-hidden="true">↗</span></button>
                                 <button class="secondary-button scanner-action" type="button" data-student-id-manual-registration hidden>Enter details manually</button>
                                 <p class="student-id-scan-note">Faculty and admins can use Quick sign-in. Their ID scanner will be added when a staff ID template is available. Scan images stay on this device.</p>
                             </div>

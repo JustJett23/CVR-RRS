@@ -907,6 +907,7 @@ if (studentIdScanner) {
     let isResolvingAccount = false;
     let accountResolutionComplete = false;
     let accountResolveFailed = false;
+    let registrationNavigationAllowed = false;
     const registrationPrefill = {
         fullName: '',
         firstName: '',
@@ -944,14 +945,11 @@ if (studentIdScanner) {
                 && !isResolvingAccount
                 && !accountResolutionComplete
             );
-            const continueButtonLabel = continueButton.querySelector('[data-student-id-continue-label]');
-            if (continueButtonLabel) {
-                continueButtonLabel.textContent = isResolvingAccount
+            continueButton.firstChild.textContent = isResolvingAccount
                 ? 'Checking account… '
                 : accountResolveFailed
                     ? 'Try account check again '
                     : 'Continue securely ';
-            }
         }
     };
 
@@ -1053,7 +1051,7 @@ if (studentIdScanner) {
         }
 
         const scannedStudentNumber = studentNumberInput?.value ?? '';
-        const scannedName = String(registrationPrefill.fullName ?? '').trim();
+        const scannedName = registrationPrefill.fullName.trim();
         if (!scannedStudentNumber || !scannedName) {
             setStudentIdScannerStatus(studentIdStatus, 'The front scan must include a readable name and student number. Scan the front again.', 'error');
             registrationPrefill.backScanned = false;
@@ -1089,11 +1087,10 @@ if (studentIdScanner) {
             }
 
             if (result.action === 'register' && response.ok) {
+                accountResolutionComplete = true;
+                registrationNavigationAllowed = true;
                 setStudentIdScannerStatus(studentIdStatus, 'No existing account matched. Opening the verification form for a new account.', 'success');
-                accountResolutionComplete = openStudentRegistration();
-                if (!accountResolutionComplete) {
-                    accountResolveFailed = true;
-                }
+                studentIdForm?.requestSubmit();
                 return;
             }
 
@@ -1154,71 +1151,10 @@ if (studentIdScanner) {
         }
     };
 
-    const storeRegistrationPrefill = () => {
-        try {
-            sessionStorage.setItem(registrationPrefillStorageKey, JSON.stringify({
-                studentNumber: studentNumberInput?.value ?? '',
-                fullName: registrationPrefill.fullName,
-                firstName: registrationPrefill.firstName,
-                middleName: registrationPrefill.middleName,
-                lastName: registrationPrefill.lastName,
-                course: registrationPrefill.course,
-                email: registrationPrefill.email,
-                contactNumber: registrationPrefill.contactNumber,
-                emergencyContact: registrationPrefill.emergencyContact,
-                portraitData: registrationPrefill.portraitData,
-            }));
-
-            return true;
-        } catch {
-            setStudentIdScannerStatus(studentIdStatus, 'The scan could not be passed to registration. Allow site storage, then try again.', 'error');
-
-            return false;
-        }
-    };
-
-    const openStudentRegistration = () => {
-        if (!studentIdForm) {
-            setStudentIdScannerStatus(studentIdStatus, 'Registration is unavailable. Return to sign-in and try again.', 'error');
-
-            return false;
-        }
-
-        if (!storeRegistrationPrefill()) {
-            return false;
-        }
-
-        try {
-            const registrationUrl = new URL(studentIdForm.action, window.location.href);
-            if (registrationUrl.origin !== window.location.origin) {
-                throw new Error('UnsafeRegistrationOrigin');
-            }
-
-            const studentNumber = studentNumberInput?.value ?? '';
-            if (studentNumber) {
-                registrationUrl.searchParams.set('student_number', studentNumber);
-            }
-
-            window.location.assign(registrationUrl.href);
-
-            return true;
-        } catch (error) {
-            console.error(
-                'Student registration navigation failed.',
-                error instanceof Error ? error.name : 'UnknownError',
-            );
-            if (manualRegistrationButton) {
-                manualRegistrationButton.hidden = false;
-            }
-            setStudentIdScannerStatus(studentIdStatus, 'Your ID details are ready, but this browser could not open registration. Try entering your details manually.', 'error');
-
-            return false;
-        }
-    };
-
     continueButton?.addEventListener('click', () => { void resolveScannedAccount(); });
     manualRegistrationButton?.addEventListener('click', () => {
-        openStudentRegistration();
+        registrationNavigationAllowed = true;
+        studentIdForm?.requestSubmit();
     });
 
     studentIdScannerController = initStudentIdScanner(studentIdScanner, async (studentNumber) => {
@@ -1312,36 +1248,42 @@ if (studentIdScanner) {
             return;
         }
 
+        const details = extractStudentCardBackDetails(text);
+        if (details.contactNumber) {
+            registrationPrefill.contactNumber = details.contactNumber;
+        }
+        if (details.emergencyContact) {
+            registrationPrefill.emergencyContact = details.emergencyContact;
+        }
+        registrationPrefill.backScanned = true;
+        updateContinueButton();
+        await resolveScannedAccount();
+    });
+
+    studentIdForm?.addEventListener('submit', (event) => {
+        if (!registrationNavigationAllowed) {
+            event.preventDefault();
+            return;
+        }
+
+        registrationNavigationAllowed = false;
+
         try {
-            const details = extractStudentCardBackDetails(text);
-            if (details.contactNumber) {
-                registrationPrefill.contactNumber = details.contactNumber;
-            }
-            if (details.emergencyContact) {
-                registrationPrefill.emergencyContact = details.emergencyContact;
-            }
-            registrationPrefill.backScanned = true;
-            updateContinueButton();
-            await resolveScannedAccount();
-        } catch (error) {
-            accountResolveFailed = true;
-            if (manualRegistrationButton) {
-                manualRegistrationButton.hidden = false;
-            }
-            try {
-                updateContinueButton();
-            } catch {
-                // Keep the registration escape hatch available if scanner UI updates fail.
-            }
-            console.error(
-                'Student ID back-side continuation failed.',
-                error instanceof Error ? error.name : 'UnknownError',
-            );
-            setStudentIdScannerStatus(
-                studentIdStatus,
-                'The back scan is saved, but the account check could not finish. Tap Continue securely to retry, or enter details manually.',
-                'error',
-            );
+            sessionStorage.setItem(registrationPrefillStorageKey, JSON.stringify({
+                studentNumber: studentNumberInput?.value ?? '',
+                fullName: registrationPrefill.fullName,
+                firstName: registrationPrefill.firstName,
+                middleName: registrationPrefill.middleName,
+                lastName: registrationPrefill.lastName,
+                course: registrationPrefill.course,
+                email: registrationPrefill.email,
+                contactNumber: registrationPrefill.contactNumber,
+                emergencyContact: registrationPrefill.emergencyContact,
+                portraitData: registrationPrefill.portraitData,
+            }));
+        } catch {
+            event.preventDefault();
+            setStudentIdScannerStatus(studentIdStatus, 'The scan could not be passed to registration. Allow site storage, then try again.', 'error');
         }
     });
 }
