@@ -76,7 +76,7 @@
                                         <span class="student-id-scan-step-copy"><strong>Back side</strong><small data-student-id-step-state>Required</small></span>
                                     </div>
                                 </div>
-                                <p class="student-id-scan-requirement" id="student-id-scan-requirement">Both sides are required. Continue unlocks after the front number is read and the back is scanned.</p>
+                                <p class="student-id-scan-requirement" id="student-id-scan-requirement">Fit the full card inside the scan box. If the camera cannot read your details, you can enter them manually.</p>
                                 <div class="scanner-frame student-id-scanner-frame" data-student-id-frame>
                                     <video data-student-id-video playsinline muted aria-label="Front of Organizational ID camera preview"></video>
                                     <div class="scanner-placeholder">
@@ -84,7 +84,7 @@
                                         <div class="student-id-guide-copy">
                                             <x-icon name="scan" />
                                             <strong data-student-id-guide-title>Front of Organizational ID</strong>
-                                            <small data-student-id-guide-hint>Keep your name, course, and student number readable</small>
+                                            <small data-student-id-guide-hint>Fit the full ID inside the box, in either orientation</small>
                                         </div>
                                     </div>
                                     <div class="scanner-line" aria-hidden="true"></div>
@@ -99,6 +99,7 @@
                                 </div>
                                 <input type="hidden" name="student_number" data-student-id-number>
                                 <button class="primary-button scanner-continue" type="button" data-student-id-continue aria-describedby="student-id-scan-requirement" disabled>Continue securely <span aria-hidden="true">↗</span></button>
+                                <button class="secondary-button scanner-action" type="button" data-student-id-manual-registration hidden>Enter details manually</button>
                                 <p class="student-id-scan-note">Faculty and admins can use Quick sign-in. Their ID scanner will be added when a staff ID template is available. Scan images stay on this device.</p>
                             </div>
                         </form>
