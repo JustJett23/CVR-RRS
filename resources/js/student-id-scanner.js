@@ -27,14 +27,7 @@ export function extractStudentNumber(value) {
         return compactValue;
     }
 
-    const candidateText = text
-        .split(/\r?\n/)
-        .filter((line) => (
-            !/(?:course|program|degree|strand|date|birth|year|contact|phone|mobile|emergency|email|address)/i.test(line)
-            && !isStudentCardCourseLine(line)
-        ))
-        .join('\n');
-    const candidates = [...candidateText.matchAll(/(?<![A-Z0-9])(?:[A-Z]{2,5}-)?\d{4,16}(?:-\d{2,8})*(?![A-Z0-9])/gi)]
+    const candidates = [...text.matchAll(/(?<![A-Z0-9])(?:[A-Z]{2,5}-)?\d{4,16}(?:-\d{2,8})*(?![A-Z0-9])/gi)]
         .map((match) => normalizeStudentNumber(match[0]))
         .filter(Boolean);
     const distinctCandidates = [...new Set(candidates)];
@@ -80,248 +73,26 @@ export function buildCampusEmail(fullName, studentNumber) {
 }
 
 export function extractStudentCardFrontDetails(value) {
-    const {
-        studentNumber,
-        fullName,
-        firstName,
-        middleName,
-        lastName,
-        course,
-    } = readStudentCardFrontDetails(value);
-
-    return {
-        studentNumber,
-        fullName,
-        firstName,
-        middleName,
-        lastName,
-        course,
-        email: buildCampusEmail(fullName, studentNumber),
-    };
-}
-
-function readStudentCardFrontDetails(value) {
     const text = String(value ?? '').replace(/\u00a0/g, ' ');
     const lines = normalizedCardLines(text);
-    const name = extractStudentCardName(lines);
-    const course = extractStudentCardCourse(lines);
+    const detailLines = lines.filter((line) => (
+        /\p{L}{2}/u.test(line)
+        && !isStudentCardLabel(line)
+        && !/(?:stud\.?\s*n[o0]|student\s*(?:id|n[o0]|number))/i.test(line)
+        && !extractStudentNumber(line)
+    ));
+    const courseIndex = detailLines.findIndex(isStudentCardCourseLine);
+    const course = courseIndex >= 0 ? detailLines[courseIndex] : '';
+    const nameLines = detailLines.filter((line, index) => index !== courseIndex);
+    const fullName = nameLines[nameLines.length - 1] ?? '';
     const studentNumber = extractStudentNumber(text);
 
     return {
         studentNumber,
-        fullName: name.value,
-        firstName: name.firstName,
-        middleName: name.middleName,
-        lastName: name.lastName,
+        fullName,
         course,
-        nameScore: name.score,
+        email: buildCampusEmail(fullName, studentNumber),
     };
-}
-
-function extractStudentCardName(lines) {
-    const componentNames = { first: '', middle: '', last: '' };
-    const componentLabel = /^(first|given|middle|last|family|surname)\s*(?:name)?\s*[:#-]?\s*(.*)$/i;
-
-    lines.forEach((line, index) => {
-        const match = line.match(componentLabel);
-        if (!match) {
-            return;
-        }
-
-        const component = /^(?:first|given)$/i.test(match[1])
-            ? 'first'
-            : /^(?:last|family|surname)$/i.test(match[1])
-                ? 'last'
-                : 'middle';
-        const value = match[2].trim() || (isStudentCardNameFragment(lines[index + 1]) ? lines[index + 1] : '');
-        if (value) {
-            componentNames[component] = value;
-        }
-    });
-
-    const componentName = normalizeStudentCardName(
-        [componentNames.first, componentNames.middle, componentNames.last].filter(Boolean).join(' '),
-    );
-    if (componentNames.first && componentNames.last) {
-        return {
-            value: componentName,
-            firstName: componentNames.first,
-            middleName: componentNames.middle,
-            lastName: componentNames.last,
-            score: scoreStudentCardName(componentName, true),
-        };
-    }
-
-    const nameLabel = /^(?:(?:student|full)\s+)?name(?:\s+of\s+(?:student|cardholder))?\s*[:#-]?\s*(.*)$/i;
-    const labeledNames = [];
-    lines.forEach((line, index) => {
-        const match = line.match(nameLabel);
-        if (!match) {
-            return;
-        }
-
-        const nameLines = [];
-        if (isStudentCardNameFragment(match[1])) {
-            nameLines.push(match[1]);
-        }
-        for (let nextIndex = index + 1; nextIndex < Math.min(lines.length, index + 4); nextIndex += 1) {
-            if (isStudentCardNameBoundary(lines[nextIndex])) {
-                break;
-            }
-            if (isStudentCardNameFragment(lines[nextIndex])) {
-                nameLines.push(lines[nextIndex]);
-            }
-        }
-
-        const name = normalizeStudentCardName(nameLines.join(' '));
-        if (name.value) {
-            labeledNames.push({ ...name, score: scoreStudentCardName(name.value, true) });
-        }
-    });
-    if (labeledNames.length > 0) {
-        return labeledNames.sort((first, second) => second.score - first.score)[0];
-    }
-
-    const candidateRuns = [];
-    let currentRun = [];
-    const saveCurrentRun = () => {
-        if (currentRun.length > 0) {
-            const name = normalizeStudentCardName(currentRun.join(' '));
-            if (name.value) {
-                candidateRuns.push({ ...name, score: scoreStudentCardName(name.value, false) });
-            }
-        }
-        currentRun = [];
-    };
-
-    lines.forEach((line) => {
-        if (isStudentCardNameText(line)) {
-            currentRun.push(line);
-        } else {
-            saveCurrentRun();
-        }
-    });
-    saveCurrentRun();
-
-    return candidateRuns.sort((first, second) => second.score - first.score)[0] ?? {
-        value: '',
-        firstName: '',
-        middleName: '',
-        lastName: '',
-        score: 0,
-    };
-}
-
-function extractStudentCardCourse(lines) {
-    const courseLabel = /^(?:course|program|degree|strand)\s*[:#-]?\s*(.*)$/i;
-    for (let index = 0; index < lines.length; index += 1) {
-        const match = lines[index].match(courseLabel);
-        if (!match) {
-            continue;
-        }
-
-        const value = match[1].trim() || lines[index + 1] || '';
-        const isAnotherField = isStudentCardLabel(value)
-            || /^(?:(?:student|full)\s+)?name(?:\s+of\s+(?:student|cardholder))?\s*[:#-]?$/i.test(value)
-            || Boolean(extractStudentNumber(value));
-
-        return isAnotherField ? '' : value;
-    }
-
-    return lines.find(isStudentCardCourseLine) ?? '';
-}
-
-function isStudentCardNameText(value) {
-    const line = String(value ?? '').trim();
-
-    return /\p{L}{2}/u.test(line)
-        && !/\d/.test(line)
-        && !isStudentCardLabel(line)
-        && !isStudentCardCourseLine(line)
-        && !/^(?:course|program|degree|strand|first|given|middle|last|family|surname)\s*(?:name)?\s*[:#-]/i.test(line)
-        && !extractStudentNumber(line);
-}
-
-function isStudentCardNameFragment(value) {
-    return isStudentCardNameText(value) || /^\p{L}\.?$/u.test(String(value ?? '').trim());
-}
-
-function isStudentCardNameBoundary(value) {
-    const line = String(value ?? '').trim();
-
-    return !line
-        || isStudentCardLabel(line)
-        || isStudentCardCourseLine(line)
-        || /^(?:course|program|degree|strand|student\s*(?:id|n[o0]|number)|stud\.?\s*n[o0])\b/i.test(line)
-        || Boolean(extractStudentNumber(line));
-}
-
-function normalizeStudentCardName(value) {
-    const name = String(value ?? '')
-        .replace(/\s+/g, ' ')
-        .replace(/^[\s,;:.]+|[\s,;:.]+$/g, '')
-        .trim();
-    const commaIndex = name.indexOf(',');
-
-    if (commaIndex > 0 && commaIndex < name.length - 1) {
-        const lastName = name.slice(0, commaIndex).trim();
-        const givenNames = name.slice(commaIndex + 1).replace(/,/g, ' ').trim().split(/\s+/).filter(Boolean);
-        const middleInitialIndex = givenNames.findIndex((part, index) => index > 0 && /^\p{L}\.?$/u.test(part));
-        const firstName = middleInitialIndex >= 0
-            ? givenNames.slice(0, middleInitialIndex).join(' ')
-            : givenNames.shift() ?? '';
-        const middleName = middleInitialIndex >= 0
-            ? givenNames.slice(middleInitialIndex).join(' ')
-            : givenNames.join(' ');
-
-        return {
-            value: [firstName, middleName, lastName].filter(Boolean).join(' '),
-            firstName,
-            middleName,
-            lastName,
-        };
-    }
-
-    const nameParts = name.split(/\s+/).filter(Boolean);
-    const middleInitialIndex = nameParts.findIndex((part, index) => (
-        index > 0
-        && index < nameParts.length - 1
-        && /^\p{L}\.?$/u.test(part)
-    ));
-    const firstName = middleInitialIndex >= 0
-        ? nameParts.slice(0, middleInitialIndex).join(' ')
-        : nameParts[0] ?? '';
-    const middleName = middleInitialIndex >= 0
-        ? nameParts[middleInitialIndex]
-        : nameParts.slice(1, -1).join(' ');
-    const lastName = middleInitialIndex >= 0
-        ? nameParts.slice(middleInitialIndex + 1).join(' ')
-        : nameParts.length > 1 ? nameParts[nameParts.length - 1] : '';
-
-    return {
-        value: [firstName, middleName, lastName].filter(Boolean).join(' '),
-        firstName,
-        middleName,
-        lastName,
-    };
-}
-
-function scoreStudentCardName(value, hasLabel) {
-    const name = String(value ?? '');
-    const words = name.match(/\p{L}+/gu) ?? [];
-    let score = words.length >= 2 ? 8 : 0;
-
-    if (words.length >= 2 && words.length <= 5) {
-        score += 3;
-    }
-    if (name.includes(',')) {
-        score += 2;
-    }
-    if (hasLabel) {
-        score += 5;
-    }
-
-    return score;
 }
 
 export function extractStudentCardBackDetails(value) {
@@ -350,11 +121,11 @@ function normalizedCardLines(value) {
 }
 
 function isStudentCardLabel(value) {
-    return /(?:\b(?:school|college|university|polytechnic|institution|signature|validation|student\s*(?:id|n[o0]|number|name)|stud\.?\s*n[o0]|(?:first|given|middle|last|family)\s+name|surname|contact|emergency|notify|course|program|degree|strand|date\s+of|birth|address|street|road|city|barangay|brgy|district|avenue|boulevard|postal|zip|year\s+level|section|gender|nationality|email|phone|barcode|organizational\s+id)\b)/i.test(value);
+    return /(?:NAVOTAS|POLYTECHNIC|INTEGRATED\s+COMPUTER|COMPUTER\s+SOCIETY|SIGNATURE|VALIDATION|STUD(?:ENT)?\s*(?:ID|N[O0]|NUMBER)|CONTACT|EMERGENCY|NOTIFY|COLLEGE)/i.test(value);
 }
 
 function isStudentCardCourseLine(value) {
-    return /\b(?:associate|bachelor|master|diploma|certificate|degree|major|undergraduate|graduate|information\s+systems?|computer\s+science|engineering|technology|education|business|accountancy|hospitality|tourism|automotive|electronics)\b/i.test(value);
+    return /\b(?:associate|bachelor|master|diploma|certificate|information\s+systems?|computer\s+science|engineering|technology|education|business|accountancy|hospitality|tourism|automotive|electronics)\b/i.test(value);
 }
 
 function extractPhoneNumbers(value) {
@@ -529,9 +300,25 @@ async function recognizeCardText(worker, cardImage, side) {
     const firstText = firstPass.data.text;
 
     if (side === 'front') {
+        const firstDetails = extractStudentCardFrontDetails(firstText);
+
+        if (firstDetails.studentNumber && firstDetails.course) {
+            return firstText;
+        }
+
         await worker.setParameters({ tessedit_pageseg_mode: '6' });
         const secondText = (await worker.recognize(prepareOcrImage(cardImage))).data.text;
-        return mergeFrontOcrResults(firstText, secondText);
+        const secondDetails = extractStudentCardFrontDetails(secondText);
+
+        if (!firstDetails.studentNumber && secondDetails.studentNumber) {
+            return secondText;
+        }
+
+        if (firstDetails.studentNumber && !firstDetails.course && secondDetails.course) {
+            return [firstText, secondDetails.fullName, secondDetails.course].filter(Boolean).join('\n');
+        }
+
+        return firstText.length >= secondText.length ? firstText : secondText;
     }
 
     if (extractStudentCardBackDetails(firstText).contactNumber) {
@@ -541,63 +328,6 @@ async function recognizeCardText(worker, cardImage, side) {
     await worker.setParameters({ tessedit_pageseg_mode: '6' });
 
     return (await worker.recognize(prepareOcrImage(cardImage))).data.text || firstText;
-}
-
-function mergeFrontOcrResults(firstText, secondText) {
-    const first = readStudentCardFrontDetails(firstText);
-    const second = readStudentCardFrontDetails(secondText);
-    const studentNumber = first.studentNumber === second.studentNumber
-        ? first.studentNumber
-        : !first.studentNumber
-            ? second.studentNumber
-            : !second.studentNumber
-                ? first.studentNumber
-                : '';
-    const name = chooseFrontOcrName(first, second);
-    const course = chooseFrontOcrCourse(first.course, second.course);
-    const nameLines = name
-        ? [
-            `First Name: ${name.firstName}`,
-            name.middleName ? `Middle Name: ${name.middleName}` : '',
-            `Last Name: ${name.lastName}`,
-        ]
-        : [];
-
-    return [
-        studentNumber ? `Student Number: ${studentNumber}` : '',
-        ...nameLines,
-        course ? `Course: ${course}` : '',
-    ].filter(Boolean).join('\n');
-}
-
-function chooseFrontOcrName(first, second) {
-    if (!first.fullName) {
-        return second.fullName ? second : null;
-    }
-    if (!second.fullName) {
-        return first;
-    }
-
-    const normalize = (value) => value.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
-    if (normalize(first.fullName) === normalize(second.fullName)) {
-        return first.fullName.length >= second.fullName.length ? first : second;
-    }
-    if (first.nameScore !== second.nameScore) {
-        return first.nameScore > second.nameScore ? first : second;
-    }
-
-    return null;
-}
-
-function chooseFrontOcrCourse(firstCourse, secondCourse) {
-    if (!firstCourse) {
-        return secondCourse;
-    }
-    if (!secondCourse || firstCourse.toLowerCase() === secondCourse.toLowerCase()) {
-        return firstCourse;
-    }
-
-    return firstCourse.length >= secondCourse.length ? firstCourse : secondCourse;
 }
 
 export function initStudentIdScanner(root, onExtracted = () => {}, onRecognized = () => {}) {
@@ -627,16 +357,12 @@ export function initStudentIdScanner(root, onExtracted = () => {}, onRecognized 
     let isDetectingBarcode = false;
     let isProcessingImage = false;
     let isDestroyed = false;
-    let detectedStudentNumberSource = '';
 
     function setStatus(message, state = 'info') {
         setStudentIdScannerStatus(status, message, state);
     }
 
     function updateSide(side, updateStatus = true) {
-        if (side === 'front' && currentSide !== 'front') {
-            detectedStudentNumberSource = '';
-        }
         currentSide = side;
         progressSteps.forEach((step) => {
             if (step.dataset.studentIdStep === side) {
@@ -652,7 +378,7 @@ export function initStudentIdScanner(root, onExtracted = () => {}, onRecognized 
         }
         if (guideHint) {
             guideHint.textContent = side === 'front'
-                ? 'Fit the full ID inside the box, in either orientation'
+                ? 'Keep your name, course, and student number readable'
                 : 'Keep contact numbers and emergency details readable';
         }
         if (uploadLabel) {
@@ -676,11 +402,7 @@ export function initStudentIdScanner(root, onExtracted = () => {}, onRecognized 
         if (!studentNumber || (currentSide === 'back' && !studentNumber.startsWith('CVRLOGIN:'))) {
             return false;
         }
-        if (source === 'ocr' && detectedStudentNumberSource === 'barcode') {
-            return true;
-        }
 
-        detectedStudentNumberSource = source;
         if (studentNumberInput) {
             studentNumberInput.value = studentNumber;
         }
@@ -778,9 +500,7 @@ export function initStudentIdScanner(root, onExtracted = () => {}, onRecognized 
                 if (studentNumberDisplay) {
                     studentNumberDisplay.textContent = studentNumber;
                 }
-                detectedStudentNumberSource = 'barcode';
                 barcodeDetector = null;
-                await onExtracted(studentNumber, 'barcode');
                 setStatus('Student number found. Capture the front to read your name, course, and portrait.');
                 return;
             }
@@ -839,8 +559,8 @@ export function initStudentIdScanner(root, onExtracted = () => {}, onRecognized 
             stream = await navigator.mediaDevices.getUserMedia({
                 video: {
                     facingMode: { ideal: 'environment' },
-                    width: { ideal: 1920 },
-                    height: { ideal: 1080 },
+                    width: { ideal: 1280 },
+                    height: { ideal: 720 },
                 },
                 audio: false,
             });
@@ -939,13 +659,7 @@ export function initStudentIdScanner(root, onExtracted = () => {}, onRecognized 
             const wasRead = scannedSide === 'front'
                 && (barcodeStudentNumberRead || await reportStudentNumber(recognizedText, 'ocr'));
             scannerStage = 'finishing the scan';
-            await onRecognized({
-                text: recognizedText,
-                image: cardImage,
-                side: scannedSide,
-                source: 'ocr',
-                studentNumberSource: detectedStudentNumberSource,
-            });
+            await onRecognized({ text: recognizedText, image: cardImage, side: scannedSide, source: 'ocr' });
             if (scannedSide === 'front' && !wasRead && !studentNumberInput?.value) {
                 setStatus(qrCodeBarcodeSupported
                     ? 'Student number not found on the front. Try a clearer front scan.'

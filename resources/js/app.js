@@ -900,7 +900,6 @@ if (studentIdScanner) {
     const studentIdStatus = studentIdScanner.querySelector('[data-student-id-status]');
     const studentNumberReadout = studentIdScanner.querySelector('[data-student-id-number-readout]');
     const continueButton = studentIdScanner.querySelector('[data-student-id-continue]');
-    const manualRegistrationButton = studentIdScanner.querySelector('[data-student-id-manual-registration]');
     const studentIdForm = document.querySelector('#student-id-form');
     const accountResolveForm = studentIdScanner.querySelector('[data-scanner-account-resolve]');
     const passwordlessSendForm = studentIdScanner.querySelector('[data-scanner-passwordless-send]');
@@ -910,9 +909,6 @@ if (studentIdScanner) {
     let registrationNavigationAllowed = false;
     const registrationPrefill = {
         fullName: '',
-        firstName: '',
-        middleName: '',
-        lastName: '',
         course: '',
         email: '',
         contactNumber: '',
@@ -1106,24 +1102,8 @@ if (studentIdScanner) {
             }
 
             if (result.action === 'rescan') {
-                studentNumberInput.value = '';
-                studentNumberDisplay.textContent = 'Not scanned';
-                studentNumberReadout.hidden = false;
-                registrationPrefill.fullName = '';
-                registrationPrefill.firstName = '';
-                registrationPrefill.middleName = '';
-                registrationPrefill.lastName = '';
-                registrationPrefill.course = '';
-                registrationPrefill.email = '';
-                registrationPrefill.contactNumber = '';
-                registrationPrefill.emergencyContact = '';
-                registrationPrefill.portraitData = '';
                 registrationPrefill.frontScanned = false;
                 registrationPrefill.backScanned = false;
-                if (manualRegistrationButton) {
-                    manualRegistrationButton.hidden = false;
-                }
-                studentIdScanner.removeAttribute('data-student-id-front-complete');
                 updateContinueButton();
                 studentIdScannerController?.setSide('front');
                 setStudentIdScannerStatus(studentIdStatus, result.message, 'error');
@@ -1152,10 +1132,6 @@ if (studentIdScanner) {
     };
 
     continueButton?.addEventListener('click', () => { void resolveScannedAccount(); });
-    manualRegistrationButton?.addEventListener('click', () => {
-        registrationNavigationAllowed = true;
-        studentIdForm?.requestSubmit();
-    });
 
     studentIdScannerController = initStudentIdScanner(studentIdScanner, async (studentNumber) => {
         studentNumberInput.value = studentNumber;
@@ -1168,7 +1144,7 @@ if (studentIdScanner) {
 
         updateContinueButton();
         setStudentIdScannerStatus(studentIdStatus, 'Student number detected. Capture the front to confirm it and read your details.');
-    }, async ({ text, image, side, studentNumberSource }) => {
+    }, async ({ text, image, side }) => {
         if (/^CVRLOGIN:/i.test(String(text ?? '').trim())) {
             return;
         }
@@ -1177,24 +1153,17 @@ if (studentIdScanner) {
             accountResolutionComplete = false;
             accountResolveFailed = false;
             const details = extractStudentCardFrontDetails(text);
-            registrationPrefill.fullName = details.fullName;
-            registrationPrefill.firstName = details.firstName;
-            registrationPrefill.middleName = details.middleName;
-            registrationPrefill.lastName = details.lastName;
-            registrationPrefill.course = details.course;
+            registrationPrefill.fullName = details.fullName || registrationPrefill.fullName;
+            registrationPrefill.course = details.course || registrationPrefill.course;
 
-            if (studentNumberSource !== 'barcode') {
-                const studentNumber = details.studentNumber && !details.studentNumber.startsWith('CVRLOGIN:')
-                    ? details.studentNumber
-                    : '';
-                studentNumberInput.value = studentNumber;
-                studentNumberDisplay.textContent = studentNumber || 'Not scanned';
+            if (details.studentNumber && !details.studentNumber.startsWith('CVRLOGIN:')) {
+                studentNumberInput.value = details.studentNumber;
+                studentNumberDisplay.textContent = details.studentNumber;
             }
 
             const campusEmail = buildCampusEmail(registrationPrefill.fullName, studentNumberInput?.value);
-            registrationPrefill.email = campusEmail;
-            if (manualRegistrationButton) {
-                manualRegistrationButton.hidden = Boolean(campusEmail && registrationPrefill.course);
+            if (campusEmail) {
+                registrationPrefill.email = campusEmail;
             }
 
             registrationPrefill.portraitData = '';
@@ -1210,12 +1179,7 @@ if (studentIdScanner) {
                 registrationPrefill.portraitData = '';
             }
 
-            registrationPrefill.frontScanned = Boolean(
-                studentNumberInput?.value
-                && !studentNumberInput.value.startsWith('CVRLOGIN:')
-                && registrationPrefill.fullName
-                && registrationPrefill.email,
-            );
+            registrationPrefill.frontScanned = Boolean(studentNumberInput?.value && !studentNumberInput.value.startsWith('CVRLOGIN:'));
             if (registrationPrefill.frontScanned) {
                 studentIdScanner.setAttribute('data-student-id-front-complete', 'true');
                 if (studentNumberReadout) {
@@ -1224,25 +1188,13 @@ if (studentIdScanner) {
                 studentIdScannerController?.setSide('back');
                 setStudentIdScannerStatus(
                     studentIdStatus,
-                    !registrationPrefill.course
-                        ? 'Front name and number read. The course was not detected; you can enter it on the registration form. Scan the back next.'
-                        : registrationPrefill.portraitData
-                            ? 'Front scan complete. Scan the back side next.'
-                            : 'Front scan complete. Scan the back side next; choose a profile photo on the next screen.',
+                    registrationPrefill.portraitData
+                        ? 'Front scan complete. Scan the back side next.'
+                        : 'Front scan complete. Scan the back side next; choose a profile photo on the next screen.',
                     'success',
                 );
             } else {
-                studentIdScanner.removeAttribute('data-student-id-front-complete');
-                studentIdScannerController?.setSide('front');
-                setStudentIdScannerStatus(
-                    studentIdStatus,
-                    studentNumberInput?.value && !registrationPrefill.fullName
-                        ? 'The student number was read, but the name was not. Reposition the full ID and capture it again, or enter your details manually below.'
-                        : studentNumberInput?.value
-                            ? 'The name did not provide separate first and last names for the campus email. Capture the full ID again, or enter your details manually below.'
-                            : 'Student number not found on the front. Reposition the full ID and capture it again, or enter your details manually below.',
-                    'error',
-                );
+                setStudentIdScannerStatus(studentIdStatus, 'Student number not found on the front. Try a clearer front scan; both sides are required.', 'error');
             }
             updateContinueButton();
             return;
@@ -1272,9 +1224,6 @@ if (studentIdScanner) {
             sessionStorage.setItem(registrationPrefillStorageKey, JSON.stringify({
                 studentNumber: studentNumberInput?.value ?? '',
                 fullName: registrationPrefill.fullName,
-                firstName: registrationPrefill.firstName,
-                middleName: registrationPrefill.middleName,
-                lastName: registrationPrefill.lastName,
                 course: registrationPrefill.course,
                 email: registrationPrefill.email,
                 contactNumber: registrationPrefill.contactNumber,
@@ -1399,20 +1348,6 @@ if (registrationForm) {
     };
 
     setNameParts(fullNameInput?.value);
-    if (registrationPrefill
-        && typeof registrationPrefill.firstName === 'string'
-        && typeof registrationPrefill.middleName === 'string'
-        && typeof registrationPrefill.lastName === 'string') {
-        if (firstNameInput) {
-            firstNameInput.value = registrationPrefill.firstName;
-        }
-        if (middleNameInput) {
-            middleNameInput.value = registrationPrefill.middleName;
-        }
-        if (lastNameInput) {
-            lastNameInput.value = registrationPrefill.lastName;
-        }
-    }
     syncStudentIdentity();
     namePartFields.forEach((field) => field.addEventListener('input', syncStudentIdentity));
     studentNumberField?.addEventListener('input', syncStudentIdentity);
