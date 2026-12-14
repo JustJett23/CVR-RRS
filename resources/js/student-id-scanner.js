@@ -951,7 +951,7 @@ export function initStudentIdScanner(root, onExtracted = () => {}, onRecognized 
                     ? 'Student number not found on the front. Try a clearer front scan.'
                     : 'This browser cannot decode account QR codes. Try campus email sign-in, or scan the student number on the ID.', 'error');
             }
-        } catch (error) {
+        } catch {
             if (scannerStage === 'loading the text reader' || scannerStage === 'reading text') {
                 if (ocrWorkerPromise) {
                     const worker = await ocrWorkerPromise.catch(() => null);
@@ -963,23 +963,7 @@ export function initStudentIdScanner(root, onExtracted = () => {}, onRecognized 
             } else if (scannerStage === 'opening the photo') {
                 setStatus('The photo could not be processed. Choose a clear, upright photo of the full ID side.', 'error');
             } else {
-                const studentNumberReadout = root.querySelector('[data-student-id-number-readout]');
-                const manualRegistrationButton = root.querySelector('[data-student-id-manual-registration]');
-                if (studentNumberReadout) {
-                    studentNumberReadout.hidden = false;
-                }
-                if (manualRegistrationButton) {
-                    manualRegistrationButton.hidden = false;
-                }
-
-                console.error(
-                    'Student ID follow-up step failed.',
-                    error instanceof Error ? error.name : 'UnknownError',
-                );
-                setStatus(
-                    'The ID was read, but automatic continuation failed. If your student number is shown, it is kept; enter the remaining details manually below.',
-                    'error',
-                );
+                setStatus('The ID was read, but the next registration step failed. Refresh the page and try again.', 'error');
             }
         } finally {
             isProcessingImage = false;
